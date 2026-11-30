@@ -24,10 +24,10 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 | B1 | Read-only production baseline (private `0700`/`0600`) | PASS | `docs/phase-sr-iv/baseline.md`; private baseline |
 | B2 | Private recovery package (`0700`/`0600`) and readiness checklist | PASS (package) | private recovery set; `docs/phase-sr-iv/recovery-readiness.md` |
 | B2b | Ubiquiti recovery-mechanism verification (incl. TFTP) | PARTIAL — TFTP observed; live docs blocked | `docs/phase-sr-iv/recovery-mechanisms.md` |
-| B3 | Exact candidate build and manifest | pending | `manifests/sr-iv/candidate.json` |
-| B3b | Lifecycle rerun after assertion hardening | pending | fresh KASAN/debug logs |
-| B3c | Allocation-failure injection | pending | debug-kernel evidence |
-| B3d | Rerun applicable dataplane/interop/netfilter suites against the frozen candidate hash | pending | refreshed evidence logs |
+| B3 | Exact candidate build and manifest | PASS | `manifests/sr-iv/candidate.json` (byte-identical `25488f45...`) |
+| B3b | Lifecycle rerun after assertion hardening | PASS | KASAN 18/18, debug 18/18; `manifests/sr-iv/evidence/` |
+| B3c | Allocation-failure injection | NOT TESTED — FAILSLAB present but no injection triggered; harness not committed | `manifests/sr-iv/evidence/fault-injection-debug.log` |
+| B3d | Rerun applicable dataplane/interop/netfilter suites against the frozen candidate hash | NOT EXECUTED — lifecycle refreshed; SR-III-C dataplane/interop/netfilter evidence predates this freeze and is not re-claimed | `docs/phase-sr-iv/candidate.md` |
 | B4 | H2 insertion security scope | pending | `docs/phase-sr-iv/h2-security-scope.md` |
 | B5 | H2 gate-readiness package and runbook (no gate execution or authorization) | pending | `docs/phase-sr-iv/h2-runbook.md` |
 

@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-IV",
+  "candidate": {
+    "source_commit": "db57e5a8495936d2befaa7baa287425ccf1fa357",
+    "source_commit_subject": "fix(sr-ii): initialize output flowi6 and carry remaining data-plane fixes",
+    "phase_head_at_freeze": "5f7a51e385cb947921b5c891a37393de16d82bd1",
+    "module_path": ".work/sr-iv/module-mips/srv6_core.ko",
+    "module_sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "module_size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+    "depends": "ipv6",
+    "imports": 41,
+    "elf": {
+      "class": "ELF32",
+      "data": "2's complement, little endian",
+      "type": "REL (Relocatable file)",
+      "machine": "MIPS R3000",
+      "flags": "0x70001001, noreorder, o32, mips32r2"
+    },
+    "kernel_source": "/home/vadim/kernel_e50_v3rc9/kernel/kernel",
+    "kernel_source_archive_sha256": "5c190663fadd93b54fa3322f64d2cc5f1b83f3282f162474ace5c7c11e8b80a7",
+    "kernel_config_sha256": "c2008b1d06692eae2d1fff8ff6df07188bf47a5339ea509786113fb5566b1a52",
+    "compiler": "mipsel-linux-gnu-gcc (Debian 6.3.0-18) 6.3.0 20170516",
+    "source_hashes": {
+      "src/sr6/compat.c": "dcd5725600d91bb622f3855f5a5fce50851135cf8a273050425de5fdbff7ccf2",
+      "src/sr6/init.c": "92fdc4389888ba7458da166ce832c55dc1188ef7d24c7b129bfea828c1c735c0",
+      "src/sr6/seg6_iptunnel.c": "f00a51b95ceca7a89d72763f770dac6f329741b1398186a835c157ba4e0524e8",
+      "src/sr6/seg6_local.c": "aedfc1b12b8fd2e1584483bc440f62056e7a03d78d685946b16b458c8de60bff",
+      "src/sr6/compat.h": "9208c875c067e3456d072f5940acf22ed740f725ab5dc6c80a3aa83651a5808d"
+    },
+    "init_exit": {
+      "init": "seg6_iptunnel_init(); on failure return; seg6_local_init(); on failure unwind seg6_iptunnel_exit()",
+      "exit": "seg6_local_exit(); seg6_iptunnel_exit()"
+    }
+  },
+  "runtime_artifacts": {
+    "kasan": {
+      "path": ".work/sr-iv/module-kasan/srv6_core.ko",
+      "sha256": "e0925b9f48b17ea9c2b1d9241808d2d2d2324b05ceee2a6e545902bb16cab31d",
+      "vermagic": "4.14.54 SMP mod_unload"
+    },
+    "debug": {
+      "path": ".work/sr-iv/module-debug/srv6_core.ko",
+      "sha256": "f3a968824428df550d48a6cb909a8a2e434df6eb9dfd19bbaf53462b61de10e6",
+      "vermagic": "4.14.54 SMP mod_unload"
+    }
+  },
+  "evidence": {
+    "lifecycle_kasan": {
+      "path": "manifests/sr-iv/evidence/lifecycle-kasan.log",
+      "sha256": "993b1c53f2d960896c8f4aa05d4dcd05328b379d1a70f745bbaca3971eef5934"
+    },
+    "lifecycle_debug": {
+      "path": "manifests/sr-iv/evidence/lifecycle-debug.log",
+      "sha256": "d33af23dd80d429db07fc09e08da6c496df90f2887bc5063f590f2fa480234bc"
+    },
+    "fault_injection_attempt": {
+      "path": "manifests/sr-iv/evidence/fault-injection-debug.log",
+      "sha256": "661c7db4129bcb23285c62b574ab19794fbf410b2e3aca63f5fbd21f7a0669f3"
+    }
+  },
+  "tests": {
+    "lifecycle_kasan": "PASS: 18/18, negative 2/2, no dmesg issues, SRIII_TEST_RC=0",
+    "lifecycle_debug": "PASS: 18/18, negative 2/2, kmemleak clean, SRIII_TEST_RC=0",
+    "allocation_failure_injection": "NOT TESTED: FAILSLAB is present in the debug kernel, but module-load injection did not trigger after 10 attempts and route-state injection did not trigger; the development harness left route state and was not committed. No failure path was exercised."
+  },
+  "reproducibility": {
+    "vendor_rebuild_matches": true,
+    "note": "The module rebuilt byte-for-byte to the SR-III-B artifact 25488f45... from the same source and vendor tree."
+  },
+  "h2_eligible": false
+}
