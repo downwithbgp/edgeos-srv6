@@ -45,11 +45,11 @@ See `security-backport-ledger.md` and the gate table.
 |---|---|
 | MIPS `4.14.54-UBNT` vendor tree, GCC 6.3.0 | `srv6_core.ko` builds with no modpost warnings; 41 imports, all exported; vermagic `4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT` |
 | x86-64 Linux 4.14.54 reference, GCC 13.3.0 | builds; 40 imports, all resolved; vermagic `4.14.54 SMP mod_unload` |
-| MIPS module SHA-256 | `51769eebac677f5d7c771cf8eb79654012c08cc846f09736f7074f26a4d44794` |
-| x86 module SHA-256 | `ce77cbd92ffd4433001a65bf2164eebdaf6fbd0cad24c0e56621cc079b909cf7` |
+| MIPS module SHA-256 | `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32` |
+| x86 module SHA-256 | `44c0e70bfdf140f1fe70a61472601698eb115961f059cfdd7bb2fde347ab97b5` |
 | x86 `bzImage` SHA-256 | `595fb051e7b63e4a287c96585c93d51c9427cb93682b839d9390ea0918bf0efd` |
 | x86 config SHA-256 | `b40cbb274298672ddd663c7354fbe231f5a4a39830a41e366841911e19bdaf09` |
-| initramfs SHA-256 | `8a7cbcfb83a1941af365f3065372a3118c1efc7e3d531b876244c4c064206638` |
+| initramfs SHA-256 | `8b81f57c25a3a247b1cb21a328ec7f160bf4025b4148dae58aac2725e215df4e` |
 
 The MIPS build is a build/ABI result, not MIPS runtime qualification. The x86 kernel is a
 semantic reference, not the EdgeOS target.
@@ -60,7 +60,7 @@ QEMU/KVM guest, Linux 4.14.54 x86-64, minimal config with `IPV6=m`,
 `IPV6_SEG6_LWTUNNEL=n`, `LWTUNNEL=y`, `DST_CACHE=y`, `MODVERSIONS=n`,
 `MODULE_SIG=n`, `MODULE_UNLOAD=y`, namespaces, veth and file locking.
 
-**SR-II legacy suite: 19 PASS, 0 FAIL, 0 SKIP** (`qemu-a-12.log`).
+**SR-II legacy suite: 19 PASS, 0 FAIL, 0 SKIP** (`qemu-a-14.log`).
 
 Covered:
 

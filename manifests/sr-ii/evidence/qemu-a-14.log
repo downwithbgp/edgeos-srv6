@@ -80,7 +80,7 @@ tsc: Fast TSC calibration failed
 tsc: Unable to calibrate against PIT
 tsc: HPET/PMTIMER calibration failed
 tsc: Marking TSC unstable due to could not calculate TSC khz
-Calibrating delay loop... 3858.43 BogoMIPS (lpj=7716864)
+Calibrating delay loop... 4067.32 BogoMIPS (lpj=8134656)
 pid_max: default: 4096 minimum: 301
 ACPI: Core revision 20170728
 ACPI: 1 ACPI AML tables successfully acquired and loaded
@@ -109,7 +109,7 @@ smp: Bringing up secondary CPUs ...
 x86: Booting SMP configuration:
 .... node  #0, CPUs:      #1
 smp: Brought up 1 node, 2 CPUs
-smpboot: Total of 2 processors activated (8187.90 BogoMIPS)
+smpboot: Total of 2 processors activated (7348.22 BogoMIPS)
 devtmpfs: initialized
 clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
 futex hash table entries: 16 (order: -2, 1024 bytes)
@@ -210,9 +210,8 @@ SRII_SRV6_LOADED
 srv6_core 24576 0 - Live 0xffffffffa0069000 (O)
 ipv6 344064 25 srv6_core,[permanent], Live 0xffffffffa0000000
 PASS: duplicate registration rejected: insmod: can't insert '/lib/modules/srv6_core.ko': File exists
-IPv6: ADDRCONF(NETDEV_UP): l0: link is not ready
-random: fast init done
 input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input3
+IPv6: ADDRCONF(NETDEV_UP): l0: link is not ready
 IPv6: ADDRCONF(NETDEV_UP): r0: link is not ready
 IPv6: ADDRCONF(NETDEV_CHANGE): r0: link becomes ready
 IPv6: ADDRCONF(NETDEV_CHANGE): l0: link becomes ready
@@ -224,9 +223,11 @@ PASS: SEG6 encapsulation route installed
 PASS: encapsulated UDP delivered through End.DT6
 PASS: outer packet contains an IPv6 SRH
 --- outer capture ---
+SNIFF_IPV6 nexthdr=58 payload_len=16 (non-SRH)
 SNIFF_IPV6 nexthdr=43 payload_len=82
 SNIFF_SRH type=4 hdrlen=2 first=0 segments_left=0 nseg=1
 SNIFF_SEG[0]=2001:db8:100::1
+random: fast init done
 PASS: route lookup reports seg6 encapsulation
 PASS: End SID installed (installation only)
 PASS: End.X SID installed (installation only)

@@ -11,7 +11,7 @@ Status: build-level MIPS validation only; MIPS runtime is **BLOCKED**.
 - Vermagic: `4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT`.
 - Imports: 41, all present in the vendor `Module.symvers`; 28 `EXPORT_SYMBOL` +
   8 `EXPORT_SYMBOL_GPL` from vmlinux, 1 + 4 from `ipv6.ko`.
-- SHA-256: `51769eebac677f5d7c771cf8eb79654012c08cc846f09736f7074f26a4d44794`.
+- SHA-256: `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`.
 
 This establishes that the hardened source compiles for the target ABI. It does not
 establish runtime correctness on MT7621.

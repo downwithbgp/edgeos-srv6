@@ -6,8 +6,11 @@
 | `gates.json` | G1–G12 status and scope |
 | `backports.csv` | Per-commit disposition and residual risk |
 | `kernel-config-a.txt` | Exact x86-64 reference kernel config for the recorded run |
-| `evidence/qemu-a-12.log` | Legacy QEMU/KVM test log (19 PASS / 0 FAIL) |
+| `evidence/qemu-a-14.log` | Legacy QEMU/KVM test log (19 PASS / 0 FAIL) |
 | `evidence/modern-native.txt` | Modern native reference smoke result |
+| `evidence/mips-build.log` | MIPS module build log (no modpost warnings) |
+| `evidence/mips-imports.txt` | MIPS module undefined imports (41) |
+| `host-tools.txt` | Host/QEMU/busybox/iproute2 versions for the recorded run |
 
 Binaries are deliberately not committed. The module was built from `src/sr6/` with
 `scripts/sr-ii/build-module.sh`; the kernel and initramfs are reproducible from the

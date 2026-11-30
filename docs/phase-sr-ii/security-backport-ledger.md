@@ -14,6 +14,10 @@ fixed by Strategy A; **Deferred** = not implemented in SR-II.
 | `0cb7498f234e` | `seg6_validate_srh` | RFC 8754 S09/S10/S11 validation | **Carried** in module validator; stock core **Residual** | Same |
 | `a75d99f46bf2` | `seg6_validate_srh` | length before fixed fields | **Carried** (`len < sizeof(*srh)`) | Compile + runtime malformed input |
 | `fbbc5bc2ab8c` | `seg6_local` | exhausted `segments_left` / skip RH | **Carried** (`IP6_FH_F_SKIP_RH`, flags-aware `get_srh`) | End.DT6 forwarding + build |
+| `1b4e5ad5d6b9` | `seg6_iptunnel` | stack `flowi6` not initialized before `ip6_route_output` | **Carried** (`memset(&fl6, 0, ...)`) | Build + runtime forwarding |
+| `3ee593adbbb4` | `seg6_iptunnel` | `rol32()` result discarded | **N/A**: the 4.14.54 baseline has no `seg6_make_flowlabel()` / `b5facfdba14c`; the feature is absent, so there is no call to fix | Source inspection |
+| `ef489749aae5` | `seg6_iptunnel` | stale IP6CB on IPv4-to-IPv6 SRH encap | **Carried** (`memset(IP6CB)`, preserve `skb_iif`) with the `ae68d93354e5` iif restoration | Build; no IPv4-encap fixture |
+| `267762538705` | `seg6` L2 | L2 SRH used IPv6-NoNxt instead of IANA Ethernet 143 | **Carried** (local `IPPROTO_ETHERNET 143` define; L2 encap/decap) | Build; End.DX2 runtime not tested |
 | `8ae3f4067ba4` | `seg6_local` | writable cloned skb before SRH/DA write | **Carried** (`skb_ensure_writable`, re-find SRH) | Runtime forwarding + review |
 | `44930446dde4` | `seg6_local` | stale IPv4 control block on IPIP decap | **Carried** (`memset(IPCB)`, preserve iif) | Code review; build |
 | `f967455fb2a5` | `seg6_local` | stale IP6CB after IPv6 decap | **Carried** (`memset(IP6CB)`, iif/nhoff/L3SLAVE) | Code review; build |
@@ -26,7 +30,7 @@ fixed by Strategy A; **Deferred** = not implemented in SR-II.
 | `f9c52a6ba978` | `seg6_iptunnel` | NOREF dst cached on input | **Carried** (`skb_dst_force` before cache/use) | Code review; build |
 | `5838f10563d5` | `seg6_local` | inner IPv4 IHL/transport header | **Carried** for End.DX4 (`ip_hdrlen`, pull, transport header); End.DT4 is not implemented in 4.14.54 | Code review; installation-only End.DX4 |
 | `40475b63761a` | `seg6_iptunnel` | 2-realloc mitigation | **Deferred** (performance, not a security blocker) | None |
-| `ae68d93354e5` | `seg6_iptunnel` | lost `iif` after `memset(IP6CB)` | **N/A**: the 4.14.54 `seg6_do_srh_encap()` does not clear IP6CB, so the later regression is absent | Source inspection |
+| `ae68d93354e5` | `seg6_iptunnel` | lost `iif` after `memset(IP6CB)` | **Carried** together with `ef489749aae5`: the module adds the IP6CB clear and restores `IP6CB->iif = skb->skb_iif` immediately afterwards | Build; no IPv4-encap fixture |
 | `300a0fd8afb1` | `seg6_local` | behavior bitmap hardening | **Deferred/optional**: `SEG6_LOCAL_MAX=7`, no bitmap overflow on this target. The separate 4.14.54 parser gap (extra attributes ignored) remains and is documented. | Source inspection |
 | `5559cea2d5aa`, `160e9d275218`, `6e370a771d29`, `3321687e3213` | `seg6.c` core | init/exit/unregister ordering; missing `seg6_local_exit` | **Residual** for Strategy A; stock core unchanged. Strategy B would carry this set. | Source inspection |
 | `2d959c75c27f` | `seg6.c` core | short `SEG6_ATTR_DST` OOB read | **Residual** for Strategy A; stock genl path unchanged | Source inspection |

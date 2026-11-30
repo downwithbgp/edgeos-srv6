@@ -13,6 +13,44 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+static int parse_frame(const unsigned char *buf, int len)
+{
+	const struct ethhdr *eth = (const struct ethhdr *)buf;
+	const struct ipv6hdr *ip6;
+	int off = sizeof(*eth), hlen;
+
+	if (len < off || eth->h_proto != htons(ETH_P_IPV6))
+		return 0;
+	if (len < off + (int)sizeof(*ip6))
+		return 0;
+	ip6 = (const struct ipv6hdr *)(buf + off);
+	if (ip6->nexthdr != IPPROTO_ROUTING) {
+		printf("SNIFF_IPV6 nexthdr=%u payload_len=%u (non-SRH)\n",
+		       ip6->nexthdr, ntohs(ip6->payload_len));
+		return 0;
+	}
+	printf("SNIFF_IPV6 nexthdr=%u payload_len=%u\n",
+	       ip6->nexthdr, ntohs(ip6->payload_len));
+	hlen = 40;
+	if (len >= off + hlen + (int)sizeof(struct ipv6_sr_hdr)) {
+		const struct ipv6_sr_hdr *srh =
+			(const struct ipv6_sr_hdr *)(buf + off + hlen);
+		int i, n = srh->first_segment + 1;
+
+		if (n > 8)
+			n = 8;
+		printf("SNIFF_SRH type=%u hdrlen=%u first=%u segments_left=%u nseg=%d\n",
+		       srh->type, srh->hdrlen, srh->first_segment,
+		       srh->segments_left, n);
+		for (i = 0; i < n && i < 8; i++) {
+			char a[INET6_ADDRSTRLEN];
+			inet_ntop(AF_INET6, &srh->segments[i], a, sizeof(a));
+			printf("SNIFF_SEG[%d]=%s\n", i, a);
+		}
+	}
+	return 1;
+}
+
 int main(int argc, char **argv)
 {
 	struct sockaddr_ll sll = { .sll_family = AF_PACKET,
@@ -44,54 +82,17 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	ret = recvfrom(fd, buf, sizeof(buf), 0, (struct sockaddr *)&sll, &slen);
-	if (ret < 0) {
-		perror("recvfrom");
-		close(fd);
-		return 1;
-	}
-
-	if (ret < (int)sizeof(struct ethhdr)) {
-		fprintf(stderr, "short frame\n");
-		close(fd);
-		return 1;
-	}
-	{
-		struct ethhdr *eth = (struct ethhdr *)buf;
-		struct ipv6hdr *ip6;
-		int off = sizeof(*eth), hlen;
-
-		if (eth->h_proto != htons(ETH_P_IPV6)) {
-			printf("SNIFF non-IPv6 ethertype 0x%04x\n", ntohs(eth->h_proto));
+	for (;;) {
+		ret = recvfrom(fd, buf, sizeof(buf), 0,
+			       (struct sockaddr *)&sll, &slen);
+		if (ret < 0) {
+			perror("recvfrom");
 			close(fd);
 			return 1;
 		}
-		if (ret < off + (int)sizeof(*ip6)) {
-			fprintf(stderr, "short IPv6 frame\n");
-			close(fd);
-			return 1;
-		}
-		ip6 = (struct ipv6hdr *)(buf + off);
-		printf("SNIFF_IPV6 nexthdr=%u payload_len=%u\n",
-		       ip6->nexthdr, ntohs(ip6->payload_len));
-		hlen = 40;
-		while (ip6->nexthdr == IPPROTO_ROUTING && ret >= off + hlen + (int)sizeof(struct ipv6_sr_hdr)) {
-			struct ipv6_sr_hdr *srh = (struct ipv6_sr_hdr *)(buf + off + hlen);
-			int i, n = srh->first_segment + 1;
-
-			printf("SNIFF_SRH type=%u hdrlen=%u first=%u segments_left=%u nseg=%d\n",
-			       srh->type, srh->hdrlen, srh->first_segment,
-			       srh->segments_left, n);
-			for (i = 0; i < n && i < 8; i++) {
-				char a[INET6_ADDRSTRLEN];
-				inet_ntop(AF_INET6, &srh->segments[i], a, sizeof(a));
-				printf("SNIFF_SEG[%d]=%s\n", i, a);
-			}
+		if (parse_frame(buf, ret)) {
 			close(fd);
 			return 0;
 		}
-		printf("SNIFF no SRH (nexthdr=%u)\n", ip6->nexthdr);
 	}
-	close(fd);
-	return 1;
 }

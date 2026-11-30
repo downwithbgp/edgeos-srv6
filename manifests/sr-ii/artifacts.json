@@ -12,7 +12,7 @@
     "mips": {
       "kernel": "vendor 4.14.54-UBNT tree",
       "compiler": "mipsel-linux-gnu-gcc 6.3.0 20170516",
-      "sha256": "51769eebac677f5d7c771cf8eb79654012c08cc846f09736f7074f26a4d44794",
+      "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
       "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
       "imports": 41,
       "imports_missing": 0
@@ -20,7 +20,7 @@
     "x86": {
       "kernel": "Linux 4.14.54 x86_64 reference",
       "compiler": "gcc 13.3.0",
-      "sha256": "ce77cbd92ffd4433001a65bf2164eebdaf6fbd0cad24c0e56621cc079b909cf7",
+      "sha256": "44c0e70bfdf140f1fe70a61472601698eb115961f059cfdd7bb2fde347ab97b5",
       "vermagic": "4.14.54 SMP mod_unload",
       "imports": 40,
       "imports_missing": 0
@@ -31,10 +31,10 @@
     "kernel_sha256": "595fb051e7b63e4a287c96585c93d51c9427cb93682b839d9390ea0918bf0efd",
     "kernel_config": "manifests/sr-ii/kernel-config-a.txt",
     "kernel_config_sha256": "b40cbb274298672ddd663c7354fbe231f5a4a39830a41e366841911e19bdaf09",
-    "initramfs_sha256": "8a7cbcfb83a1941af365f3065372a3118c1efc7e3d531b876244c4c064206638",
+    "initramfs_sha256": "8b81f57c25a3a247b1cb21a328ec7f160bf4025b4148dae58aac2725e215df4e",
     "qemu": "8.2.2, KVM, 2 vCPU, 1 GiB",
-    "test_log": "manifests/sr-ii/evidence/qemu-a-12.log",
-    "test_log_sha256": "9dc60b5cdb557c816befda53c6744c268dde43d7d53f6ea66618a4ca0241b18a",
+    "test_log": "manifests/sr-ii/evidence/qemu-a-14.log",
+    "test_log_sha256": "c42efa6ebfd478530f2b673a3db9c8fb61420924f3136f00cead5414af1bdc96",
     "result": {
       "pass": 19,
       "fail": 0,

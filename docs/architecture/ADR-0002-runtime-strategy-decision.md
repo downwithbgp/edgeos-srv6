@@ -24,12 +24,12 @@ backports.
 | G3b — complete SRv6 security posture | **FAIL / BLOCKED** | stock `seg6.c` core (setsockopt validator, `SEG6_ATTR_DST`, init/exit) remains unpatched under A; HMAC/netfilter/VRF not carried |
 | G4 — basic runtime forwarding | **PASS (End.DT6)** | 19/19 legacy suite; native IPv6 control, End.DT6 UDP delivery, SRH capture, route lookup |
 | G5 — modern Linux interoperability | **BLOCKED** | modern native reference PASS (2/2), but no connected legacy<->modern peer |
-| G6 — routing-table / namespace isolation | **PASS (table) / NOT TESTED (namespace)** | table 200 `unreachable` did not fall back to table 100; identical SIDs in distinct netns not tested |
-| G7 — lifecycle / concurrency | **PASS (tested subset)** | duplicate registration, refcount refusal, cleanup unload, repeated load, route-replacement smoke; no KASAN/lockdep/partial-init/netns-teardown |
+| G6 — routing-table / namespace isolation | **NOT TESTED (table subset PASS)** | table 200 `unreachable` did not fall back to table 100; identical SIDs in distinct netns not tested |
+| G7 — lifecycle / concurrency | **NOT TESTED (tested subset PASS)** | duplicate registration, refcount refusal, cleanup unload, repeated load, route-replacement smoke; no KASAN/lockdep/partial-init/netns-teardown |
 | G8 — netfilter / boundary enforcement | **BLOCKED** | no SRv6 netfilter hooks in 4.14.54; module adds none; no firewall runtime fixture |
 | G9 — FRR dataplane compatibility | **BLOCKED** | no x86 FRR 10.7.1 runtime; source matrix records End.X OIF ignored, uDT6 candidate, DT4/DT46/VRF unsupported |
 | G10 — MIPS-specific qualification | **BLOCKED (runtime) / PASS (build)** | vendor ABI build succeeds; no MT7621 QEMU model and no hardware |
-| G11 — stock networking regression | **PASS (limited)** | native IPv6 forwarding control; UDP path; no VXLAN/IPv4/firewall regression suite |
+| G11 — stock networking regression | **NOT TESTED (native control PASS)** | native IPv6 forwarding control; UDP path; no VXLAN/IPv4/firewall regression suite |
 | G12 — residual security assessment | **FAIL** | stock-core residual unresolved; no KASAN/lockdep; no production security waiver |
 
 ## 3. Decision

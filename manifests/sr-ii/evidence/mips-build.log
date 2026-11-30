@@ -1,0 +1,4 @@
+make: Entering directory '/kernel'
+  Building modules, stage 2.
+  MODPOST 1 modules
+make: Leaving directory '/kernel'

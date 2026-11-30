@@ -28,12 +28,12 @@
       "scope": "modern native reference PASS; no connected legacy/modern peer"
     },
     "G6_isolation": {
-      "status": "PASS",
-      "scope": "table isolation; namespace isolation NOT TESTED"
+      "status": "NOT TESTED",
+      "scope": "table isolation PASS (200 unreachable vs 100); namespace isolation NOT TESTED"
     },
     "G7_lifecycle_concurrency": {
-      "status": "PASS",
-      "scope": "tested subset; no KASAN/lockdep/partial-init/netns teardown"
+      "status": "NOT TESTED",
+      "scope": "tested subset PASS (duplicate/refcount/cleanup/repeat/route replacement); partial-init, netns teardown, device removal, KASAN/lockdep NOT TESTED"
     },
     "G8_netfilter_boundary": {
       "status": "BLOCKED",
@@ -48,8 +48,8 @@
       "scope": "MIPS build PASS; MIPS runtime blocked (no MT7621 QEMU/hardware)"
     },
     "G11_regression": {
-      "status": "PASS",
-      "scope": "native IPv6 forwarding/UDP only; no VXLAN/IPv4/firewall suite"
+      "status": "NOT TESTED",
+      "scope": "native IPv6 forwarding/UDP PASS; IPv4/VXLAN/firewall/ND/PMTUD regression NOT TESTED"
     },
     "G12_residual_security": {
       "status": "FAIL",

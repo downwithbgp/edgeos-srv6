@@ -43,10 +43,27 @@ def main() -> int:
         artifacts["environment_a"]["test_log"],
         artifacts["environment_b"]["evidence"],
         artifacts["environment_a"]["kernel_config"],
+        "manifests/sr-ii/evidence/mips-build.log",
+        "manifests/sr-ii/evidence/mips-imports.txt",
     ):
         path = ROOT / rel
         if not path.exists():
             errors.append(f"evidence missing: {rel}")
+    checks += 1
+
+    mips_log = (MAN / "evidence" / "mips-build.log").read_text()
+    if "WARNING:" in mips_log:
+        errors.append("MIPS build log contains a modpost warning")
+    checks += 1
+    mips_imports = [
+        line for line in (MAN / "evidence" / "mips-imports.txt").read_text().splitlines()
+        if " U " in line
+    ]
+    if len(mips_imports) != artifacts["module"]["mips"]["imports"]:
+        errors.append(
+            f"MIPS import count {len(mips_imports)} != manifest "
+            f"{artifacts['module']['mips']['imports']}"
+        )
     checks += 1
 
     with (MAN / "backports.csv").open(newline="") as handle:
