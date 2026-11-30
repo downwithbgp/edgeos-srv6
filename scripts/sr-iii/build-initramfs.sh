@@ -92,7 +92,7 @@ printf 'root:x:0:\n' > "$ROOT/etc/group"
 
 cp "$REPO/test/sr-iii/init" "$ROOT/init"
 cp "$REPO/test/sr-iii/lib.sh" "$ROOT/test/lib.sh"
-for f in negative lifecycle functional isolation netfilter regression g6-repro; do
+for f in negative lifecycle functional isolation netfilter regression g6-repro rtnl-probe; do
 	[ -f "$REPO/test/sr-iii/$f.sh" ] && cp "$REPO/test/sr-iii/$f.sh" "$ROOT/test/$f.sh"
 done
 printf '%s\n' "$PROFILE" > "$ROOT/test/profile"
@@ -100,6 +100,7 @@ printf '%s\n' "$PROFILE" > "$ROOT/test/profile"
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/udp6" "$REPO/test/sr-iii/tools/udp6.c"
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/srv6sniff" "$REPO/test/sr-iii/tools/srv6sniff.c"
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/tcp6" "$REPO/test/sr-iii/tools/tcp6.c"
+gcc -static -O2 -Wall -Wextra -o "$ROOT/test/rtnlprobe" "$REPO/test/sr-iii/tools/rtnlprobe.c"
 chmod +x "$ROOT/init" "$ROOT/test/"*.sh
 
 INITRAMFS_OUT="$(realpath -m "$ROOT").cpio.gz"

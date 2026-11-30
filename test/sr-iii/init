@@ -73,6 +73,14 @@ g6)
 	REG_RC=2
 	NET_RC=2
 	;;
+probe)
+	/test/rtnl-probe.sh
+	PROBE_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	NET_RC=2
+	;;
 regression)
 	/test/regression.sh
 	REG_RC=$?
@@ -128,7 +136,7 @@ if [ -n "$ISSUES" ]; then
 fi
 
 TOTAL=0
-for rc in "$NEG_RC" "$LIFE_RC" "${FUNC_RC:-2}" "${ISOL_RC:-2}" "${NET_RC:-2}" "${REG_RC:-2}"; do
+for rc in "$NEG_RC" "$LIFE_RC" "${FUNC_RC:-2}" "${ISOL_RC:-2}" "${NET_RC:-2}" "${REG_RC:-2}" "${PROBE_RC:-2}"; do
 	[ "$rc" -eq 2 ] && continue
 	[ "$rc" -ne 0 ] && TOTAL=1
 done

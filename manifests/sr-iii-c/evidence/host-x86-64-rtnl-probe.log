@@ -1,0 +1,12 @@
+# host x86-64 native SRv6 route probe
+Linux jayne 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:21:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+ip utility, iproute2-6.1.0, libbpf 1.3.0
+--- netns probe ---
+--- via lo ---
+ACK nlmsg_type=NLMSG_ERROR error=0
+DUMP table=100 dst_len=128 type=1 encap_type=7 cacheinfo_error=0 encap=present
+--- via veth ---
+ACK nlmsg_type=NLMSG_ERROR error=0
+DUMP table=100 dst_len=128 type=1 encap_type=7 cacheinfo_error=0 encap=present
+2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev lo proto static metric 1024 pref medium
+2001:db8:ffff::12  encap seg6local action End.DT6 table 100 dev v0 proto static metric 1024 pref medium

@@ -11,7 +11,18 @@
 #include <linux/if_ether.h>
 #include <linux/if_packet.h>
 #include <linux/ipv6.h>
-#include <linux/seg6.h>
+/* Minimal UAPI SRH definition; the cross sysroot used for the MIPS build
+ * does not ship linux/seg6.h.  Layout matches include/uapi/linux/seg6.h. */
+struct ipv6_sr_hdr {
+	unsigned char nexthdr;
+	unsigned char hdrlen;
+	unsigned char type;
+	unsigned char segments_left;
+	unsigned char first_segment;
+	unsigned char flags;
+	unsigned short tag;
+	struct in6_addr segments[0];
+};
 #include <net/if.h>
 #include <netinet/in.h>
 #include <stdio.h>
