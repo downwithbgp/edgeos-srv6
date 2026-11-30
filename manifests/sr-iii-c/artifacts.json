@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-III-C",
+  "baseline_commit": "5eb1367b28a3397251ed8604a3f1c625aaaa4627",
+  "branch": "sr-iii-c/root-cause-and-qualification",
+  "modules": {
+    "mips_vendor": {
+      "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+      "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+    },
+    "x86_kasan": {
+      "sha256": "433e003b3ea5a4a05e1a6de5febbb070edab0133684eab35d7655cd4b7c5b1e5"
+    },
+    "malta": {
+      "sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486"
+    },
+    "x86_netfilter": {
+      "sha256": "163523ef102073d2d9b5ad70abb48b39f7fae8affd37b5f930563cf37664cbe1"
+    },
+    "x86_debug": {
+      "sha256": "6d5465964568927c9fff26bfb3e69fe2224310473a5b8c2338d0f6b4c4d9aed4"
+    }
+  },
+  "evidence": {
+    "g6_repro": {
+      "path": "manifests/sr-iii-c/evidence/qemu-g6-repro.log",
+      "sha256": "68a2489e038399db17734232bbbf9911a70ea8c72ec6d9dfba7d4181b8d8fd22"
+    },
+    "isolation": {
+      "path": "manifests/sr-iii-c/evidence/qemu-isolation-kasan.log",
+      "sha256": "21d326532eb9fd527db41fb56c07b6418f7c2fd6d34f757615a59eaa94fff49f"
+    },
+    "malta_rtnl_probe": {
+      "path": "manifests/sr-iii-c/evidence/malta-rtnl-probe.log",
+      "sha256": "854c2bc157ffd2fb9988ae193c492e353ba4e9f97cdf83a52cae3742ba74fb7f"
+    },
+    "x86_414_probe": {
+      "path": "manifests/sr-iii-c/evidence/qemu-probe-x86.log",
+      "sha256": "2c5bc258f4a0e95ee62531778bc5ebb25461777f288fac9e8d1bae1bc8e03ca1"
+    },
+    "x86_68_probe": {
+      "path": "manifests/sr-iii-c/evidence/host-x86-64-rtnl-probe.log",
+      "sha256": "06caa25774e45dc82e4bd69cfb0032c9aacedfe548e373f10c0a9d81f6e5509c"
+    },
+    "malta_forwarding": {
+      "path": "manifests/sr-iii-c/evidence/malta-forwarding.log",
+      "sha256": "466681936e6341f59c47da80fb215517c868e49da05b4490aeab6676e4e37bcf"
+    },
+    "malta_forwarding_serial": {
+      "path": "manifests/sr-iii-c/evidence/qemu-malta-forwarding.log",
+      "sha256": "788ff82aaa0905e3aae147548db6e8d625afb57bb6abba69ab71d2f013d6f567"
+    },
+    "netfilter_raw": {
+      "path": "manifests/sr-iii-c/evidence/netfilter-raw.log",
+      "sha256": "5a3546ae328138dfad5b28f9167e8f450104d8a37904225e04b74a1f5198b109"
+    },
+    "netfilter_raw_serial": {
+      "path": "manifests/sr-iii-c/evidence/qemu-netfilter-raw.log",
+      "sha256": "43e7af956f4df446cb8c77edf249f8bcdbfe35ccf5b0907f1c4bad4b949b91e9"
+    },
+    "lifecycle_kasan": {
+      "path": "manifests/sr-iii-c/evidence/lifecycle-kasan.log",
+      "sha256": "8e7913f34fada48a5d254cbffd9de71ad044d3453aeb8176a7ddb1335002cfe9"
+    },
+    "lifecycle_lockdep": {
+      "path": "manifests/sr-iii-c/evidence/lifecycle-lockdep-kmemleak.log",
+      "sha256": "b5d5a2b1cc003d72b3606eeb527e4f73968579b5f558be328922b82895488b3a"
+    },
+    "lifecycle_kasan_serial": {
+      "path": "manifests/sr-iii-c/evidence/qemu-lifecycle-kasan.log",
+      "sha256": "308870bfdd6ff23180827fde0057c131bda8c87306906688c9c98894895b4d60"
+    },
+    "lifecycle_debug_serial": {
+      "path": "manifests/sr-iii-c/evidence/qemu-lifecycle-debug.log",
+      "sha256": "a04a03798d3293c846587aa9dbfc7c74464fca93f4de0bc327cf979c6ae11ee7"
+    },
+    "frr_zebra_config": {
+      "path": "manifests/sr-iii-c/evidence/qemu-malta-frr-8.log",
+      "sha256": "b80ba3a64855d6393ceff586236a4f100d686a393666845c620daf4056ef294b"
+    },
+    "frr_staticd_config": {
+      "path": "manifests/sr-iii-c/evidence/qemu-malta-frr-9.log",
+      "sha256": "285e95200318fd37f08b3f8df248120485c2c7b31248dc22166334a22035a7d1"
+    }
+  }
+}

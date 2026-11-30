@@ -1,0 +1,19 @@
+requirement_id,gate,status,evidence
+SRIIIC-G6,G6,PASS,manifests/sr-iii-c/evidence/qemu-isolation-kasan.log
+SRIIIC-G6-repro,G6,PASS,manifests/sr-iii-c/evidence/qemu-g6-repro.log
+SRIIIC-G10-errno,G10,PASS,manifests/sr-iii-c/evidence/malta-rtnl-probe.log
+SRIIIC-G10-route,G10,PASS,manifests/sr-iii-c/evidence/qemu-probe-x86.log
+SRIIIC-G10-forwarding,G10,PASS,manifests/sr-iii-c/evidence/malta-forwarding.log
+SRIIIC-G5,G5,PASS,docs/phase-sr-iii-c/g5-interoperability.md
+SRIIIC-G8,G8,PASS,docs/phase-sr-iii-c/g8-boundary.md
+SRIIIC-G8-srhless,G8,PASS,manifests/sr-iii-c/evidence/netfilter-raw.log
+SRIIIC-G8-srhpresence,G8,FAIL,docs/phase-sr-iii-c/g8-boundary.md
+SRIIIC-G8-hbh,G8,FAIL,docs/phase-sr-iii-c/g8-boundary.md
+SRIIIC-G8-untrusted,G8,PASS,manifests/sr-iii-c/evidence/netfilter-raw.log
+SRIIIC-G7,G7,PASS,manifests/sr-iii-c/evidence/lifecycle-kasan.log
+SRIIIC-G7-lockdep,G7,PASS,manifests/sr-iii-c/evidence/lifecycle-lockdep-kmemleak.log
+SRIIIC-G7-alloc,G7,NOT TESTED,manifests/sr-iii-c/evidence/lifecycle-kasan.log
+SRIIIC-G9,G9,BLOCKED,docs/phase-sr-iii-c/g9-frr.md
+SRIIIC-STRATB,Strategy_B,NOT TESTED,docs/phase-sr-iii-c/strategy-b.md
+SRIIIC-H2,H2,BLOCKED,docs/phase-sr-iii-c/h0-h6-plan.md
+SRIIIC-G12,G12,FAIL,docs/phase-sr-iii-c/g8-boundary.md
