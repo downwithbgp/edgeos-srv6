@@ -14,11 +14,16 @@ EdgeOS 3.0.1 / MT7621.
 | [`research/srv6-security-and-standards-gap.md`](research/srv6-security-and-standards-gap.md) | Post-4.14.54 fixes, RFC 8754/8986 gaps, FRR interoperability |
 | [`research/evidence/`](research/evidence/) | Compact command/hash evidence records |
 
+## Phase SR-II
+
+SR-II implementation and qualification records are under [`phase-sr-ii/`](phase-sr-ii/).
+
 ## Architecture
 
 | Document | Purpose |
 |---|---|
 | [`architecture/ADR-0001-srv6-implementation-strategy.md`](architecture/ADR-0001-srv6-implementation-strategy.md) | Strategy A/B/C evaluation and the conditional decision |
+| [`architecture/ADR-0002-runtime-strategy-decision.md`](architecture/ADR-0002-runtime-strategy-decision.md) | SR-II gate results and the continue-A research decision |
 
 ## Spec
 

@@ -5,8 +5,10 @@ SHELL := /bin/bash
 
 check:
 	@python3 -m py_compile scripts/research/*.py
-	@for f in scripts/research/*.sh; do bash -n "$$f"; done
+	@for f in scripts/research/*.sh scripts/sr-ii/*.sh test/sr-ii/*.sh; do bash -n "$$f"; done
+	@python3 -m py_compile scripts/sr-ii/*.py
 	@python3 scripts/research/check-manifests.py
+	@python3 scripts/sr-ii/check-sr-ii-manifests.py
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck -x scripts/research/*.sh research/probes/sr6-module/*.sh 2>/dev/null || true; \
 	fi

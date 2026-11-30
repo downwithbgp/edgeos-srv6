@@ -29,16 +29,29 @@ no module loading on hardware, no firmware changes. The recommended strategy is
   `uDT6` is the only candidate. See
   [`docs/research/srv6-security-and-standards-gap.md`](docs/research/srv6-security-and-standards-gap.md).
 
+## Phase SR-II
+
+Strategy A has been implemented as a hardened standalone module and qualified in an
+isolated Linux 4.14.54 QEMU/KVM reference guest. The legacy suite passed **19/19**; the
+stock negative controls, End.DT6 UDP forwarding, SRH capture, table isolation and module
+refcount/unload behavior passed. MIPS runtime, modern interop, netfilter and FRR remain
+blocked or not tested. **Strategy A is continued as a research candidate, not
+production-ready.** See
+[`docs/architecture/ADR-0002-runtime-strategy-decision.md`](docs/architecture/ADR-0002-runtime-strategy-decision.md).
+
 ## Layout
 
 ```
-docs/research/       capability, provenance, config, symbol, security reports
-docs/architecture/   ADR-0001
-docs/research/evidence/  compact command/hash records
-manifests/           target/artifact/config/symbol/fix/FRR manifests
-research/probes/     out-of-tree SRv6 link-feasibility probe
-scripts/research/    reproducible off-device research scripts
-spec/sr-i/           requirements, design, task ledger
+docs/research/       SR-I capability, provenance, config, symbol, security reports
+docs/phase-sr-ii/    SR-II implementation, lifecycle, netfilter, FRR, MIPS records
+docs/architecture/   ADR-0001, ADR-0002
+manifests/           SR-I manifests; manifests/sr-ii holds SR-II artifacts/gates
+src/sr6/             hardened standalone module source
+research/probes/     SR-I link-feasibility probe
+scripts/research/    SR-I research scripts
+scripts/sr-ii/       SR-II build/QEMU scripts
+test/sr-ii/          SR-II guest and modern-native fixtures
+spec/sr-i,sr-ii/     phase requirements/design/task ledgers
 ```
 
 ## Reproduce

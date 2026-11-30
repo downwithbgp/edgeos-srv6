@@ -74,7 +74,7 @@ Legend: `[x]` done with evidence, `[~]` blocked/partial, `[ ]` not tested.
 - [x] I5 Architecture-specific validation record.
 - [x] I6 Machine-readable artifacts/gates/backports manifests.
 - [x] I7 ADR-0002 decision.
-- [ ] I8 Commit final SR-II output locally.
+- [x] I8 Commit final SR-II output locally.
 
 ## J. Next phase
 
