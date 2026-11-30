@@ -12,6 +12,8 @@ Raw serial logs are committed unchanged. Status vocabulary: `PASS`, `FAIL`,
 | `host-x86-64-rtnl-probe.log` | x86-64 6.8 native probe (no loopback promotion) | `06caa25774e45dc82e4bd69cfb0032c9aacedfe548e373f10c0a9d81f6e5509c` |
 | `malta-forwarding.log` | Malta forwarding/interop driver, 11/11 PASS | `466681936e6341f59c47da80fb215517c868e49da05b4490aeab6676e4e37bcf` |
 | `qemu-malta-forwarding.log` | raw Malta serial log for the 11-test run, including captures | `788ff82aaa0905e3aae147548db6e8d625afb57bb6abba69ab71d2f013d6f567` |
+| `netfilter-raw.log` | raw SRH-less/extension/untrusted boundary driver, 15 PASS / 4 FAIL / 1 SKIP | `5a3546ae328138dfad5b28f9167e8f450104d8a37904225e04b74a1f5198b109` |
+| `qemu-netfilter-raw.log` | raw netfilter-kernel serial log for the boundary run | `43e7af956f4df446cb8c77edf249f8bcdbfe35ccf5b0907f1c4bad4b949b91e9` |
 
 Inputs: KASAN kernel `.work/sr-iii/linux-kasan/arch/x86/boot/bzImage`; hardened
 module `.work/sr-iii-b/module-kasan/srv6_core.ko` (built from the committed

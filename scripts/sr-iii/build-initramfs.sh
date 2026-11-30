@@ -59,7 +59,7 @@ copy_module() {
 
 # Netfilter userspace/modules are needed by the netfilter/full profiles.  The
 # kernel builds xtables/nftables in, but ip6_tables/ip6table_filter are modules.
-if [ "$PROFILE" = "netfilter" ] || [ "$PROFILE" = "netfilter_only" ] || [ "$PROFILE" = "full" ]; then
+if [ "$PROFILE" = "netfilter" ] || [ "$PROFILE" = "netfilter_only" ] || [ "$PROFILE" = "netfilter_raw" ] || [ "$PROFILE" = "full" ]; then
 	for rel in 		net/ipv6/netfilter/nf_reject_ipv6.ko 		net/ipv6/netfilter/ip6_tables.ko 		net/ipv6/netfilter/ip6table_filter.ko 		net/ipv6/netfilter/ip6table_mangle.ko 		net/ipv6/netfilter/ip6table_raw.ko 		net/ipv6/netfilter/ip6t_REJECT.ko 		net/ipv6/netfilter/ip6t_rt.ko 		net/ipv6/netfilter/nf_tables_ipv6.ko 		net/netfilter/nf_tables_inet.ko; do
 		[ -f "$KERNEL_TREE/$rel" ] && copy_module "$KERNEL_TREE/$rel"
 	done
@@ -92,7 +92,7 @@ printf 'root:x:0:\n' > "$ROOT/etc/group"
 
 cp "$REPO/test/sr-iii/init" "$ROOT/init"
 cp "$REPO/test/sr-iii/lib.sh" "$ROOT/test/lib.sh"
-for f in negative lifecycle functional isolation netfilter regression g6-repro rtnl-probe; do
+for f in negative lifecycle functional isolation netfilter netfilter-raw regression g6-repro rtnl-probe; do
 	[ -f "$REPO/test/sr-iii/$f.sh" ] && cp "$REPO/test/sr-iii/$f.sh" "$ROOT/test/$f.sh"
 done
 printf '%s\n' "$PROFILE" > "$ROOT/test/profile"
@@ -101,6 +101,7 @@ gcc -static -O2 -Wall -Wextra -o "$ROOT/test/udp6" "$REPO/test/sr-iii/tools/udp6
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/srv6sniff" "$REPO/test/sr-iii/tools/srv6sniff.c"
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/tcp6" "$REPO/test/sr-iii/tools/tcp6.c"
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/rtnlprobe" "$REPO/test/sr-iii/tools/rtnlprobe.c"
+gcc -static -O2 -Wall -Wextra -o "$ROOT/test/sr6inject" "$REPO/test/sr-iii/tools/sr6inject.c"
 chmod +x "$ROOT/init" "$ROOT/test/"*.sh
 
 INITRAMFS_OUT="$(realpath -m "$ROOT").cpio.gz"

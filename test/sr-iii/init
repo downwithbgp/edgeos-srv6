@@ -100,6 +100,12 @@ netfilter_only)
 	ISOL_RC=2
 	REG_RC=2
 	;;
+netfilter_raw)
+	/test/netfilter-raw.sh; NET_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	;;
 full)
 	/test/functional.sh; FUNC_RC=$?
 	/test/isolation.sh; ISOL_RC=$?
