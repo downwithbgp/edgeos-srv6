@@ -1,0 +1,19 @@
+mesg: ttyname failed: Inappropriate ioctl for device
+make: Entering directory '/home/vadim/edgeos-srv6/.work/sr-iii-b/linux-malta'
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/seg6_iptunnel.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/seg6_local.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/compat.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/init.o
+  LD [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/srv6_core.o
+  Building modules, stage 2.
+  MODPOST 1 modules
+  CC      /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/srv6_core.mod.o
+  LD [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/srv6_core.ko
+make: Leaving directory '/home/vadim/edgeos-srv6/.work/sr-iii-b/linux-malta'
+module: /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/srv6_core.ko
+5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-malta/srv6_core.ko
+description:    Hardened standalone SRv6 data plane for EdgeOS 3.0.1
+license:        GPL
+depends:        ipv6
+vermagic:       4.14.54 SMP mod_unload MIPS32_R2 32BIT 
+undefined imports: 41

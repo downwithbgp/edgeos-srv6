@@ -95,6 +95,24 @@ static int do_send(int argc, char **argv)
 	df = env_int("UDP6_DF", 0);
 
 	fd = make_socket();
+	{
+		const char *src = getenv("UDP6_SRC");
+
+		if (src && *src) {
+			struct sockaddr_in6 bindaddr = { .sin6_family = AF_INET6 };
+
+			if (inet_pton(AF_INET6, src, &bindaddr.sin6_addr) != 1) {
+				fprintf(stderr, "bad UDP6_SRC: %s\n", src);
+				close(fd);
+				return 2;
+			}
+			if (bind(fd, (struct sockaddr *)&bindaddr, sizeof(bindaddr)) < 0) {
+				perror("bind source");
+				close(fd);
+				return 1;
+			}
+		}
+	}
 	if (tclass >= 0)
 		setsockopt(fd, IPPROTO_IPV6, IPV6_TCLASS, &tclass, sizeof(tclass));
 	if (hoplimit >= 0)

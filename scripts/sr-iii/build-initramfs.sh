@@ -23,7 +23,7 @@ mkdir -p "$ROOT/lib/modules/$KREL"
 
 cp /usr/bin/busybox "$ROOT/bin/busybox"
 for a in sh mount umount insmod rmmod lsmod dmesg poweroff reboot sleep cat echo grep \
-	ps kill mkdir chmod ln timeout ping6 ip awk sed sort head tail wc; do
+	ps kill mkdir chmod ln timeout ping6 ping ip awk sed sort head tail wc; do
 	ln -sf busybox "$ROOT/bin/$a"
 done
 
@@ -51,9 +51,18 @@ copy_with_libs() {
 
 copy_with_libs /usr/sbin/ip /sbin/ip
 
-# Netfilter userspace is only needed by the netfilter/full profiles.  The
-# netfilter kernel builds xtables/nftables in, so no module copy is needed.
-if [ "$PROFILE" = "netfilter" ] || [ "$PROFILE" = "full" ]; then
+copy_module() {
+	local ko="$1" name
+	name="$(basename "$ko")"
+	cp "$ko" "$ROOT/lib/modules/$KREL/$name"
+}
+
+# Netfilter userspace/modules are needed by the netfilter/full profiles.  The
+# kernel builds xtables/nftables in, but ip6_tables/ip6table_filter are modules.
+if [ "$PROFILE" = "netfilter" ] || [ "$PROFILE" = "netfilter_only" ] || [ "$PROFILE" = "full" ]; then
+	for rel in 		net/ipv6/netfilter/nf_reject_ipv6.ko 		net/ipv6/netfilter/ip6_tables.ko 		net/ipv6/netfilter/ip6table_filter.ko 		net/ipv6/netfilter/ip6table_mangle.ko 		net/ipv6/netfilter/ip6table_raw.ko 		net/ipv6/netfilter/ip6t_REJECT.ko 		net/ipv6/netfilter/ip6t_rt.ko 		net/ipv6/netfilter/nf_tables_ipv6.ko 		net/netfilter/nf_tables_inet.ko; do
+		[ -f "$KERNEL_TREE/$rel" ] && copy_module "$KERNEL_TREE/$rel"
+	done
 	copy_with_libs /usr/sbin/xtables-legacy-multi /usr/sbin/xtables-legacy-multi
 	ln -sf xtables-legacy-multi "$ROOT/usr/sbin/ip6tables"
 	ln -sf xtables-legacy-multi "$ROOT/usr/sbin/ip6tables-restore"
@@ -71,11 +80,6 @@ if [ "$PROFILE" = "netfilter" ] || [ "$PROFILE" = "full" ]; then
 	cp /etc/services "$ROOT/etc/services"
 fi
 
-copy_module() {
-	local ko="$1" name
-	name="$(basename "$ko")"
-	cp "$ko" "$ROOT/lib/modules/$KREL/$name"
-}
 copy_module "$KERNEL_TREE/net/ipv6/ipv6.ko"
 copy_module "$MODULE_KO"
 copy_module "$CONFLICT_KO"

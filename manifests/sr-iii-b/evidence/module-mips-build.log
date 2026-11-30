@@ -1,0 +1,19 @@
+mesg: ttyname failed: Inappropriate ioctl for device
+make: Entering directory '/home/vadim/kernel_e50_v3rc9/kernel/kernel'
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/seg6_iptunnel.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/seg6_local.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/compat.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/init.o
+  LD [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/srv6_core.o
+  Building modules, stage 2.
+  MODPOST 1 modules
+  CC      /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/srv6_core.mod.o
+  LD [M]  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/srv6_core.ko
+make: Leaving directory '/home/vadim/kernel_e50_v3rc9/kernel/kernel'
+module: /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/srv6_core.ko
+25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32  /home/vadim/edgeos-srv6/.work/sr-iii-b/module-mips/srv6_core.ko
+description:    Hardened standalone SRv6 data plane for EdgeOS 3.0.1
+license:        GPL
+depends:        ipv6
+vermagic:       4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT 
+undefined imports: 41

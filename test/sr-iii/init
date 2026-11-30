@@ -18,6 +18,13 @@ insmod /lib/modules/ipv6.ko || {
 	poweroff -f
 }
 echo "SRIII_IPV6_LOADED"
+KREL="$(uname -r)"
+for m in nf_reject_ipv6 ip6_tables ip6table_filter ip6table_mangle ip6table_raw 	 ip6t_REJECT ip6t_rt nf_tables_ipv6 nf_tables_inet; do
+	if [ -f "/lib/modules/$KREL/$m.ko" ]; then
+		insmod "/lib/modules/$KREL/$m.ko" 2>/tmp/sr3-nf-$m.err || \
+			echo "SRIII_NETfilter_LOAD_FAIL $m: $(cat /tmp/sr3-nf-$m.err)"
+	fi
+done
 
 # Negative controls must run before srv6_core and must gate the phase.
 /test/negative.sh
@@ -52,11 +59,31 @@ functional)
 	REG_RC=2
 	NET_RC=2
 	;;
+isolation)
+	/test/isolation.sh
+	ISOL_RC=$?
+	FUNC_RC=2
+	REG_RC=2
+	NET_RC=2
+	;;
+regression)
+	/test/regression.sh
+	REG_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	NET_RC=2
+	;;
 netfilter)
 	/test/functional.sh; FUNC_RC=$?
 	/test/isolation.sh; ISOL_RC=$?
 	/test/netfilter.sh; NET_RC=$?
 	/test/regression.sh; REG_RC=$?
+	;;
+netfilter_only)
+	/test/netfilter.sh; NET_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
 	;;
 full)
 	/test/functional.sh; FUNC_RC=$?
@@ -94,7 +121,8 @@ if [ -n "$ISSUES" ]; then
 fi
 
 TOTAL=0
-for rc in "$NEG_RC" "$LIFE_RC" "${FUNC_RC:-0}"; do
+for rc in "$NEG_RC" "$LIFE_RC" "${FUNC_RC:-2}" "${ISOL_RC:-2}" "${NET_RC:-2}" "${REG_RC:-2}"; do
+	[ "$rc" -eq 2 ] && continue
 	[ "$rc" -ne 0 ] && TOTAL=1
 done
 [ -n "$ISSUES" ] && TOTAL=1

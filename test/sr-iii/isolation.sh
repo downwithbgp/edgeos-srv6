@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0
-# SR-III isolation tests.  Not executed in the SR-III evidence set; kept runnable for
-# the next phase.  Uses the same five-node chain as functional.sh.
+# SR-III-B isolation tests, executed under KASAN in the SR-III-B evidence set.
+# Uses the same five-node chain as functional.sh.
 set -u
 . /test/lib.sh
 NAME=isolation
@@ -77,6 +77,81 @@ if grep -q 'TIMEOUT' /tmp/sr3-iso-block.recv 2>/dev/null; then
 else
 	bad "table 402 unreachable unexpectedly delivered"
 fi
+
+echo "=== route withdrawal and replacement ==="
+$IP -n r2 -6 route del "$SERVICE/128" table 401
+if $IP -n r2 -6 route show table 401 | grep -q "2001:db8:100::1"; then
+	bad "service route delete left the route present"
+fi
+$IP netns exec right /test/udp6 recv 5404 3 >/tmp/sr3-iso-wd.recv 2>&1 &
+rpid=$!
+sleep 0.3
+$IP netns exec src /test/udp6 send "$SERVICE" 5404 "sr3-iso-wd-$$" >/tmp/sr3-iso-wd.send 2>&1
+send_rc=$?
+wait "$rpid" 2>/dev/null || true
+[ "$send_rc" -eq 0 ] || bad "withdrawal sender failed"
+if grep -q 'TIMEOUT' /tmp/sr3-iso-wd.recv 2>/dev/null; then
+	ok "service route withdrawal stops delivery"
+else
+	bad "service route withdrawal still delivered"
+fi
+$IP -n r2 -6 route add "$SERVICE/128" dev r2r table 401
+$IP -n r2 -6 route replace "$SERVICE/128" dev r2r table 401
+echo "re-add table 401:"; $IP -n r2 -6 route show table 401
+sleep 1
+$IP netns exec right /test/udp6 recv 5405 4 >/tmp/sr3-iso-readd.recv 2>&1 &
+rpid=$!
+for i in 1 2 3; do
+	$IP netns exec src /test/udp6 send "$SERVICE" 5405 "sr3-iso-readd-$i-$$" >>/tmp/sr3-iso-readd.send 2>&1
+done
+send_rc=$?
+wait "$rpid" 2>/dev/null || true
+[ "$send_rc" -eq 0 ] || bad "re-add sender failed"
+if grep -q 'RECEIVED' /tmp/sr3-iso-readd.recv 2>/dev/null; then
+	ok "service route re-add restores delivery"
+else
+	bad "service route re-add failed to restore delivery"
+	cat /tmp/sr3-iso-readd.send
+fi
+
+echo "=== source-dependent routing inside the service table ==="
+$IP -n src -6 addr add 2001:db8:10::3/64 dev src0 nodad 2>/dev/null || true
+sleep 1
+echo "source-dependent table 401 before replace:"; $IP -n r2 -6 route show table 401
+if ! $IP -n r2 -6 route replace unreachable "$SERVICE/128" table 401; then
+	bad "could not replace table 401 service route with unreachable"
+fi
+if ! $IP -n r2 -6 route add "$SERVICE/128" from 2001:db8:10::3 dev r2r table 401; then
+	bad "could not add source-dependent table 401 route"
+fi
+echo "source-dependent table 401 after add:"; $IP -n r2 -6 route show table 401
+set_encap_route "$SID_END,$SID41"
+$IP netns exec right /test/udp6 recv 5406 3 >/tmp/sr3-iso-src3.recv 2>&1 &
+rpid=$!
+sleep 0.3
+UDP6_SRC=2001:db8:10::3 $IP netns exec src /test/udp6 send "$SERVICE" 5406 "sr3-iso-src3-$$" >/tmp/sr3-iso-src3.send 2>&1
+send_rc=$?
+cat /tmp/sr3-iso-src3.send
+wait "$rpid" 2>/dev/null || true
+[ "$send_rc" -eq 0 ] || bad "source-dependent sender failed"
+if grep -q 'RECEIVED' /tmp/sr3-iso-src3.recv 2>/dev/null; then
+	ok "source-dependent route matched inner source ::3"
+else
+	bad "source-dependent route did not match inner source ::3"
+fi
+$IP netns exec right /test/udp6 recv 5407 3 >/tmp/sr3-iso-src1.recv 2>&1 &
+rpid=$!
+sleep 0.3
+$IP netns exec src /test/udp6 send "$SERVICE" 5407 "sr3-iso-src1-$$" >/tmp/sr3-iso-src1.send 2>&1
+send_rc=$?
+wait "$rpid" 2>/dev/null || true
+[ "$send_rc" -eq 0 ] || bad "nonmatching-source sender failed"
+if grep -q 'TIMEOUT' /tmp/sr3-iso-src1.recv 2>/dev/null; then
+	ok "nonmatching inner source falls through to unreachable"
+else
+	bad "nonmatching inner source unexpectedly delivered"
+fi
+$IP -n r2 -6 route replace "$SERVICE/128" dev r2r table 401
 
 echo "=== identical SID in independent namespaces ==="
 $IP netns add iso1 && $IP netns add iso2 || bad "isolated namespace creation"
