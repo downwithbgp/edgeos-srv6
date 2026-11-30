@@ -21,9 +21,9 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
-| B1 | Read-only production baseline (private `0700`/`0600`) | pending | private package; public-safe summary |
-| B2 | Private recovery package (`0700`/`0600`) and readiness checklist | pending | private package; `docs/phase-sr-iv/recovery-readiness.md` |
-| B2b | Ubiquiti recovery-mechanism verification (incl. TFTP) | pending | `docs/phase-sr-iv/recovery-mechanisms.md` |
+| B1 | Read-only production baseline (private `0700`/`0600`) | PASS | `docs/phase-sr-iv/baseline.md`; private baseline |
+| B2 | Private recovery package (`0700`/`0600`) and readiness checklist | PASS (package) | private recovery set; `docs/phase-sr-iv/recovery-readiness.md` |
+| B2b | Ubiquiti recovery-mechanism verification (incl. TFTP) | PARTIAL — TFTP observed; live docs blocked | `docs/phase-sr-iv/recovery-mechanisms.md` |
 | B3 | Exact candidate build and manifest | pending | `manifests/sr-iv/candidate.json` |
 | B3b | Lifecycle rerun after assertion hardening | pending | fresh KASAN/debug logs |
 | B3c | Allocation-failure injection | pending | debug-kernel evidence |

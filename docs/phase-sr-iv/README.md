@@ -8,9 +8,10 @@ mutation, firmware/bootloader changes or a security waiver.
 |---|---|---|
 | [`publication-audit.md`](publication-audit.md) | PASS | All-history publication audit and disposition |
 | [`provenance.md`](provenance.md) | PASS | Source, license and external-component provenance |
-| [`repository-status.md`](repository-status.md) | pending | Official remote, branches, commit mapping, publication state |
-| `recovery-readiness.md` | pending | Public-safe recovery package checklist and residual risk |
-| `recovery-mechanisms.md` | pending | Vendor recovery mechanisms, including TFTP support |
+| [`repository-status.md`](repository-status.md) | PASS | Official remote, branches, commit mapping, publication state |
+| [`baseline.md`](baseline.md) | PASS | Public-safe read-only production baseline |
+| [`recovery-readiness.md`](recovery-readiness.md) | PARTIAL | Public-safe recovery package checklist and residual risk |
+| [`recovery-mechanisms.md`](recovery-mechanisms.md) | PARTIAL | Vendor recovery mechanisms; TFTP observed, live docs blocked |
 | `candidate.md` | pending | Exact H2 candidate manifest and reproduction |
 | `h2-security-scope.md` | pending | Insertion-only impact and residual assessment |
 | `h2-runbook.md` | pending | Bounded H2 procedure; stops at the authorization gate |
