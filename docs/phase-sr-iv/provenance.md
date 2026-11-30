@@ -21,7 +21,7 @@ source archives are **not** redistributed.
 
 `LICENSES/GPL-2.0.txt` and `LICENSES/MIT.txt` hold the full texts. Per-file SPDX
 identifiers govern. The current inventory is 43 `GPL-2.0` files (41 SPDX identifiers plus
-the two copied Linux files with their original headers) and 15 `MIT` files.
+the two copied Linux files with their original headers) and 16 `MIT` files.
 
 ## 2. Upstream artifacts (not redistributed)
 

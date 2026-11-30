@@ -2,8 +2,8 @@
 
 Status: **PASS — publication approved as-is.** No history rewrite is required.
 
-Audit performed at `86c0555`; re-run at the final SR-IV gate. Counts below are the
-final-gate state. Scope: every object reachable from every local ref, every commit message,
+Audit performed at `86c0555`; re-run before the gate commit. Counts below are from that
+rerun; the gate commit adds only the gate records. Scope: every object reachable from every local ref, every commit message,
 and the tracked tree.
 
 ## 1. Method
@@ -16,7 +16,7 @@ and the tracked tree.
 - Manual checks covered deleted paths, tracked binaries, object sizes, branch/tag state,
   production tokens, licensing and upstream provenance.
 
-## 2. Repository state at the final gate
+## 2. Repository state at the final audit rerun
 
 | Item | Value |
 |---|---|
@@ -48,7 +48,7 @@ and the tracked tree.
 ## 4. Licensing and redistribution
 
 - Per-file SPDX inventory: 43 `GPL-2.0` files (41 SPDX identifiers plus the two copied Linux
-  files with their original headers) and 15 `MIT` files. `LICENSES/` holds both full texts
+  files with their original headers) and 16 `MIT` files. `LICENSES/` holds both full texts
   and `LICENSE` explains the split.
 - No vendor firmware, vendor GPL archive, prebuilt module, FRR package or root filesystem is
   tracked. Fetch/build scripts retrieve public sources and verify hashes.
