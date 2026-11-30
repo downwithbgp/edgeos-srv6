@@ -7,9 +7,9 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
-| A1 | Full-history publication audit (detailed findings private; public report sanitized) | pending | `docs/phase-sr-iv/publication-audit.md` |
-| A1b | Secret/PII/address scan of all reachable objects, failing without echoing matches | pending | `scripts/ci/check-publication.py` |
-| A1c | License and provenance inventory | pending | `docs/phase-sr-iv/provenance.md`, `LICENSES/` |
+| A1 | Full-history publication audit (detailed findings private; public report sanitized) | PASS | `docs/phase-sr-iv/publication-audit.md` |
+| A1b | Secret/PII/address scan of all reachable objects, failing without echoing matches | PASS | `scripts/ci/check-publication.py` (0 high findings) |
+| A1c | License and provenance inventory | PASS | `docs/phase-sr-iv/provenance.md`, `LICENSES/`, `LICENSE` |
 | A2 | Repository structure: README content checklist (qualification distinctions, unsupported behaviour, FRR status, no install instructions), SECURITY, CONTRIBUTING, CHANGELOG, docs | pending | tree, README, SECURITY, CONTRIBUTING, CHANGELOG |
 | A2b | ADR-0006 single-device deployment strategy | pending | `docs/architecture/ADR-0006-...md` |
 | A2c | SR-IV manifest checker wired into `make check` and CI | pending | `scripts/ci/check-sr-iv-manifests.py` |

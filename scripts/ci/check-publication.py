@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Publication-safety audit for every object reachable from any ref.
+
+The scanner never prints matched text. It reports the rule, path/object, line
+number and a masked digest so a reviewer can inspect privately. Exit status is
+nonzero when a high-severity finding exists.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import ipaddress
+import json
+import re
+import subprocess
+import sys
+
+ALLOWED_EMAILS = {"vadim@vadimpetrov.com"}
+ALLOWED_EMAIL_DOMAINS = {"users.noreply.github.com", "example.com", "example.org",
+                         "example.net", "invalid", "localhost", "test.invalid"}
+ALLOWED_IPV4 = re.compile(
+    r"^(?:0\.0\.0\.0|127\.|10\.0\.2\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|"
+    r"169\.254\.|22[4-9]\.|23[0-9]\.|24[0-9]\.|25[0-5]\.)")
+ALLOWED_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "2001:db8::/32",   # documentation
+    "fe80::/10",       # link-local
+    "ff00::/8",        # multicast
+    "fec0::/10",       # deprecated site-local (QEMU-generated in evidence)
+    "::/96",           # unspecified/loopback/IPv4-compatible reserved
+))
+IPV6_TOKEN = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])")
+QEMU_MAC_PREFIXES = ("52:54:00:",)  # QEMU default NIC range
+
+RULES = [
+    ("private-key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"), "high"),
+    ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"), "high"),
+    ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "high"),
+    ("slack-token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"), "high"),
+    ("jwt", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"), "medium"),
+    ("secret-assignment", re.compile(
+        r"(?i)\b(?:password|passwd|secret|api[_-]?key|auth[_-]?token)\b\s*[:=]\s*"
+        r"[\"']?([^\s\"']{8,})"), "high"),
+    ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "medium"),
+    ("ipv4", re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"), "high"),
+    ("mac", re.compile(r"\b(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}\b"), "medium"),
+    ("serial", re.compile(r"(?i)\b(?:serial(?:\s*(?:number|no\.?))?|s/n)\s*[:=]\s*[A-Z0-9-]{6,}"), "medium"),
+]
+
+SKIP_SECRET_PATHS: set[str] = set()
+
+
+def git(*args: str) -> bytes:
+    return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL)
+
+
+def reachable_objects() -> dict[str, str]:
+    """blob sha -> representative path (or '<commit-message>' for commit bodies)."""
+    out: dict[str, str] = {}
+    raw = git("rev-list", "--objects", "--all")
+    for line in raw.decode("utf-8", "replace").splitlines():
+        sha, _, path = line.partition(" ")
+        out.setdefault(sha, path or "<tree>")
+    return out
+
+
+def commit_texts() -> list[tuple[str, str]]:
+    raw = git("log", "--all", "--format=%H%x00%B%x00")
+    parts = raw.decode("utf-8", "replace").split("\x00")
+    return [(parts[i], parts[i + 1]) for i in range(0, len(parts) - 1, 2) if parts[i]]
+
+
+def mask(text: str) -> str:
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def check_text(rule: re.Pattern[str], text: str, path: str) -> list[dict]:
+    findings = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for m in rule.finditer(line):
+            findings.append({"path": path, "line": lineno, "match": m.group(0)})
+    return findings
+
+
+def classify(rule: str, match: str) -> bool:
+    """True when the match is allowed."""
+    if rule == "email":
+        local, _, domain = match.partition("@")
+        return match in ALLOWED_EMAILS or domain in ALLOWED_EMAIL_DOMAINS
+    if rule == "ipv4":
+        try:
+            addr = ipaddress.ip_address(match)
+        except ValueError:
+            return True
+        return bool(ALLOWED_IPV4.match(match))
+    if rule == "mac":
+        lowered = match.lower()
+        first = int(lowered.split(":")[0], 16)
+        # Broadcast, QEMU default and locally administered (random/QEMU) MACs are
+        # lab identifiers, not production hardware addresses.
+        return (lowered == "ff:ff:ff:ff:ff:ff"
+                or lowered.startswith(QEMU_MAC_PREFIXES)
+                or bool(first & 0x02))
+    if rule == "serial":
+        # "serial = socket" and similar identifiers in source are not device serials.
+        return False
+    if rule == "secret-assignment":
+        # Placeholders, variables and redacted values are not credentials.
+        return bool(re.match(r"(?i)^(?:\$|<|\{\{|x{4,}|changeme|redacted|placeholder|example)", match))
+    return False
+
+
+def ipv6_findings(text: str, path: str) -> list[dict]:
+    findings = []
+    lines = text.split("\n")
+    for lineno, line in enumerate(lines, 1):
+        prev = lines[lineno - 2] if lineno >= 2 else ""
+        wrapped_tail = re.search(r"[0-9A-Fa-f:]+:$", prev.rstrip())
+        for match in IPV6_TOKEN.finditer(line):
+            token = match.group(0)
+            if token.count(":") < 2:
+                continue
+            try:
+                addr = ipaddress.ip_address(token)
+            except ValueError:
+                continue
+            if not isinstance(addr, ipaddress.IPv6Address):
+                continue
+            if any(addr in net for net in ALLOWED_IPV6_NETS):
+                continue
+            mapped = addr.ipv4_mapped
+            if mapped and (mapped.is_loopback or bool(ALLOWED_IPV4.match(str(mapped)))):
+                continue
+            # Terminal evidence can wrap an address across lines. Rejoin the
+            # trailing hex/colon run of the previous line and re-check.
+            if wrapped_tail and match.start() == 0:
+                try:
+                    joined = ipaddress.ip_address(wrapped_tail.group(0) + token)
+                except ValueError:
+                    joined = None
+                if joined is not None and any(joined in net for net in ALLOWED_IPV6_NETS):
+                    continue
+            findings.append({
+                "rule": "ipv6",
+                "severity": "high",
+                "path": path,
+                "line": lineno,
+                "digest": mask(token),
+            })
+    return findings
+
+
+def scan() -> dict:
+    objects = reachable_objects()
+    blobs: dict[str, bytes] = {}
+    findings: list[dict] = []
+    for sha, path in objects.items():
+        try:
+            kind = git("cat-file", "-t", sha).decode().strip()
+        except subprocess.CalledProcessError:
+            continue
+        if kind != "blob":
+            continue
+        data = git("cat-file", "blob", sha)
+        blobs[sha] = data
+        text = data.decode("utf-8", "replace")
+        for rule_name, rule, severity in RULES:
+            for hit in check_text(rule, text, path or sha):
+                if classify(rule_name, hit["match"]):
+                    continue
+                findings.append({
+                    "rule": rule_name,
+                    "severity": severity,
+                    "path": hit["path"],
+                    "line": hit["line"],
+                    "digest": mask(hit["match"]),
+                })
+        findings.extend(ipv6_findings(text, path or sha))
+    for commit, body in commit_texts():
+        for rule_name, rule, severity in RULES:
+            for hit in check_text(rule, body, f"commit:{commit[:12]}"):
+                if classify(rule_name, hit["match"]):
+                    continue
+                findings.append({
+                    "rule": rule_name,
+                    "severity": severity,
+                    "path": hit["path"],
+                    "line": hit["line"],
+                    "digest": mask(hit["match"]),
+                })
+    dedup = {(f["rule"], f["path"], f["line"], f["digest"]): f for f in findings}
+    findings = sorted(dedup.values(), key=lambda f: (f["severity"] != "high", f["path"], f["line"]))
+    by_rule: dict[str, int] = {}
+    for f in findings:
+        by_rule[f["rule"]] = by_rule.get(f["rule"], 0) + 1
+    return {
+        "objects": len(objects),
+        "blobs": len(blobs),
+        "findings": findings,
+        "counts": by_rule,
+        "high": sum(1 for f in findings if f["severity"] == "high"),
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--json-out", help="write full masked findings here")
+    args = ap.parse_args()
+    result = scan()
+    if args.json_out:
+        with open(args.json_out, "w", encoding="utf-8") as fh:
+            json.dump(result, fh, indent=2)
+    print(f"objects={result['objects']} blobs={result['blobs']} "
+          f"high={result['high']} total={len(result['findings'])}")
+    for rule, count in sorted(result["counts"].items()):
+        print(f"  {rule}: {count}")
+    if result["findings"]:
+        print("masked findings:")
+        for f in result["findings"][:80]:
+            print(f"  [{f['severity']}] {f['rule']} {f['path']}:{f['line']} {f['digest']}")
+        if len(result["findings"]) > 80:
+            print(f"  ... {len(result['findings']) - 80} more (use --json-out)")
+    return 1 if result["high"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
