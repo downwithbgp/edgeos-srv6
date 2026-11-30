@@ -15,9 +15,9 @@ mutation, firmware/bootloader changes or a security waiver.
 | [`candidate.md`](candidate.md) | PASS (frozen; fault injection NOT TESTED) | Exact H2 candidate manifest and reproduction |
 | [`h2-security-scope.md`](h2-security-scope.md) | PASS | Insertion-only impact and residual assessment |
 | [`h2-runbook.md`](h2-runbook.md) | PREPARED, NOT AUTHORIZED | Bounded H2 procedure; stops at the authorization gate |
-| `frr-runtime.md` | pending | FRR 10.7.1 management runtime and ordinary static route |
+| [`frr-runtime.md`](frr-runtime.md) | BLOCKED — root cause found; runtime not established | FRR 10.7.1 management runtime and ordinary static route |
 | [`sid-anchor.md`](sid-anchor.md) | PARTIAL | SID route-anchor compatibility matrix; dummy available but unqualified |
-| `frr-sid-programming.md` | pending | FRR SID programming and dataplane evidence |
+| [`frr-sid-programming.md`](frr-sid-programming.md) | BLOCKED — depends on C1 and a qualified anchor | FRR SID programming and dataplane evidence |
 | `firewall-gaps.md` | pending | Restricted-firewall gap execution and EdgeOS expressibility |
 | `strategy-b-disposition.md` | pending | Strategy B disposition record |
 | `results.md` | pending | SR-IV decision gate and remaining blockers |

@@ -35,12 +35,12 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
-| C1 | Root-cause missing `mgmtd`; functional zebra+mgmtd+staticd runtime | pending | `docs/phase-sr-iv/frr-runtime.md` |
-| C1b | Ordinary static route through northbound and dataplane | pending | evidence logs |
+| C1 | Root-cause missing `mgmtd`; functional zebra+mgmtd+staticd runtime | BLOCKED — root cause found (mgmtd shipped; probe omitted it); runtime not established | `docs/phase-sr-iv/frr-runtime.md` |
+| C1b | Ordinary static route through northbound and dataplane | NOT EXECUTED | `docs/phase-sr-iv/frr-runtime.md` |
 | C2 | SID anchor compatibility matrix and forwarding tests | PARTIAL — loopback/eth0/veth evidence; dummy available but untested | `docs/phase-sr-iv/sid-anchor.md` |
 | C2b | Vendor-config dummy-device availability | PASS — `CONFIG_DUMMY=m`, `dummy.ko` present, not loaded | `docs/phase-sr-iv/sid-anchor.md` |
-| C3 | FRR SID programming path and dataplane evidence | pending | `docs/phase-sr-iv/frr-sid-programming.md` |
-| C3b | End.DT6 vs terminal uDT6 and local-patch decision | pending | same |
+| C3 | FRR SID programming path and dataplane evidence | BLOCKED — depends on C1 runtime and a qualified anchor | `docs/phase-sr-iv/frr-sid-programming.md` |
+| C3b | End.DT6 vs terminal uDT6 and local-patch decision | NOT EXECUTED | `docs/phase-sr-iv/frr-sid-programming.md` |
 | C4 | Restricted-firewall gap tests | pending | `docs/phase-sr-iv/firewall-gaps.md` |
 | C4b | Stock EdgeOS expressibility/persistence evaluation | pending | same |
 | C5 | Strategy B disposition | pending | `docs/phase-sr-iv/strategy-b-disposition.md` |
