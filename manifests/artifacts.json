@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-I",
+  "generated_utc": "2026-11-30",
+  "sources": {
+    "firmware": {
+      "name": "ER-e50.v3.0.1.5862409.tar",
+      "url": "https://dl.ui.com/firmwares/edgemax/3.0.1/ER-e50.v3.0.1.5862409.tar",
+      "sha256": "e3d3fe0697bc01d8d9347f3df2b38ce093c2db69f6fa8ea65170270d59a8fb3d",
+      "size": 73891840,
+      "version": "v3.0.1.5862409.250924.1407"
+    },
+    "gpl_archive": {
+      "name": "GPL.mtk.v3.0.0-rc.9.5753457.tar.bz2",
+      "sha256": "4f2ba6fd6b8655582e9090bbc1da96c656cd46841992376811a014970b149fb9",
+      "size": 876461050
+    },
+    "gpl_kernel_source": {
+      "name": "source/kernel_5753457-g001c7c22e530.tgz",
+      "sha256": "5c190663fadd93b54fa3322f64d2cc5f1b83f3282f162474ace5c7c11e8b80a7",
+      "size": 156972245,
+      "vendor_commit_marker": "001c7c22e530"
+    },
+    "vendor_defconfig": {
+      "name": "arch/mips/configs/ubnt_er_e50_defconfig",
+      "sha256": "da8161141e4a930c9118deaac650389c51eb71cca93eec05dba46d9206a26389",
+      "size": 12530
+    },
+    "upstream_reference": {
+      "name": "linux-4.14.54.tar.xz",
+      "url": "https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-4.14.54.tar.xz",
+      "sha256": "451642ac28c539a91072f1fb83b1c061d6d44df870ddf5562400ade5e1c4b6c6",
+      "size": 100945868
+    }
+  },
+  "build": {
+    "container_image": "lochnair/debian-crossenv:mipsel",
+    "compiler": "mipsel-linux-gnu-gcc (Debian 6.3.0-18) 6.3.0 20170516",
+    "kernel_tree": "Lochnair/kernel_e50 mirror of the GPL source",
+    "kernel_tree_head": "3df72f1526676aa5d9b4013048ed06a7dac2accb",
+    "config": "vendor defconfig expansion plus CONFIG_VXLAN=m",
+    "config_path": "research/kernel-config/4.14.54-UBNT.config",
+    "config_sha256": "c2008b1d06692eae2d1fff8ff6df07188bf47a5339ea509786113fb5566b1a52",
+    "vendor_defconfig_path": "research/kernel-config/ubnt_er_e50_defconfig",
+    "config_is_shipped": true,
+    "rebuild_recipe": "scripts/research/build-kernel.sh"
+  },
+  "ipv6_ko_comparison": {
+    "stock_sha256": "0582c0783289e83e46b1f59f286bb1ed89e9a755b9224cc792b98175cce4e8c9",
+    "rebuilt_sha256": "303d9c0f84dce90a21b55471bb5ac6793b295a07de453215c073aeedb156d119",
+    "size": 474612,
+    "whole_file_match": false,
+    "whole_file_difference": "4787 bytes, all in .symtab symbol record ordering",
+    "modinfo_match": true,
+    "sections": {
+      ".text": "b76fdd355d144045dba851a4aea5819fbf3a3b8fa13a2710a66bb685b8ff80f6",
+      ".rodata": "1a7957101f659f4d02d7ac9fa6e555113789fdc3f0c8b55f4147f90595fb9fa8",
+      ".data": "cf3a0a86897bf9fc50a09153b4fdb9646773e86febcece34e244af6b8e7765bb",
+      ".init.text": "41d9e21079363f89597bc0687c943261b624e8615613169a3540f34a86f02b53",
+      ".modinfo": "3150e9aa6ad36c389fb62c394776ce8dc341033d47df46f61a5b91055eb7a86c",
+      "__ksymtab": "58270c38d0fe05a11eca8bfbe62c6a18934e1e93588648d146db1e0e25e88d09",
+      "__ksymtab_strings": "afd1c00600244455da0ca2b103028abd62c6de0704d8243010f68b6922da42c2"
+    },
+    "stock_exports": 89,
+    "rebuilt_exports": 89,
+    "export_list_diff_lines": 0
+  },
+  "vmlinux_comparison": {
+    "stock_raw_size": 7536239,
+    "rebuilt_binary_size": 7600784,
+    "byte_identical": false,
+    "export_blob_size": 108633,
+    "export_blob_sha256": "cdc516b84b2874ae5dee1f8e9e27c2b74d043184588df6567aea3a4d82d86669",
+    "export_blob_offset_in_stock": 5844744,
+    "export_blob_match": true
+  },
+  "probe": {
+    "baseline": {
+      "unresolved": [
+        "seg6_validate_srh",
+        "ip6_route_input"
+      ],
+      "unresolved_count": 2
+    },
+    "shimmed": {
+      "unresolved_count": 0,
+      "imports": 39,
+      "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+      "depends": "ipv6",
+      "module_size": 18368,
+      "shims": [
+        "srv6_validate_srh",
+        "srv6_route_input"
+      ]
+    }
+  },
+  "evidence_class": {
+    "artifact_hashes": "observed",
+    "ipv6_ko_section_equality": "observed",
+    "whole_file_hash_explanation": "derived",
+    "vmlinux_export_blob_match": "observed",
+    "probe_link_result": "observed",
+    "runtime_behaviour": "not tested"
+  }
+}

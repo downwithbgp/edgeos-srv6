@@ -1,0 +1,35 @@
+# vmlinux exported-symbol blob — stock vs GPL rebuild
+
+The stock `vmlinux.tmp` is a U-Boot uImage. Strip the 64-byte header and LZMA-decompress
+the payload:
+
+```sh
+dd if=vmlinux.tmp bs=64 skip=1 of=vmlinux.tmp.lzma
+xz --format=lzma -dc vmlinux.tmp.lzma > vmlinux.stock
+```
+
+The result is a 7,536,239-byte raw MIPS kernel image.
+
+The rebuilt kernel is an ELF `vmlinux`; its `__ksymtab_strings` section is extracted with
+`objcopy`:
+
+```
+size:    108633 bytes
+sha256:  cdc516b84b2874ae5dee1f8e9e27c2b74d043184588df6567aea3a4d82d86669
+```
+
+A byte search for that exact blob in the stock raw image finds it at offset `5,844,744`:
+
+```
+offset 5844744 blob_len 108633 hay_len 7536239
+```
+
+The surrounding bytes differ (relocation/address data), but the exported-symbol name blob
+is identical. **Derived:** the exported symbol names and their order match between the
+stock kernel and the GPL rebuild, even though the full kernel images differ in size and
+content.
+
+The rebuilt objcopy binary is 7,600,784 bytes, 64,545 bytes larger than stock. The
+difference is outside the IPv6 module ABI and is attributed to non-IPv6 source drift
+between the rc.9 GPL drop and the 3.0.1 firmware. Full vmlinux source identity is **not**
+claimed.

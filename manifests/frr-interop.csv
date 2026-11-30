@@ -1,0 +1,12 @@
+frr_behavior,frr_action,netlink_attribute,kernel_action_supported,kernel_attribute_supported,verdict,notes
+uN,SEG6_LOCAL_ACTION_END,none,yes,n/a,supported,simple endpoint
+uA,SEG6_LOCAL_ACTION_END_X,SEG6_LOCAL_NH6,yes,yes,"supported, OIF silently ignored",FRR emits SEG6_LOCAL_OIF; 4.14.54 END_X attrs only NH6 and input_action_end_x uses nh6
+uDT6,SEG6_LOCAL_ACTION_END_DT6,SEG6_LOCAL_TABLE,yes,yes,candidate,requires table ID; FRR still expects a VRF object
+uDT4,SEG6_LOCAL_ACTION_END_DT4,SEG6_LOCAL_VRFTABLE,no,no,unsupported,action not in 4.14.54 action table
+uDT46,SEG6_LOCAL_ACTION_END_DT46,SEG6_LOCAL_VRFTABLE,no,no,unsupported,requires VRF and newer kernel
+uDX6,SEG6_LOCAL_ACTION_END_DX6,SEG6_LOCAL_NH6,yes,yes,supported,decapsulate and cross-connect IPv6
+uDX4,SEG6_LOCAL_ACTION_END_DX4,SEG6_LOCAL_NH4,yes,yes,supported,decapsulate and cross-connect IPv4
+uDX2,SEG6_LOCAL_ACTION_END_DX2,SEG6_LOCAL_OIF,yes,yes,supported,L2 cross-connect
+uB6ENCAPS,SEG6_LOCAL_ACTION_END_B6_ENCAP,SEG6_LOCAL_SRH,yes,yes,supported,binding SID encapsulation
+uA_NEXT_CSID,newer FRR,newer flavors,no,no,unsupported,flavours/uSID not in 4.14.54
+uDT46_USID,newer FRR,newer flavors,no,no,unsupported,uSID/NEXT-C-SID not in 4.14.54

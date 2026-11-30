@@ -1,0 +1,27 @@
+# Research work directory (fetched firmware, extracted rootfs, build outputs)
+/.work/
+
+# Kernel/module build outputs
+*.ko
+*.o
+*.mod
+*.mod.c
+.*.cmd
+Module.symvers
+modules.order
+vmlinux
+vmlinux.bin
+vmlinux.tmp
+vmlinux.tmp.lzma
+squashfs.tmp
+
+# Source archives and firmware images
+*.tar
+*.tar.xz
+*.tar.bz2
+*.tgz
+*.deb
+
+# Python bytecode
+__pycache__/
+*.pyc

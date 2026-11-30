@@ -1,0 +1,43 @@
+# NVD query record — SRv6 relevance
+
+Queries were run on 2026-11-30 against the NVD 2.0 API:
+
+```
+https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=seg6&resultsPerPage=100
+https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=SRv6&resultsPerPage=100
+https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2023-2860
+https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=seg6_validate_srh&resultsPerPage=20
+```
+
+The `seg6` query returned 28 records; the `SRv6` query returned 15. The result sets are
+dominated by Linux kernel entries plus unrelated Juniper/Cisco/GoBGP advisories. The
+following Linux entries were used in the gap report (published date from NVD):
+
+| CVE | Published | Kernel fix referenced |
+|---|---|---|
+| CVE-2021-47515 | 2024-05-24 | `ae68d93354e5` |
+| CVE-2022-48687 | 2024-05-03 | `84a53580c5d2` |
+| CVE-2023-2860 | 2023-07-24 | `84a53580c5d2` (ZDI-CAN-18511; NVD description matches the HMAC OOB read) |
+| CVE-2024-38612 | 2024-06-19 | `160e9d275218` |
+| CVE-2024-39489 | 2024-07-10 | `efb9f4f19f8e` |
+| CVE-2024-39490 | 2024-07-10 | `5447f9708d9e` |
+| CVE-2024-40957 | 2024-07-12 | `9a3bc8d16e0a` |
+| CVE-2024-46754 | 2024-09-18 | BPF lwt `seg6local` ops |
+| CVE-2022-49339 | 2025-02-26 | `5801f064e351` |
+| CVE-2025-21768 | 2025-02-27 | `92191dd10730` |
+| CVE-2025-38310 | 2025-07-10 | `7632fedb266d` |
+| CVE-2026-23442 | 2026-04-03 | `064137935262` |
+| CVE-2026-31668 | 2026-04-24 | `c3812651b522` |
+| CVE-2026-46099 | 2026-05-27 | `f9c52a6ba978` |
+| CVE-2026-72400 | 2026-08-15 | `a75d99f46bf2` |
+| CVE-2026-80840 | 2026-09-04 | `44930446dde4` |
+| CVE-2026-80976 | 2026-09-11 | `f967455fb2a5` |
+| CVE-2026-98306 | 2026-10-06 | `7616242a2b37` |
+| CVE-2026-98531 | 2026-10-18 | `2d959c75c27f` |
+| CVE-2026-98802 | 2026-10-18 | `8ae3f4067ba4` |
+| CVE-2026-98934 | 2026-10-23 | `8ec454dcd00c` |
+| CVE-2026-139559 | 2026-11-30 | `f9cb4d296d81` |
+
+This is a traceability record, not a complete CVE audit of Linux 4.14.54. Entries whose
+fix is HMAC-only, VRF-only or BPF-only are marked conditional in
+`manifests/srv6-fix-inventory.csv`.

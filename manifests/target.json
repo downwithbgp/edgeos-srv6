@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-I",
+  "generated_utc": "2026-11-30",
+  "target": {
+    "vendor": "Ubiquiti",
+    "platform": "EdgeRouter X",
+    "model": "ER-e50",
+    "soc": "MediaTek MT7621",
+    "architecture": "mips",
+    "endianness": "little",
+    "abi": "MIPS32_R2",
+    "firmware": "EdgeOS 3.0.1",
+    "firmware_build": "5862409",
+    "firmware_version": "v3.0.1.5862409.250924.1407",
+    "kernel_release": "4.14.54-UBNT",
+    "kernel_build_utc": "2025-09-24T14:13:28Z",
+    "compiler": "gcc 6.3.0 20170516 (Debian 6.3.0-18)",
+    "iproute2": "ss171113"
+  },
+  "stock_artifacts": {
+    "ipv6_ko_path": "lib/modules/4.14.54-UBNT/kernel/net/ipv6/ipv6.ko",
+    "ipv6_ko_sha256": "0582c0783289e83e46b1f59f286bb1ed89e9a755b9224cc792b98175cce4e8c9",
+    "ipv6_ko_size": 474612,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+    "module_versions": "disabled",
+    "module_signature": "disabled",
+    "module_unload": "enabled"
+  },
+  "effective_srv6_state": {
+    "control_plane_core": "present",
+    "generic_netlink_family": "SEG6",
+    "data_plane": "absent",
+    "lwtunnel_seg6_ops": "absent",
+    "lwtunnel_seg6local_ops": "absent",
+    "hmac": "disabled",
+    "vrf": "unavailable",
+    "netfilter_hooks": "absent",
+    "rfc8986_actions_supported": 9
+  }
+}

@@ -1,0 +1,42 @@
+commit,cve,date,area,summary,applies_4_14_54,stock_reachable,strategy_a,strategy_b,notes
+3ee593adbbb4,,2018-07-17,seg6_iptunnel,fix useless rol32 call on hash,yes,no (data plane off),carry,carry,correctness
+1b4e5ad5d6b9,,2018-12-07,seg6_iptunnel,properly initialize flowi6 before ip6_route_output,yes,no (data plane off),carry,carry,correctness
+ef489749aae5,,2019-01-29,seg6_iptunnel,clear IP6CB on SRH ip4ip6 encapsulation,yes,no (data plane off),carry,carry,control block
+267762538705,,2020-03-11,seg6 L2,use IANA-assigned protocol number,yes,no (data plane off),carry,carry,L2 behavior
+0cb7498f234e,,2020-05-04,seg6 core,RFC 8754 SRH processing,yes,yes via setsockopt(IPV6_RTHDR) (no CAP_NET_RAW),residual for core; carry local copy for data plane,required,standards
+bb986a50421a,,2020-06-03,seg6 core,avoid slab out-of-bounds in seg6_validate_srh,yes,yes via setsockopt(IPV6_RTHDR) (no CAP_NET_RAW),residual for core; carry local copy for data plane,required,security
+fbbc5bc2ab8c,,2021-03-11,seg6_local,ignore routing header with segments_left=0,yes,no (data plane off),carry,carry,RFC 8754
+300a0fd8afb1,,2021-02-06,seg6_local,future-proof behavior attribute bitmap,yes,no (data plane off),optional hardening,optional hardening,no bitmap overflow with SEG6_LOCAL_MAX=7; parser extra-attribute gap is separate
+7a3f5b0de364,,2021-08-17,data plane,add netfilter hooks to SRv6 data plane,yes,no (data plane off),backport or compensating control,backport,feature/security
+ae68d93354e5,CVE-2021-47515,2021-12-08,seg6_iptunnel,fix iif in IPv6 socket control block,yes,no (data plane off),carry,carry,security
+df8386d13ea2,,2022-07-12,seg6_iptunnel,fix skb checksum evaluation in SRH encap/insert,yes,no (data plane off),carry,carry,correctness
+84a53580c5d2,"CVE-2022-48687,CVE-2023-2860",2022-09-02,seg6_hmac,out-of-bounds read when setting HMAC data,conditional,no (HMAC off),only if HMAC enabled,backport if HMAC enabled,HMAC
+5559cea2d5aa,,2024-02-15,seg6 core,register pernet before genl to avoid UAF/null-ptr,yes,low (init race; CAP_NET_ADMIN),residual risk,backport,core
+3321687e3213,,2024-05-09,seg6 core,add missing seg6_local_exit,yes,only if SEG6 in ipv6.ko,not applicable,required if enabling SRv6,teardown
+6e370a771d29,,2024-05-09,seg6 core,fix unregister order,yes,only with 5559cea2,not applicable,required with 5559cea2,teardown
+160e9d275218,CVE-2024-38612,2024-05-09,seg6 core,fix invalid unregister error path,yes,only with 5559cea2,not applicable,required with 5559cea2,teardown
+5447f9708d9e,CVE-2024-39490,2024-05-17,seg6_iptunnel,missing sk_buff release in seg6_input_core,yes,no (data plane off),carry,carry,security
+c0b98ac1cc10,,2024-05-31,seg6_iptunnel,block BH in seg6_output_core/input_core,yes,no (data plane off),carry,carry,race
+9a3bc8d16e0a,CVE-2024-40957,2024-06-13,seg6_local,fix NF_HOOK parameter passing in End.DX4/DX6,no (no hooks),no,only if hooks backported,only if hooks backported,netfilter
+40475b63761a,,2024-12-03,seg6_iptunnel,mitigate 2-realloc issue,yes,no (data plane off),optional,optional,performance
+7632fedb266d,CVE-2025-38310,2025-06-04,seg6_local,validate exact nexthop address length,yes,no (data plane off),carry,carry,security
+92191dd10730,CVE-2025-21768,2025-01-30,lwtunnel,fix dst ref loops in rpl/seg6/ioam6,yes,no (data plane off),carry or analyze,carry or analyze,refcount
+c71a192976de,,2025-01-30,lwtunnel,fix dst refleaks in rpl/seg6/ioam6,yes,no (data plane off),carry or analyze,carry or analyze,refcount
+c64a0727f9b1,,2025-02-25,lwtunnel,fix dst ref loop on input in seg6 lwt,yes,no (data plane off),carry or analyze,carry or analyze,refcount
+a458b2902115,,2025-08-18,seg6_hmac,constant-time MAC comparison,conditional,no (HMAC off),only if HMAC enabled,backport if HMAC enabled,HMAC
+84967deee9d9,,2025-08-15,seg6_hmac,validate HMAC algorithm ID,conditional,no (HMAC off),only if HMAC enabled,backport if HMAC enabled,HMAC
+a75d99f46bf2,CVE-2026-72400,2026-06-23,seg6 core,validate SRH length before reading fixed fields,yes,no (data plane off),carry in local validator,carry,security
+2d959c75c27f,CVE-2026-98531,2026-09-21,seg6 core,enforce exact SEG6_ATTR_DST length,yes,yes (CAP_NET_ADMIN),residual risk,backport,security
+8ae3f4067ba4,CVE-2026-98802,2026-09-25,seg6_local,ensure packet data writable before SRH/DA writes,yes,no (data plane off),carry,carry,security
+f967455fb2a5,CVE-2026-80976,2026-08-22,seg6_local,reset IP6CB after IPv6 decapsulation,yes,no (data plane off),carry,carry,security
+44930446dde4,CVE-2026-80840,2026-08-17,seg6_local,clear IPv4 control block on IPIP decapsulation,yes,no (data plane off),carry,carry,security
+7616242a2b37,CVE-2026-98306,2026-09-13,seg6_local,set IPSKB_L3SLAVE from IP6SKB_L3SLAVE,no (no VRF),no,not applicable,not applicable,VRF-only
+c3812651b522,CVE-2026-31668,2026-04-04,seg6_iptunnel,separate dst_cache for input and output paths,yes,no (data plane off),carry or analyze,carry or analyze,refcount
+f9c52a6ba978,CVE-2026-46099,2026-04-21,seg6_iptunnel,fix NOREF dst use in seg6/rpl lwtunnels,needs analysis,no (data plane off),analyze,analyze,dst ownership
+5838f10563d5,,2026-10-28,seg6_local,fix transport header for inner IPv4 with IP options,yes,no (data plane off),carry,carry,End.DX4 only
+8ec454dcd00c,CVE-2026-98934,2026-09-28,seg6_iptunnel,use skb_get_hash_net in seg6_make_flowlabel,low,no (data plane off),optional,optional,flow hash
+f9cb4d296d81,CVE-2026-139559,2026-09-26,seg6_hmac,fix HMAC validation when extension header precedes SRH,conditional,no (HMAC off),only if HMAC enabled,backport if HMAC enabled,HMAC
+064137935262,CVE-2026-23442,2026-03-16,seg6_hmac,NULL checks for idev in SRv6 paths,conditional,no (HMAC off),only if HMAC enabled,backport if HMAC enabled,HMAC
+efb9f4f19f8e,CVE-2024-39489,2024-05-17,seg6_hmac,fix memleak in seg6_hmac_init_algo,conditional,no (HMAC off),only if HMAC enabled,backport if HMAC enabled,HMAC
+5801f064e351,CVE-2022-49339,2022-06-06,seg6_hmac,unexport __init-annotated seg6_hmac_init,conditional,no (HMAC off),not applicable,not applicable,HMAC init annotation
+c13fda93aca1,CVE-2024-46754,2024-07-10,seg6 BPF,remove tst_run from lwt_seg6local_prog_ops,conditional,no (BPF_SYSCALL off),not applicable,not applicable,BPF only

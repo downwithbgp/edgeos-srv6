@@ -1,0 +1,58 @@
+# Out-of-tree SRv6 data-plane probe
+
+Kernel tree: reconstructed vendor 4.14.54-UBNT with prepared `Module.symvers` and
+`scripts/mod/modpost`. Cross compiler: `mipsel-linux-gnu-gcc 6.3.0`.
+
+## Baseline: vendor sources unchanged
+
+```
+$ make -C "$KERNEL_TREE" M="$WORK/probe" ARCH=mips CROSS_COMPILE=mipsel-linux-gnu- modules
+  CC [M]  .../seg6_iptunnel.o
+  CC [M]  .../seg6_local.o
+  LD [M]  .../sr6probe.o
+  Building modules, stage 2.
+  MODPOST 1 modules
+WARNING: "seg6_validate_srh" [.../sr6probe.ko] undefined!
+WARNING: "ip6_route_input"   [.../sr6probe.ko] undefined!
+  CC      .../sr6probe.mod.o
+  LD [M]  .../sr6probe.ko
+```
+
+Undefined imports in the final module: 37. The two warnings are the only non-exported
+names; all other imports are in `Module.symvers`.
+
+## Shimmed and renamed: `srv6_validate_srh`, `srv6_route_input`
+
+The vendor copies are patched to call the local shims; the shims are source-equivalent
+copies of the non-exported functions. The multipath hash helper is rebuilt from the
+exported `flow_hash_from_keys` and `__get_hash_from_flowi6` symbols.
+
+```
+$ make -C "$KERNEL_TREE" M="$WORK/probe" ARCH=mips CROSS_COMPILE=mipsel-linux-gnu- modules
+  CC [M]  .../seg6_iptunnel.o
+  CC [M]  .../seg6_local.o
+  CC [M]  .../compat.o
+  CC [M]  .../init.o
+  LD [M]  .../srv6_probe.o
+  Building modules, stage 2.
+  MODPOST 1 modules
+  CC      .../srv6_probe.mod.o
+  LD [M]  .../srv6_probe.ko
+```
+
+`modinfo`:
+
+```
+depends:  ipv6
+vermagic: 4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT
+license:  GPL
+```
+
+Undefined imports: 39, all exported on the stock target:
+
+- 5 from stock `ipv6.ko`: `fib6_get_table`, `ip6_pol_route`,
+  `ip6_route_input_lookup`, `ip6_route_output_flags`, `ipv6_dev_get_saddr`;
+- 34 from stock vmlinux (26 `EXPORT_SYMBOL`, 8 `EXPORT_SYMBOL_GPL`).
+
+Module size: 18,368 bytes. No `ip6_route_input` or `seg6_validate_srh` import remains.
+This is a link-level result; the module was not loaded on any target or host kernel.

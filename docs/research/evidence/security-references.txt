@@ -1,0 +1,98 @@
+# Security and standards references
+
+Primary sources used in `docs/research/srv6-security-and-standards-gap.md`. Commit IDs
+are upstream Linux; stable backport IDs are listed in the NVD references and in
+`manifests/srv6-fix-inventory.csv`. The NVD query URLs, timestamps and selected results
+are recorded in `nvd-query-summary.txt`.
+
+## RFCs
+
+- RFC 8754, "IPv6 Segment Routing Header (SRH)", IETF.
+- RFC 8986, "Segment Routing over IPv6 (SRv6) Network Programming", IETF.
+
+## Kernel commits
+
+### Data plane / RFC 8754
+
+- `bb986a50421a` — seg6: fix `seg6_validate_srh()` to avoid slab-out-of-bounds.
+- `0cb7498f234e` — seg6: fix SRH processing to comply with RFC 8754.
+- `fbbc5bc2ab8c` — seg6: ignore routing header with segments left equal to 0.
+- `300a0fd8afb1` — seg6: fool-proof the processing of SRv6 behavior attributes.
+- `ae68d93354e5` — seg6: fix the iif in the IPv6 socket control block.
+- `df8386d13ea2` — seg6: fix skb checksum evaluation in SRH encapsulation/insertion.
+- `7632fedb266d` — seg6: fix validation of nexthop addresses.
+- `5447f9708d9e` — ipv6: sr: fix missing sk_buff release in `seg6_input_core`.
+- `c0b98ac1cc10` — ipv6: sr: block BH in `seg6_output_core()` and `seg6_input_core()`.
+- `a75d99f46bf2` — seg6: validate SRH length before reading fixed fields.
+- `8ae3f4067ba4` — seg6: ensure packet data is writable before modifying SRH and IPv6 DA.
+- `f967455fb2a5` — seg6: reset IP6CB after IPv6 decapsulation.
+- `44930446dde4` — ipv6: seg6: clear IPv4 control block on IPIP decapsulation.
+- `5838f10563d5` — seg6: fix transport header for inner IPv4 with IP options.
+- `c3812651b522` — seg6: separate dst_cache for input and output paths.
+- `92191dd10730` — net: ipv6: fix dst ref loops in rpl, seg6 and ioam6 lwtunnels.
+- `c71a192976de` — net: ipv6: fix dst refleaks in rpl, seg6 and ioam6 lwtunnels.
+- `c64a0727f9b1` — net: ipv6: fix dst ref loop on input in seg6 lwt.
+- `f9c52a6ba978` — net: ipv6: fix NOREF dst use in seg6 and rpl lwtunnels.
+- `40475b63761a` — net: ipv6: seg6_iptunnel: mitigate 2-realloc issue.
+
+### Core / control plane / teardown
+
+- `5559cea2d5aa` — ipv6: sr: fix possible use-after-free and null-ptr-deref.
+- `3321687e3213` — ipv6: sr: add missing `seg6_local_exit`.
+- `6e370a771d29` — ipv6: sr: fix incorrect unregister order.
+- `160e9d275218` — ipv6: sr: fix invalid unregister error path.
+- `2d959c75c27f` — ipv6: sr: enforce exact attribute length for `SEG6_ATTR_DST`.
+- `84a53580c5d2` — ipv6: sr: fix out-of-bounds read when setting HMAC data.
+- `f04ed7d277e8` — net: ipv6: check return value of `rhashtable_init`.
+- `23b08260481c` — net: ipv6: fix use after free of `struct seg6_pernet_data`.
+- `7a3f5b0de364` — netfilter: add netfilter hooks to SRv6 data plane.
+- `549484dd3e80` — seg6: validate state in netfilter continuations.
+- `9a3bc8d16e0a` — seg6: fix parameter passing when calling `NF_HOOK()` in End.DX4/End.DX6.
+
+### HMAC (conditional; target config has HMAC off)
+
+- `095928e7d801` — ipv6: sr: use HMAC-SHA1 and HMAC-SHA256 library functions.
+- `a458b2902115` — ipv6: sr: fix MAC comparison to be constant-time.
+- `84967deee9d9` — ipv6: sr: validate HMAC algorithm ID in `seg6_hmac_info_add`.
+- `f9cb4d296d81` — seg6: fix HMAC validation when an extension header precedes the SRH.
+- `fe6006568904` — ipv6: sr: prepare HMAC key ahead of time.
+- `efb9f4f19f8e` — ipv6: sr: fix memleak in `seg6_hmac_init_algo`.
+
+### Features not in 4.14.54
+
+- `20a081b7984c` — seg6: add VRF support for SRv6 End.DT6 behavior.
+- `664d6f86868b` — seg6: add support for the SRv6 End.DT4 behavior.
+- `8b532109bf88` — seg6: add support for SRv6 End.DT46 behavior.
+- `bdf3c0b9c10b` — seg6: add PSP flavor support for SRv6 End behavior.
+- `848f3c0d4769` — seg6: add NEXT-C-SID support for SRv6 End behavior.
+- `7458575a07f1` — seg6: add NEXT-C-SID support for SRv6 End.X behavior.
+- `a2840d4e2527` — seg6: allow End.X behavior to accept an oif.
+- `b07c8cdbe918` — seg6: add support for SRv6 H.Encaps.Red behavior.
+- `13f0296be8ec` — seg6: add support for SRv6 H.L2Encaps.Red behavior.
+
+## CVEs mapped to the above
+
+- CVE-2021-47515 — `ae68d93354e5`.
+- CVE-2022-48687 and CVE-2023-2860 — `84a53580c5d2` (HMAC; target HMAC off).
+- CVE-2024-38612 — `160e9d275218`.
+- CVE-2024-39489 — `efb9f4f19f8e` (HMAC).
+- CVE-2024-39490 — `5447f9708d9e`.
+- CVE-2024-40957 — `9a3bc8d16e0a`.
+- CVE-2024-46754 — BPF lwt `seg6local` program ops (target `BPF_SYSCALL` off).
+- CVE-2022-49339 — `5801f064e351` (HMAC `__init` export).
+- CVE-2025-21768 — `92191dd10730`.
+- CVE-2025-38310 — `7632fedb266d`.
+- CVE-2026-23442 — `064137935262` (NULL `idev` checks).
+- CVE-2026-31668 — `c3812651b522`.
+- CVE-2026-46099 — `f9c52a6ba978`.
+- CVE-2026-72400 — `a75d99f46bf2`.
+- CVE-2026-80840 — `44930446dde4`.
+- CVE-2026-80976 — `f967455fb2a5`.
+- CVE-2026-98306 — `7616242a2b37` (VRF; target VRF off).
+- CVE-2026-98531 — `2d959c75c27f`.
+- CVE-2026-98802 — `8ae3f4067ba4`.
+- CVE-2026-139559 — `f9cb4d296d81` (HMAC).
+
+NVD API queries used: `keywordSearch=seg6`, `keywordSearch=SRv6`, individual CVE
+lookups. The mapping is recorded for traceability, not as a complete CVE audit of
+4.14.54; only SRv6-relevant entries are listed.

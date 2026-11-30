@@ -1,0 +1,77 @@
+# FRR 10.7.1 seg6local netlink encoding
+
+Source: FRR 10.7.1. Cite the functions below rather than line numbers; FRR line numbers
+move between releases and between packaged source trees.
+
+## Encoding: `zebra/rt_netlink.c`, `_netlink_nexthop_encode_seg6local_info()`
+
+The function encodes:
+
+```
+case ZEBRA_SEG6_LOCAL_ACTION_END_DT6:
+    SEG6_LOCAL_ACTION = SEG6_LOCAL_ACTION_END_DT6
+    SEG6_LOCAL_TABLE  = ctx->table
+case ZEBRA_SEG6_LOCAL_ACTION_END_DT4:
+    SEG6_LOCAL_ACTION = SEG6_LOCAL_ACTION_END_DT4
+    SEG6_LOCAL_VRFTABLE = ctx->table
+case ZEBRA_SEG6_LOCAL_ACTION_END_DT46:
+    SEG6_LOCAL_ACTION = SEG6_LOCAL_ACTION_END_DT46
+    SEG6_LOCAL_VRFTABLE = ctx->table
+```
+
+The End.X branch emits both `SEG6_LOCAL_NH6` and `SEG6_LOCAL_OIF`:
+
+```
+case ZEBRA_SEG6_LOCAL_ACTION_END_X:
+    SEG6_LOCAL_ACTION = SEG6_LOCAL_ACTION_END_X
+    SEG6_LOCAL_NH6    = ctx->nh6
+    SEG6_LOCAL_OIF    = ctx->ifindex
+```
+
+**Derived:** `uDT6` is encoded with the legacy `SEG6_LOCAL_TABLE` attribute; `uDT4` and
+`uDT46` are encoded with `SEG6_LOCAL_VRFTABLE`. `uA` carries an OIF that 4.14.54 does not
+declare as a required End.X attribute.
+
+## Behaviour mapping: `staticd/static_zebra.c`, `static_zebra_srv6_sid_install()`
+
+The function maps:
+
+```
+SRV6_ENDPOINT_BEHAVIOR_END_DT6  -> ZEBRA_SEG6_LOCAL_ACTION_END_DT6
+                                   ctx.table = vrf->data.l.table_id
+SRV6_ENDPOINT_BEHAVIOR_END_DT46 -> ZEBRA_SEG6_LOCAL_ACTION_END_DT46
+                                   ctx.table = vrf->data.l.table_id
+```
+
+Both branches call `vrf_lookup_by_name()` and require `vrf_is_enabled(vrf)` before
+programming the SID.
+
+## 4.14.54 kernel side
+
+`include/uapi/linux/seg6_local.h` in the vendor tree:
+
+- Attributes: `SEG6_LOCAL_ACTION`, `SEG6_LOCAL_SRH`, `SEG6_LOCAL_TABLE`,
+  `SEG6_LOCAL_NH4`, `SEG6_LOCAL_NH6`, `SEG6_LOCAL_IIF`, `SEG6_LOCAL_OIF`.
+- No `SEG6_LOCAL_VRFTABLE`.
+
+`net/ipv6/seg6_local.c` action table contains exactly:
+
+```
+END, END_X, END_T, END_DX2, END_DX6, END_DX4, END_DT6, END_B6, END_B6_ENCAP
+```
+
+No `END_DT4`, no `END_DT46`, no VRF attribute. The kernel also has no VRF support
+(`NET_L3_MASTER_DEV` off), so a VRFTABLE value would have no meaning even if the netlink
+parser accepted it.
+
+## Conclusion
+
+- `uDT6` is the only modern-FRR SID behaviour whose kernel encoding exists in 4.14.54
+  (`SEG6_LOCAL_ACTION_END_DT6` + `SEG6_LOCAL_TABLE`).
+- `uA` can install, but the OIF is silently ignored because 4.14.54's End.X action only
+  requires NH6 and uses `lookup_nexthop(skb, &slwt->nh6, 0)`.
+- FRR's `uDT6` path still expects a VRF object; whether the default VRF/table 254 works
+  without kernel VRF devices is an **Inferred** boundary that must be tested in the next
+  phase.
+- `uDT4`, `uDT46` and every VRF-aware deployment are **not** supported without a kernel
+  rebuild (Strategy C).
