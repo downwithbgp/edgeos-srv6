@@ -1,45 +1,66 @@
 # Documentation index
 
-Phase SR-I — source-level feasibility and kernel ABI qualification for SRv6 on
-EdgeOS 3.0.1 / MT7621.
+This repository records SRv6 research and qualification for EdgeOS 3.0.1 on the
+MediaTek MT7621. The project is experimental and not production-ready; see the root
+[`README.md`](../README.md) and [`SECURITY.md`](../SECURITY.md).
 
-## Research
+## Research (SR-I)
 
 | Document | Purpose |
 |---|---|
-| [`research/stock-capability-report.md`](research/stock-capability-report.md) | What the stock firmware can and cannot do; observed capability matrix |
-| [`research/vendor-source-provenance.md`](research/vendor-source-provenance.md) | Firmware/GPL/upstream artifact chain and object-level correspondence |
-| [`research/kernel-config-matrix.md`](research/kernel-config-matrix.md) | Effective configuration, confidence and evidence |
-| [`research/symbol-dependency-matrix.md`](research/symbol-dependency-matrix.md) | Export/import inventory and the two-shim link result |
-| [`research/srv6-security-and-standards-gap.md`](research/srv6-security-and-standards-gap.md) | Post-4.14.54 fixes, RFC 8754/8986 gaps, FRR interoperability |
-| [`research/evidence/`](research/evidence/) | Compact command/hash evidence records |
+| [`research/stock-capability-report.md`](research/stock-capability-report.md) | Stock capability matrix |
+| [`research/vendor-source-provenance.md`](research/vendor-source-provenance.md) | Firmware/GPL/upstream artifact chain |
+| [`research/kernel-config-matrix.md`](research/kernel-config-matrix.md) | Effective configuration and evidence |
+| [`research/symbol-dependency-matrix.md`](research/symbol-dependency-matrix.md) | Exports, imports and the two-shim link result |
+| [`research/srv6-security-and-standards-gap.md`](research/srv6-security-and-standards-gap.md) | Post-4.14.54 fixes, standards gaps, FRR interoperability |
+| [`research/evidence/`](research/evidence/) | Compact command/hash evidence |
 
-## Phase SR-II
+## Phases
 
-SR-II implementation and qualification records are under [`phase-sr-ii/`](phase-sr-ii/).
+| Phase | Records |
+|---|---|
+| SR-II | [`phase-sr-ii/`](phase-sr-ii/) — implementation, lifecycle, netfilter, FRR, MIPS |
+| SR-III | [`phase-sr-iii/`](phase-sr-iii/) — instrumented kernels, functional, netfilter, MIPS, review |
+| SR-III-B | [`phase-sr-iii-b/`](phase-sr-iii-b/) — exact vendor build and gate-closure candidates |
+| SR-III-C | [`phase-sr-iii-c/`](phase-sr-iii-c/) — root causes, MIPS forwarding, interop, FRR trace, firewall boundary, Strategy B |
+| SR-IV | [`phase-sr-iv/`](phase-sr-iv/) — publication, recovery, candidate, FRR runtime, SID anchor, firewall gaps |
 
 ## Architecture
 
 | Document | Purpose |
 |---|---|
-| [`architecture/ADR-0001-srv6-implementation-strategy.md`](architecture/ADR-0001-srv6-implementation-strategy.md) | Strategy A/B/C evaluation and the conditional decision |
-| [`architecture/ADR-0002-runtime-strategy-decision.md`](architecture/ADR-0002-runtime-strategy-decision.md) | SR-II gate results and the continue-A research decision |
+| [`architecture/ADR-0001-srv6-implementation-strategy.md`](architecture/ADR-0001-srv6-implementation-strategy.md) | Strategy A/B/C evaluation |
+| [`architecture/ADR-0002-runtime-strategy-decision.md`](architecture/ADR-0002-runtime-strategy-decision.md) | SR-II gate and continue-A decision |
+| [`architecture/ADR-0003-security-and-runtime-qualification.md`](architecture/ADR-0003-security-and-runtime-qualification.md) | SR-III security/runtime qualification |
+| [`architecture/ADR-0004-sr-iii-b-execution-decision.md`](architecture/ADR-0004-sr-iii-b-execution-decision.md) | SR-III-B execution decision |
+| [`architecture/ADR-0005-sr-iii-c-decision.md`](architecture/ADR-0005-sr-iii-c-decision.md) | SR-III-C gate and H2 disposition |
+| [`architecture/ADR-0006-single-device-deployment-strategy.md`](architecture/ADR-0006-single-device-deployment-strategy.md) | Single-device H0-H6 deployment strategy |
 
-## Spec
+## Specifications
 
-| Document | Purpose |
-|---|---|
-| [`../spec/sr-i/requirements.md`](../spec/sr-i/requirements.md) | Phase requirements and acceptance criteria |
-| [`../spec/sr-i/design.md`](../spec/sr-i/design.md) | Evidence method and decision framework |
-| [`../spec/sr-i/tasks.md`](../spec/sr-i/tasks.md) | Task ledger and next-phase gates |
+| Phase | Requirements | Design | Tasks |
+|---|---|---|---|
+| SR-I | [`../spec/sr-i/requirements.md`](../spec/sr-i/requirements.md) | [`../spec/sr-i/design.md`](../spec/sr-i/design.md) | [`../spec/sr-i/tasks.md`](../spec/sr-i/tasks.md) |
+| SR-II | [`../spec/sr-ii/requirements.md`](../spec/sr-ii/requirements.md) | [`../spec/sr-ii/design.md`](../spec/sr-ii/design.md) | [`../spec/sr-ii/tasks.md`](../spec/sr-ii/tasks.md) |
+| SR-III | [`../spec/sr-iii/requirements.md`](../spec/sr-iii/requirements.md) | [`../spec/sr-iii/design.md`](../spec/sr-iii/design.md) | [`../spec/sr-iii/tasks.md`](../spec/sr-iii/tasks.md) |
+| SR-III-B | — | — | [`../spec/sr-iii-b/tasks.md`](../spec/sr-iii-b/tasks.md) |
+| SR-III-C | — | — | [`../spec/sr-iii-c/tasks.md`](../spec/sr-iii-c/tasks.md) |
+| SR-IV | [`../spec/sr-iv/requirements.md`](../spec/sr-iv/requirements.md) | [`../spec/sr-iv/design.md`](../spec/sr-iv/design.md) | [`../spec/sr-iv/tasks.md`](../spec/sr-iv/tasks.md) |
 
 ## Manifests
 
 | File | Purpose |
 |---|---|
 | [`../manifests/target.json`](../manifests/target.json) | Target identity and effective SRv6 state |
-| [`../manifests/artifacts.json`](../manifests/artifacts.json) | Artifact hashes, build identity and comparison results |
-| [`../manifests/kernel-config.csv`](../manifests/kernel-config.csv) | Config matrix in machine-readable form |
+| [`../manifests/artifacts.json`](../manifests/artifacts.json) | Artifact hashes and build identity |
+| [`../manifests/kernel-config.csv`](../manifests/kernel-config.csv) | Config matrix |
 | [`../manifests/symbol-dependencies.csv`](../manifests/symbol-dependencies.csv) | Probe imports and providers |
-| [`../manifests/srv6-fix-inventory.csv`](../manifests/srv6-fix-inventory.csv) | Post-4.14.54 fix inventory and strategy applicability |
+| [`../manifests/srv6-fix-inventory.csv`](../manifests/srv6-fix-inventory.csv) | Post-4.14.54 fix inventory |
 | [`../manifests/frr-interop.csv`](../manifests/frr-interop.csv) | FRR behaviour / kernel encoding matrix |
+| `../manifests/sr-ii` … `sr-iv` | Per-phase gates, artifacts, traceability and evidence |
+
+## Repository policy
+
+- [`../LICENSE`](../LICENSE), [`../LICENSES/`](../LICENSES/) — mixed licensing, per-file SPDX.
+- [`phase-sr-iv/publication-audit.md`](phase-sr-iv/publication-audit.md) — publication audit.
+- [`phase-sr-iv/provenance.md`](phase-sr-iv/provenance.md) — source and license provenance.

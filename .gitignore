@@ -25,3 +25,13 @@ squashfs.tmp
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Private production and recovery material (must never be committed)
+*.config.boot
+config.boot
+*.backup
+*.pem
+*.key
+.env
+/recovery/
+/production/
