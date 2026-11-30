@@ -14,6 +14,10 @@ Raw serial logs are committed unchanged. Status vocabulary: `PASS`, `FAIL`,
 | `qemu-malta-forwarding.log` | raw Malta serial log for the 11-test run, including captures | `788ff82aaa0905e3aae147548db6e8d625afb57bb6abba69ab71d2f013d6f567` |
 | `netfilter-raw.log` | raw SRH-less/extension/untrusted boundary driver, 15 PASS / 4 FAIL / 1 SKIP | `5a3546ae328138dfad5b28f9167e8f450104d8a37904225e04b74a1f5198b109` |
 | `qemu-netfilter-raw.log` | raw netfilter-kernel serial log for the boundary run | `43e7af956f4df446cb8c77edf249f8bcdbfe35ccf5b0907f1c4bad4b949b91e9` |
+| `lifecycle-kasan.log` | expanded lifecycle under KASAN, 18/18 | `8e7913f34fada48a5d254cbffd9de71ad044d3453aeb8176a7ddb1335002cfe9` |
+| `lifecycle-lockdep-kmemleak.log` | expanded lifecycle under lockdep/RCU-debug/kmemleak, 18/18, kmemleak clean | `b5d5a2b1cc003d72b3606eeb527e4f73968579b5f558be328922b82895488b3a` |
+| `qemu-lifecycle-kasan.log` | raw serial log for the KASAN lifecycle run | `a04a03798d3293c846587aa9dbfc7c74464fca93f4de0bc327cf979c6ae11ee7` |
+| `qemu-lifecycle-debug.log` | raw serial log for the lockdep/kmemleak lifecycle run | `308870bfdd6ff23180827fde0057c131bda8c87306906688c9c98894895b4d60` |
 
 Inputs: KASAN kernel `.work/sr-iii/linux-kasan/arch/x86/boot/bzImage`; hardened
 module `.work/sr-iii-b/module-kasan/srv6_core.ko` (built from the committed

@@ -160,5 +160,5 @@ start_sniff() {
 }
 
 dmesg_issues() {
-	dmesg | grep -E 'BUG:|Oops|WARNING:|KASAN|general protection|refcount_t|possible circular locking|list_del corruption|use-after-free' || true
+	dmesg | grep -E 'BUG:|Oops|WARNING:|KASAN|general protection|refcount_t|possible circular locking|list_del corruption|use-after-free' | grep -v 'RCU callback double-/use-after-free debug enabled' || true
 }
