@@ -7,6 +7,7 @@ set -euo pipefail
 : "${INITRAMFS:?set INITRAMFS}"
 OUT="${OUT:-$PWD/.work/sr-ii/qemu-a.log}"
 TIMEOUT="${TIMEOUT:-120}"
+ACCEL="${ACCEL:-kvm}"
 
 mkdir -p "$(dirname "$OUT")"
 set +e
@@ -15,10 +16,14 @@ if [ "${QEMU_USE_SUDO:-0}" = "1" ]; then
 else
 	QEMU=(qemu-system-x86_64)
 fi
+if [ "$ACCEL" = "tcg" ]; then
+	ACCEL_ARGS=(-accel tcg -cpu max)
+else
+	ACCEL_ARGS=(-enable-kvm -cpu host)
+fi
 timeout "$TIMEOUT" "${QEMU[@]}" \
-	-enable-kvm \
+	"${ACCEL_ARGS[@]}" \
 	-machine pc \
-	-cpu host \
 	-smp 2 \
 	-m 1024 \
 	-nographic \

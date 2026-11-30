@@ -1,0 +1,163 @@
+name: qualification
+
+# Off-device qualification only. GitHub-hosted runners never qualify physical
+# MT7621 execution. Malta and instrumented-kernel runs use the project's
+# prepared qualification host and the phase scripts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Qualification suite to run
+        type: choice
+        options:
+          - all
+          - vendor-abi
+          - generic-x86
+        default: all
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  vendor-abi:
+    name: Exact vendor ABI build (off-device)
+    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'vendor-abi'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kmod
+
+      - name: Fetch the pinned vendor kernel source mirror
+        run: |
+          set -euo pipefail
+          mkdir -p .work
+          git init -q .work/kernel_e50
+          git -C .work/kernel_e50 remote add origin https://github.com/Lochnair/kernel_e50.git
+          git -C .work/kernel_e50 fetch --depth 1 origin 3df72f1526676aa5d9b4013048ed06a7dac2accb
+          git -C .work/kernel_e50 checkout --detach FETCH_HEAD
+          test -f .work/kernel_e50/net/ipv6/seg6_local.c
+
+      - name: Build the vendor kernel
+        env:
+          SR_I_KERNEL_SOURCE: ${{ github.workspace }}/.work/kernel_e50
+          SR_I_WORKDIR: ${{ github.workspace }}/.work
+          SR_I_BUILD_JOBS: "2"
+        run: scripts/research/build-kernel.sh
+
+      - name: Build the exact-ABI module
+        env:
+          KERNEL_TREE: ${{ github.workspace }}/.work/kernel-build
+          OUT: ${{ github.workspace }}/.work/module-mips
+          ARCH: mips
+          CROSS_COMPILE: mipsel-linux-gnu-
+          USE_DOCKER: "1"
+        run: scripts/sr-ii/build-module.sh
+
+      - name: Verify ABI identity and record the hash
+        run: |
+          set -euo pipefail
+          ko="$GITHUB_WORKSPACE/.work/module-mips/srv6_core.ko"
+          test -f "$ko"
+          modinfo -F vermagic "$ko" | tee .work/vermagic.txt
+          grep -qx "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT" .work/vermagic.txt
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            -w "$GITHUB_WORKSPACE" \
+            lochnair/debian-crossenv:mipsel \
+            bash -lc "mipsel-linux-gnu-readelf -h '$ko' | grep -E 'Class|Data|Machine' && mipsel-linux-gnu-nm -u '$ko' | wc -l"
+          sha256sum "$ko" | tee .work/module-sha256.txt
+
+      - name: Summarize
+        run: |
+          {
+            echo "### Exact vendor ABI build"
+            echo "Scope: off-device build and ABI check. **Not** physical MT7621 qualification."
+            echo '```'
+            cat .work/module-sha256.txt
+            cat .work/vermagic.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  generic-x86:
+    name: Generic x86-64 4.14.54 runtime (off-device)
+    if: github.event_name == 'schedule' || inputs.suite == 'all' || inputs.suite == 'generic-x86'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential bc bison flex libelf-dev libssl-dev cpio kmod \
+            busybox-static iproute2 qemu-system-x86 squashfs-tools tcpdump
+
+      - name: Fetch and extract the public upstream source
+        env:
+          SR_I_WORKDIR: ${{ github.workspace }}/.work
+        run: |
+          set -euo pipefail
+          scripts/research/fetch-artifacts.sh
+          scripts/research/extract-artifacts.sh
+
+      - name: Build the generic 4.14.54 kernel
+        env:
+          KERNEL_SOURCE: ${{ github.workspace }}/.work/extracted/upstream/linux-4.14.54
+          OUT: ${{ github.workspace }}/.work/sr-ii/linux-4.14.54
+          JOBS: "2"
+        run: scripts/sr-ii/build-kernel-a.sh
+
+      - name: Build the module
+        env:
+          KERNEL_TREE: ${{ github.workspace }}/.work/sr-ii/linux-4.14.54
+          OUT: ${{ github.workspace }}/.work/sr-ii/module-x86
+          ARCH: x86_64
+        run: scripts/sr-ii/build-module.sh
+
+      - name: Build the legacy initramfs
+        env:
+          KERNEL_TREE: ${{ github.workspace }}/.work/sr-ii/linux-4.14.54
+          MODULE_KO: ${{ github.workspace }}/.work/sr-ii/module-x86/srv6_core.ko
+          OUT: ${{ github.workspace }}/.work/sr-ii/initramfs-a
+        run: scripts/sr-ii/build-initramfs.sh
+
+      - name: Run the legacy QEMU suite under TCG
+        env:
+          KERNEL_IMAGE: ${{ github.workspace }}/.work/sr-ii/linux-4.14.54/arch/x86/boot/bzImage
+          INITRAMFS: ${{ github.workspace }}/.work/sr-ii/initramfs-a.cpio.gz
+          OUT: ${{ github.workspace }}/.work/sr-ii/qemu-ci.log
+          TIMEOUT: "600"
+          ACCEL: tcg
+        run: scripts/sr-ii/run-qemu.sh
+
+      - name: Check the guest result
+        run: |
+          set -euo pipefail
+          log="$GITHUB_WORKSPACE/.work/sr-ii/qemu-ci.log"
+          grep -q "SRII_TEST_RC=0" "$log"
+          grep -Eq "SRII_RESULT pass=19 fail=0" "$log"
+          ! grep -q "SRII_FAIL" "$log"
+
+      - name: Summarize
+        run: |
+          {
+            echo "### Generic x86-64 4.14.54 runtime"
+            echo "Scope: generic legacy-stack functional/lifecycle suite under QEMU TCG."
+            echo "**Not** MIPS, **not** Malta and **not** physical MT7621 qualification."
+            grep -E "SRII_RESULT|SRII_TEST_RC" .work/sr-ii/qemu-ci.log || true
+          } >> "$GITHUB_STEP_SUMMARY"

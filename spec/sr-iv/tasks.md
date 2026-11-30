@@ -14,8 +14,8 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 | A2b | ADR-0006 single-device deployment strategy | PASS | `docs/architecture/ADR-0006-single-device-deployment-strategy.md` |
 | A2c | SR-IV manifest checker wired into `make check` and CI | pending | `scripts/ci/check-sr-iv-manifests.py` |
 | A3 | Inspect remote, add official remote, publish audited branches only after A1/A4 pass; record published-to-research commit mapping | pending | `docs/phase-sr-iv/repository-status.md` |
-| A4 | PR CI workflow | pending | `.github/workflows/ci.yml` |
-| A4b | Heavy qualification workflow | pending | `.github/workflows/qualification.yml` |
+| A4 | PR CI workflow | PASS | `.github/workflows/ci.yml` |
+| A4b | Heavy qualification workflow | PASS | `.github/workflows/qualification.yml` |
 
 ## Track B — Recovery and H2 preparation
 

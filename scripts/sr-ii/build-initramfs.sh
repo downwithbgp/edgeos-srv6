@@ -14,12 +14,16 @@ set -euo pipefail
 KREL="${KREL:-4.14.54}"
 ROOT="${OUT:-$PWD/.work/sr-ii/initramfs-a}"
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+BUSYBOX="${BUSYBOX:-$(command -v busybox || true)}"
+IP="${IP:-$(command -v ip || true)}"
+[ -n "$BUSYBOX" ] || { echo "busybox not found; set BUSYBOX" >&2; exit 1; }
+[ -n "$IP" ] || { echo "ip not found; set IP" >&2; exit 1; }
 
 rm -rf "$ROOT"
 mkdir -p "$ROOT"/{bin,sbin,usr/bin,usr/sbin,lib,lib64,proc,sys,dev,run,tmp,test}
 mkdir -p "$ROOT/lib/modules/$KREL"
 
-cp /usr/bin/busybox "$ROOT/bin/busybox"
+cp "$BUSYBOX" "$ROOT/bin/busybox"
 for a in sh mount insmod rmmod lsmod dmesg poweroff reboot sleep cat echo grep ps kill mkdir chmod ln timeout ping6; do
 	ln -sf busybox "$ROOT/bin/$a"
 done
@@ -46,7 +50,7 @@ copy_with_libs() {
 	done
 }
 
-copy_with_libs /usr/sbin/ip /sbin/ip
+copy_with_libs "$IP" /sbin/ip
 if command -v tcpdump >/dev/null 2>&1; then
 	copy_with_libs "$(command -v tcpdump)" /usr/sbin/tcpdump
 fi

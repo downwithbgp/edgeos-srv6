@@ -9,6 +9,7 @@ OUT="${OUT:-$PWD/.work/sr-iii/qemu.log}"
 TIMEOUT="${TIMEOUT:-600}"
 MEMORY="${MEMORY:-2048}"
 SMP="${SMP:-2}"
+ACCEL="${ACCEL:-kvm}"
 mkdir -p "$(dirname "$OUT")"
 
 if [ "${QEMU_USE_SUDO:-0}" = "1" ]; then
@@ -16,12 +17,16 @@ if [ "${QEMU_USE_SUDO:-0}" = "1" ]; then
 else
 	QEMU=(qemu-system-x86_64)
 fi
+if [ "$ACCEL" = "tcg" ]; then
+	ACCEL_ARGS=(-accel tcg -cpu max)
+else
+	ACCEL_ARGS=(-enable-kvm -cpu host)
+fi
 
 set +e
 timeout "$TIMEOUT" "${QEMU[@]}" \
-	-enable-kvm \
+	"${ACCEL_ARGS[@]}" \
 	-machine pc \
-	-cpu host \
 	-smp "$SMP" \
 	-m "$MEMORY" \
 	-nographic \
