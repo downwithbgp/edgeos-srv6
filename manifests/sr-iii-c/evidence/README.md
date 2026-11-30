@@ -18,6 +18,8 @@ Raw serial logs are committed unchanged. Status vocabulary: `PASS`, `FAIL`,
 | `lifecycle-lockdep-kmemleak.log` | expanded lifecycle under lockdep/RCU-debug/kmemleak, 18/18, kmemleak clean | `b5d5a2b1cc003d72b3606eeb527e4f73968579b5f558be328922b82895488b3a` |
 | `qemu-lifecycle-kasan.log` | raw serial log for the KASAN lifecycle run | `a04a03798d3293c846587aa9dbfc7c74464fca93f4de0bc327cf979c6ae11ee7` |
 | `qemu-lifecycle-debug.log` | raw serial log for the lockdep/kmemleak lifecycle run | `308870bfdd6ff23180827fde0057c131bda8c87306906688c9c98894895b4d60` |
+| `qemu-malta-frr-8.log` | FRR probe with static-sids in zebra.conf: zebra "No such command" | `b80ba3a64855d6393ceff586236a4f100d686a393666845c620daf4056ef294b` |
+| `qemu-malta-frr-9.log` | FRR probe with static-sids in staticd.conf: empty SID table, closed BE-client loop | `285e95200318fd37f08b3f8df248120485c2c7b31248dc22166334a22035a7d1` |
 
 Inputs: KASAN kernel `.work/sr-iii/linux-kasan/arch/x86/boot/bzImage`; hardened
 module `.work/sr-iii-b/module-kasan/srv6_core.ko` (built from the committed
