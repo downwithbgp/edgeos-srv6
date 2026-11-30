@@ -12,9 +12,9 @@ mutation, firmware/bootloader changes or a security waiver.
 | [`baseline.md`](baseline.md) | PASS | Public-safe read-only production baseline |
 | [`recovery-readiness.md`](recovery-readiness.md) | PARTIAL | Public-safe recovery package checklist and residual risk |
 | [`recovery-mechanisms.md`](recovery-mechanisms.md) | PARTIAL | Vendor recovery mechanisms; TFTP observed, live docs blocked |
-| `candidate.md` | pending | Exact H2 candidate manifest and reproduction |
-| `h2-security-scope.md` | pending | Insertion-only impact and residual assessment |
-| `h2-runbook.md` | pending | Bounded H2 procedure; stops at the authorization gate |
+| [`candidate.md`](candidate.md) | PASS (frozen; fault injection NOT TESTED) | Exact H2 candidate manifest and reproduction |
+| [`h2-security-scope.md`](h2-security-scope.md) | PASS | Insertion-only impact and residual assessment |
+| [`h2-runbook.md`](h2-runbook.md) | PREPARED, NOT AUTHORIZED | Bounded H2 procedure; stops at the authorization gate |
 | `frr-runtime.md` | pending | FRR 10.7.1 management runtime and ordinary static route |
 | `sid-anchor.md` | pending | SID route-anchor compatibility matrix |
 | `frr-sid-programming.md` | pending | FRR SID programming and dataplane evidence |

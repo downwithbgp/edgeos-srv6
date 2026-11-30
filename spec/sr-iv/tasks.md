@@ -28,8 +28,8 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 | B3b | Lifecycle rerun after assertion hardening | PASS | KASAN 18/18, debug 18/18; `manifests/sr-iv/evidence/` |
 | B3c | Allocation-failure injection | NOT TESTED — FAILSLAB present but no injection triggered; harness not committed | `manifests/sr-iv/evidence/fault-injection-debug.log` |
 | B3d | Rerun applicable dataplane/interop/netfilter suites against the frozen candidate hash | NOT EXECUTED — lifecycle refreshed; SR-III-C dataplane/interop/netfilter evidence predates this freeze and is not re-claimed | `docs/phase-sr-iv/candidate.md` |
-| B4 | H2 insertion security scope | pending | `docs/phase-sr-iv/h2-security-scope.md` |
-| B5 | H2 gate-readiness package and runbook (no gate execution or authorization) | pending | `docs/phase-sr-iv/h2-runbook.md` |
+| B4 | H2 insertion security scope | PASS | `docs/phase-sr-iv/h2-security-scope.md` |
+| B5 | H2 gate-readiness package and runbook (no gate execution or authorization) | PREPARED | `docs/phase-sr-iv/h2-runbook.md` |
 
 ## Track C — FRR and remaining qualification
 
