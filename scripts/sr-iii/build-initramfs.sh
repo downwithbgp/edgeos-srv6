@@ -6,7 +6,7 @@
 #   KERNEL_TREE  built instrumented or netfilter-capable kernel tree
 #   MODULE_KO    srv6_core.ko built against KERNEL_TREE
 #   CONFLICT_KO  seg6_conflict.ko built against KERNEL_TREE
-#   PROFILE      functional|netfilter|full (default full)
+#   PROFILE      functional|isolation|regression|netfilter|netfilter_only|netfilter_raw|g6|probe|lifecycle|full (default full)
 #   OUT          output directory
 set -euo pipefail
 

@@ -12,6 +12,7 @@ check:
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-manifests.py
+	@python3 scripts/sr-iii/check-sr-iii-c-manifests.py
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck -x scripts/research/*.sh research/probes/sr6-module/*.sh 2>/dev/null || true; \
 	fi

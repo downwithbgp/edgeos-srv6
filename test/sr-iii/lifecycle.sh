@@ -72,10 +72,11 @@ echo "=== active route pins module ==="
 if $IP -n life -6 route add 2001:db8:ffff::98/128 \
 	encap seg6local action End dev lo >/tmp/sr3-active.out 2>&1; then
 	ok "active SID route installed in test namespace"
-	if rmmod srv6_core 2>/tmp/sr3-rmmod-busy.out; then
-		bad "module unloaded while active SID route existed"
-	else
+	rmmod srv6_core 2>/tmp/sr3-rmmod-busy.out || true
+	if grep -q '^srv6_core ' /proc/modules; then
 		ok "module unload refused while active SID route existed"
+	else
+		bad "module unloaded while active SID route existed"
 	fi
 	$IP -n life -6 route del 2001:db8:ffff::98/128 2>/dev/null || true
 else

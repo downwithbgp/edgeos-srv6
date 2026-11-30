@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0
-# SR-III-B isolation tests, executed under KASAN in the SR-III-B evidence set.
+# SR-III-C corrected isolation tests (SR-III-B origin), executed under KASAN.
 # Uses the same five-node chain as functional.sh.
 set -u
 . /test/lib.sh

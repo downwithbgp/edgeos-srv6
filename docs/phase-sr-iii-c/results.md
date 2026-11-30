@@ -51,8 +51,7 @@ outer SRH and decapsulated inner packets. This is not MT7621 qualification.
 ## 4. G8 restricted boundary — PASS with constraints
 
 Raw injection measured SRH-bearing and SRH-less End.DT6 delivery, Destination
-Options, Hop-by-Hop, untrusted ingress and inner destinations. Result 15 PASS /
-4 FAIL / 1 SKIP:
+Options, Hop-by-Hop, untrusted ingress and inner destinations. Result 15 PASS / 4 FAIL / 1 SKIP (two recorded PASSes are vacuous/ineffective; the effective behavioral pass count is 13):
 
 - Locator-prefix, ingress-interface and inner-FORWARD policy are effective and
   counted. Outer INPUT/FORWARD do not see the outer packet; PREROUTING is the
@@ -74,19 +73,21 @@ Expanded suite: insertion side effects, traffic path, route replacement under
 traffic, namespace teardown under traffic, device removal, deferred destruction
 and exact refcount checks. `pass=18 fail=0` under KASAN and `pass=18 fail=0`
 under lockdep/RCU-debug/kmemleak; kmemleak clean. Allocation-failure injection
-is NOT TESTED because neither build enables `CONFIG_FAULT_INJECTION`. No forced
+is NOT TESTED; the debug build enables FAILSLAB but no allocation-failure test was exercised. No forced
 removal was used.
 
 ## 6. G9 FRR — BLOCKED
 
 zebra 10.7.1 rejects `static-sids` (`EC 100663304 No such command`); the model
-is staticd-side. With the SID in `staticd.conf`, the SID table stays empty and
-zebra loops on `BE-client ... closed connection` and
-`/frr-interface:lib/interface[name="eth0"]/state` operational notifications.
-`uDT6`, `uN` and `uA` all fail, so the blocker is before the uDT6/VRF path.
-A: not demonstrated. B: ordinary netlink works but SID netlink is not
-exercised. C: not yet justified until the BE-client connection is fixed and the
-uDT6 default-VRF path is reached. No external FRR repository was modified.
+is staticd-side. With the SID in `staticd.conf`, the SID table is still empty
+and no SID route appears. staticd runs and announces as ZAPI client 17; zebra
+logs a closed `BE-client` and `/frr-interface:.../state` operational errors,
+and `mgmtd` is absent from the process list. The BE-client loop is zebra's
+management client; a staticd-specific BE failure is not proven, and the empty
+SID table is not fully root-caused. A: not demonstrated. B: connected/RA routes
+are visible, but no zebra-installed SID netlink route was observed. C: not yet
+justified until the management/northbound runtime is functional and the uDT6
+default-VRF path is reached. No external FRR repository was modified.
 
 ## 7. Strategy B — NOT SELECTED
 

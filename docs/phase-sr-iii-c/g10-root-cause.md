@@ -70,8 +70,7 @@ ingress and the decapsulated inner packet on the modern side.
 ## Harness findings
 
 - This BusyBox `rmmod` returns 0 even when the module is busy
-  (`Resource temporarily unavailable`) while `/proc/modules` retains
-  `srv6_core ... 1`. The teardown test therefore checks the module list and
+  (`Resource temporarily unavailable`) while the module remains listed with a nonzero refcount (the full-run log shows 3; the teardown test checks presence, not the numeric value). The teardown test therefore checks the module list and
   refcount, not the exit status. The kernel refusal itself is correct.
 - The static iproute2 build in the Malta initramfs lacks the veth link kind,
   so the guest-side reverse-direction sender uses the root namespace and a

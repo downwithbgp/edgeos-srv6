@@ -27,9 +27,10 @@ the eventual physical target; no production mutation is authorized.
   SRH-presence negation is not expressible; SRH-less End.DT6 is accepted;
   Hop-by-Hop forms are dropped by the native stack before the SID. Outer
   INPUT/FORWARD are not a boundary.
-- **G9 is BLOCKED** at the FRR northbound/staticd BE-client path; the exact
-  errors are recorded. It is not a prerequisite for the isolated kernel module
-  experiment.
+- **G9 is BLOCKED** at the FRR management/northbound/staticd path; the zebra
+  `static-sids` rejection is exact, while the empty staticd-side SID table is
+  not fully root-caused (mgmtd absent, BE-client loop present). It is not a
+  prerequisite for the isolated kernel module experiment.
 - **Strategy B is NOT SELECTED.** The integrated off-device reference preserves
   the tested dataplane but does not correct the residual; vendor rebuild and
   consumer compatibility are NOT TESTED.

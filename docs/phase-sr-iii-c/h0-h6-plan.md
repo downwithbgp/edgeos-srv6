@@ -79,7 +79,7 @@ security enforcement, recovery and upgrade behavior.
 
 H2 is **BLOCKED** by the unwaived stock-core security residual, the absence of
 a verified backup/independent-recovery package, and the missing exact vendor
-artifact/recovery authorization. The remaining minimum prerequisites are H1
+artifact/deployment authorization and vendor-image recovery package. The remaining minimum prerequisites are H1
 completion, the recovery package, the security decision and the separate
 maintenance authorization. H2 is not production readiness; hardware
 eligibility is evaluated separately from the H6 production gate.

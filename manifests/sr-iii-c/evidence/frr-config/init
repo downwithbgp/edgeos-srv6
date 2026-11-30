@@ -1,0 +1,33 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export LD_LIBRARY_PATH=/lib:/usr/lib/edgeos-frr/10.7.1/lib
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+echo "MALTA_FRR_BOOT $(uname -a)"
+insmod /lib/modules/ipv6.ko 2>/tmp/ipv6.err || echo "MALTA_IPV6_FAIL $(cat /tmp/ipv6.err)"
+insmod /lib/modules/srv6_core.ko 2>/tmp/srv6.err || echo "MALTA_SRV6_FAIL $(cat /tmp/srv6.err)"
+/sbin/ip link set lo up 2>/dev/null || true
+/sbin/ip link set eth0 up 2>/dev/null || true
+/sbin/ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || true
+/sbin/ip -6 addr add 2001:db8:aa::1/64 dev eth0 2>/dev/null || true
+mkdir -p /run/frr /run/edgeos-frr/frr /run/edgeos-frr/lib/frr /var/run/frr /var/run/edgeos-frr/frr /var/run/edgeos-frr/lib/frr /var/log
+FRR=/usr/lib/edgeos-frr/10.7.1/bin
+$FRR/zebra -f /etc/frr/zebra.conf -d -i /run/frr/zebra.pid -z /run/frr/zserv.api --log file:/tmp/zebra.log --log-level debug -u root -g root 2>/tmp/zebra-start.err || echo "MALTA_ZEBRA_START_FAIL $(cat /tmp/zebra-start.err)"
+sleep 2
+$FRR/staticd -d -i /run/frr/staticd.pid -z /run/frr/zserv.api --log file:/tmp/staticd.log --log-level debug -u root -g root 2>/tmp/staticd-start.err || echo "MALTA_STATICD_START_FAIL $(cat /tmp/staticd-start.err)"
+sleep 3
+echo "MALTA_FRR_PS"
+ps
+echo "MALTA_VTYSH"
+$FRR/vtysh -c 'show segment-routing srv6 locator' -c 'show segment-routing srv6 sid' -c 'show segment-routing srv6 sid detail' -c 'show running-config' -c 'show ipv6 route' 2>/tmp/vtysh.err || echo "MALTA_VTYSH_FAIL $(cat /tmp/vtysh.err)"
+echo "MALTA_IPROUTES"
+/sbin/ip -6 route show
+echo "MALTA_ZEBRA_FULL"
+cat /tmp/zebra.log 2>/dev/null
+echo "MALTA_ZEBRA_ERRORS"
+grep -E 'SRV6|srv6|VRF|vrf|EC |ERROR|Error|northbound|BE-client|static|failed' /tmp/zebra.log 2>/dev/null | head -100
+echo "MALTA_STATICD_LOG"
+tail -60 /tmp/staticd.log 2>/dev/null
+echo "MALTA_REBOOT"
+poweroff -f

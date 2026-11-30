@@ -48,16 +48,7 @@ the receiver's `from` address is no longer inferred from the default source.
 - Withdrawing the service route stops delivery; re-adding it restores delivery
   immediately (phases 3-4).
 - A manual neighbour flush is recovered by the next ND exchange (phase 6).
-- One residual observation is native 4.14 route-subtree behavior: when a
-  source-specific `from ::3` route and a default route coexist in table 401,
-  `ip route replace` leaves both, and a nonmatching-source lookup after a
-  neighbour flush did not select the default. Removing the source-specific route
-  before the flush restores delivery. This behavior is in the kernel's
-  `ip6_pol_route()`/source-subtree path called by `seg6local`; it is not a
-  module-owned cache. It is recorded as a test-construction constraint, not as a
-  G6 failure.
-
-## Changes
+- # Changes
 
 - `test/sr-iii/isolation.sh`: reset the outer encap route to SID41 before the
   withdrawal/re-add phase; pin both source-dependent sends; assert the trans-

@@ -7,10 +7,7 @@
 | `.work/sr-iii/linux-kasan` + `module-kasan` | KASAN, `REFCOUNT_FULL`, `DEBUG_OBJECTS` | `SRIII_lifecycle_RESULT pass=18 fail=0` |
 | `.work/sr-iii/linux-debug` + `module-debug` | `PROVE_LOCKING`, `LOCKDEP`, `DEBUG_OBJECTS_RCU_HEAD`, `DEBUG_KMEMLEAK` | `SRIII_lifecycle_RESULT pass=18 fail=0`; `SRIII_KMEMLEAK_CLEAN` |
 
-No KASAN report, lockdep splat, RCU-debug finding, kmemleak object, refcount
-warning or module oops appeared. `CONFIG_FAULT_INJECTION` is not enabled in
-either build, so allocation-failure injection is **NOT TESTED**; it is recorded
-separately rather than claimed.
+No KASAN report, lockdep splat, RCU-debug finding, kmemleak object, refcount warning or module oops appeared. Allocation-failure injection was **not exercised**. The debug/lockdep build enables `CONFIG_FAULT_INJECTION` and `CONFIG_FAILSLAB`; the KASAN build does not. The subgate remains NOT TESTED rather than claimed.
 
 ## Executed properties
 
@@ -40,3 +37,5 @@ Added:
 The `srv6_core` reference count is read from the exact `/proc/modules` line;
 the `ipv6` dependency line is not used. BusyBox `rmmod` can return zero even
 when the kernel refuses the removal, so the module list is authoritative.
+
+The unload-refusal assertion now reads `/proc/modules` after the attempt; the committed evidence logs predate that hardening but show the same retained-module state.

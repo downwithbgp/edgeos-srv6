@@ -23,20 +23,20 @@
     "G5_interoperability": {
       "status": "PASS",
       "scope": "connected legacy/modern both directions, UDP/TCP, End.X, withdrawal/recovery, PMTUD/ICMPv6",
-      "evidence": "docs/phase-sr-iii-c/g5-interoperability.md"
+      "evidence": "docs/phase-sr-iii-c/g5-interoperability.md, manifests/sr-iii-c/evidence/malta-forwarding.log"
     },
     "G6_isolation": {
       "status": "PASS",
       "scope": "corrected isolation 12/12 and independent reproduction 13/13; root cause was harness ordering plus unpinned source",
-      "evidence": "manifests/sr-iii-c/evidence/qemu-isolation-kasan.log"
+      "evidence": "manifests/sr-iii-c/evidence/qemu-isolation-kasan.log, manifests/sr-iii-c/evidence/qemu-g6-repro.log, docs/phase-sr-iii-c/g6-root-cause.md"
     },
     "G7_lifecycle": {
       "status": "PASS",
       "subgates": {
         "allocation_failure_injection": "NOT TESTED"
       },
-      "scope": "18/18 KASAN and 18/18 lockdep/RCU-debug/kmemleak; kmemleak clean",
-      "evidence": "manifests/sr-iii-c/evidence/lifecycle-kasan.log, manifests/sr-iii-c/evidence/lifecycle-lockdep-kmemleak.log"
+      "scope": "18/18 KASAN and 18/18 lockdep/RCU-debug/kmemleak; kmemleak clean; allocation injection not exercised (FAILSLAB available in debug build); unload refusal by /proc/modules",
+      "evidence": "manifests/sr-iii-c/evidence/lifecycle-kasan.log, manifests/sr-iii-c/evidence/lifecycle-lockdep-kmemleak.log, docs/phase-sr-iii-c/g7-lifecycle.md"
     },
     "G8_netfilter_boundary": {
       "status": "PASS",
@@ -48,15 +48,17 @@
         "hop_by_hop": "FAIL",
         "untrusted_interface": "PASS",
         "inner_destination_policy": "PASS",
-        "outer_input_forward": "FAIL"
+        "outer_input_forward": "FAIL",
+        "srh_less_locator_drop": "NOT TESTED",
+        "hop_by_hop_do": "FAIL"
       },
       "scope": "locator-prefix/ingress-interface/inner-FORWARD model effective; SRH-presence not expressible; HBH dropped by native stack before SID; outer INPUT/FORWARD not a boundary",
-      "evidence": "docs/phase-sr-iii-c/g8-boundary.md"
+      "evidence": "docs/phase-sr-iii-c/g8-boundary.md, manifests/sr-iii-c/evidence/netfilter-raw.log"
     },
     "G9_frr": {
       "status": "BLOCKED",
-      "scope": "static-sids is staticd-side; zebra rejects it; staticd northbound BE-client connection closed; uDT6/uN/uA all fail before the VRF-specific path",
-      "evidence": "docs/phase-sr-iii-c/g9-frr.md"
+      "scope": "static-sids is staticd-side; zebra rejects it; staticd-side SID table empty; mgmtd absent and zebra BE-client/interface-state loop present; staticd-specific BE failure not proven; SID install not observed",
+      "evidence": "docs/phase-sr-iii-c/g9-frr.md, manifests/sr-iii-c/evidence/qemu-malta-frr-8.log, manifests/sr-iii-c/evidence/qemu-malta-frr-9.log, manifests/sr-iii-c/evidence/frr-config/"
     },
     "G10_mips_runtime": {
       "status": "PASS",
@@ -66,7 +68,7 @@
         "actual_forwarding": "PASS"
       },
       "scope": "4294967168 is dst.error -ENETUNREACH from 4.14 loopback promotion; End.DT6 with dev eth0 forwards; 11/11 forwarding/interop",
-      "evidence": "manifests/sr-iii-c/evidence/malta-forwarding.log"
+      "evidence": "manifests/sr-iii-c/evidence/malta-forwarding.log, manifests/sr-iii-c/evidence/malta-rtnl-probe.log, manifests/sr-iii-c/evidence/qemu-probe-x86.log, manifests/sr-iii-c/evidence/host-x86-64-rtnl-probe.log"
     },
     "G11_stock_regressions": {
       "status": "PASS",

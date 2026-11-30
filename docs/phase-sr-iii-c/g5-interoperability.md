@@ -32,9 +32,7 @@ The outer capture on the modern ingress shows the SRH
 (`dst=2001:db8:ffff::10`, `SRH ... nseg=1 seg=2001:db8:ffff::10`) and the inner
 IPv6/UDP packet. The inner capture on the modern egress side shows the
 decapsulated packet (`OUTER_IPV6 src=2001:db8:aa::1 dst=2001:db8:100::1`,
-`INNER_UDP`). The End.X path was additionally captured on both Malta eth0 and
-eth1: SL 1 -> 0, DA advanced from SID11 to SID12, and the packet was delivered
-by the modern right-hand End.DT6.
+`INNER_UDP`). End.X delivery is recorded in the committed forwarding log; the detailed per-segment capture was observed in a focused probe and is not claimed as committed evidence here.
 
 ## Classification
 

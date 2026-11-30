@@ -10,9 +10,7 @@ outside this phase's authorization.
 
 ## What the reference demonstrates
 
-The integrated dataplane terminates End.DT6 and End.X, encapsulates, delivers
-UDP/TCP, supports multi-segment processing, route withdrawal/recovery, PMTUD
-and ICMPv6 errors (G5, G10). The forwarding semantics are equivalent to the
+The integrated reference performed modern-side encapsulation and End.DT6/End.X termination and delivered UDP/TCP; route withdrawal/recovery, PMTUD and ICMPv6 errors were exercised on the Malta/legacy SID with the modern host as peer (G5, G10). The forwarding semantics are equivalent to the
 Strategy A module on the tested paths.
 
 It does **not** correct the stock-core residual:

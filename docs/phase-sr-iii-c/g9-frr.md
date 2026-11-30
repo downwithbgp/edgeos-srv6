@@ -1,83 +1,80 @@
 # SR-III-C FRR northbound and SID programming (G9)
 
-## Runtime
+## Runtime and probes
 
-FRR 10.7.1 MIPS package on the Malta guest, zebra and staticd running, locator
-MAIN `2001:db8:ffff::/48` Up. Two configurations were executed on the same
-runtime:
+FRR 10.7.1 MIPS package on the Malta guest; zebra and staticd running; locator
+MAIN `2001:db8:ffff::/48` Up. Two placements were executed:
 
-1. `zebra.conf` carrying `segment-routing srv6 static-sids` (the SR-III-C probe).
-2. `staticd.conf` carrying the same static SIDs (the SR-III-B placement).
+1. `zebra.conf` carrying `segment-routing srv6 static-sids`.
+2. `staticd.conf` carrying the same static SIDs (`uDT6 vrf default`, `uN`,
+   `uA`).
 
-## Exact failures and source locations
+The exact probe init and configuration are under
+`manifests/sr-iii-c/evidence/frr-config/`.
 
-**zebra cannot parse static-sids.** With the block in `zebra.conf`:
+## Solid finding: command ownership
+
+zebra 10.7.1 rejects the block in `zebra.conf`:
 
 ```
 ZEBRA: [SHWNK-NWT5S][EC 100663304] No such command on config line 10: static-sids
 ZEBRA: [SHWNK-NWT5S][EC 100663304] No such command on config line 11: sid 2001:db8:ffff::10/128 ...
 ```
 
-The command is a staticd northbound/CLI item: `staticd/static_vty.c` registers
-`[no] static-sids` and the SID/behavior/vrf-name nodes; `staticd/static_nb_config.c`
-implements the `/frr-staticd:staticd/.../segment-routing/srv6/static-sids` model.
-It is not a zebra command, so placing it in `zebra.conf` cannot work.
+The `static-sids` CLI/model is staticd-side: `staticd/static_vty.c` registers
+`[no] static-sids`, and `staticd/static_nb_config.c` implements the
+`/frr-staticd:.../segment-routing/srv6/static-sids` nodes. Placing the block in
+`zebra.conf` cannot work.
 
-**staticd's northbound BE connection is closed.** With the SIDs in
-`staticd.conf` the SID table remains empty and zebra loops:
+## Staticd-side probe
 
-```
-ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
-ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="eth0"]/state
-ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="eth0"]/state: generic error
-```
+With the SIDs in `staticd.conf`, the SID table is still empty and no SID route
+appears in the kernel. The log additionally shows:
 
-The BE-client send is in `lib/mgmt_be_client.c` / `lib/mgmt_msg.c`
-(`msg_conn_send_msg`); the operational walk is in `lib/northbound.c`
-(`oper_walk_done`). The failing path is the interface operational state
-(`/frr-interface:lib/interface[name="eth0"]/state`), not the SRv6 SID path.
-Staticd is running but its northbound client connection is not usable, so the
-SID configuration is never pushed to zebra. No SID appears in
-`show segment-routing srv6 sid`, and no SID route appears in the kernel.
+- staticd running and announcing as ZAPI client 17
+  (`client 17 says hello ... only static routes vrf=0`);
+- zebra repeatedly logging
+  `BE-client: msg_conn_send_msg: can't send message on closed connection` and
+  `oper_walk_done` errors for
+  `/frr-interface:lib/interface[name="eth0"]/state`;
+- `mgmtd` absent from the process list.
 
-**All behaviors are affected.** The probe configured `uDT6 vrf default`, `uN`
-and `uA` SIDs; none appeared. The failure is therefore **not specific to
-uDT6/VRF**; the northbound BE connection closes before the behavior-specific
-path is reached.
+The BE-client/interface-state loop is zebra's management/northbound path; the
+log does not prove that the closed client is staticd itself. No post-connection
+SID-install or staticd running-config output was captured. The **empty SID
+table is therefore not fully root-caused**: the management/northbound runtime
+is incomplete (`mgmtd` absent), and the `uDT6`/`uN`/`uA` behaviors were not
+observed to install. The `uDT6`-specific VRF path was never reached.
 
 ## VRF compatibility hypothesis
 
-`zebra/zebra_srv6.c` explicitly rejects a locator whose `vrf_id != VRF_DEFAULT`
-with `EC_ZEBRA_SRV6_LOCATOR_VRF_UNSUPPORTED` ("SRv6 locator doesn't support
-vrf"). Staticd's SID model has a `vrf-name` leaf and the CLI accepts `vrf
-default`. The target lacks `NET_L3_MASTER_DEV` and kernel VRF support. That
-remains a genuine compatibility risk for a VRF-scoped uDT6 install, but it
-cannot be evaluated on this runtime until the staticd↔zebra northbound
-connection is functional.
+`zebra/zebra_srv6.c` rejects a locator whose `vrf_id != VRF_DEFAULT` with
+`EC_ZEBRA_SRV6_LOCATOR_VRF_UNSUPPORTED` ("SRv6 locator doesn't support vrf").
+Staticd's SID model has a `vrf-name` leaf and the CLI accepts `vrf default`.
+The target lacks `NET_L3_MASTER_DEV` and kernel VRF support. This remains a
+compatibility risk, but it cannot be evaluated until the management/northbound
+runtime is functional and a SID install is reached.
 
 ## A/B/C classification
 
 - **A — existing supported configuration programs classic End.DT6:** **not
-  demonstrated.** The static SID northbound does not complete; the failure is
-  in the BE-client/operational-notification path, before SID allocation or
-  netlink encoding. The kernel dataplane itself can program End.DT6, as G10
-  proved with `ip route`; FRR is not required for the isolated module
-  experiment.
-- **B — another FRR interface exercises the netlink encoding:** **partial.**
-  Ordinary zebra netlink works (connected/default routes are present in the
-  kernel), but the SID-specific seg6local encoding is not exercised because the
-  SID never reaches the dataplane queue.
+  demonstrated.** The staticd-side SID did not reach the zebra SID table in the
+  probe; the management/northbound runtime is incomplete. The kernel dataplane
+  itself programs End.DT6 via `ip route` (G10); FRR is not required for the
+  isolated module experiment.
+- **B — another FRR interface exercises the netlink encoding:** **not
+  demonstrated for SID netlink.** Ordinary connected/RA routes are visible in
+  zebra's RIB, but the zebra log also records generic-netlink errors, and no
+  zebra-installed SID route was observed.
 - **C — a narrowly scoped FRR compatibility change:** **not yet justified.**
-  The immediate blocker is the northbound BE-client connection and the
-  interface-state operational notification, which may be a runtime/startup
-  issue rather than a code defect. A FRR patch should only be prepared after
-  that connection is restored and a uDT6 default-VRF install is shown to fail
-  for the missing VRF/L3-master support. No external FRR repository was
-  modified; no patch was submitted.
+  The immediate blocker is the management/northbound runtime (mgmtd absent /
+  BE-client closed), which may be a startup/runtime issue rather than a code
+  defect. A patch should only be prepared after a post-`mgmtd` SID install is
+  attempted and the uDT6 default-VRF path is reached. No external FRR
+  repository was modified; no patch was submitted.
 
 ## Decision
 
-G9 is **BLOCKED** at the FRR northbound/staticd path with the exact errors
-above. This is an FRR control-plane qualification gap, not a kernel-module
-dataplane defect, and it does not block the isolated kernel module-loading
-experiment. The stock-core security residual remains unwaived.
+G9 is **BLOCKED** at the FRR management/northbound/staticd path. This is an
+FRR control-plane qualification gap, not a kernel-module dataplane defect, and
+it does not block the isolated kernel module-loading experiment.
