@@ -6,7 +6,7 @@
 | `gates.json` | G1–G12 status and scope |
 | `backports.csv` | Per-commit disposition and residual risk |
 | `kernel-config-a.txt` | Exact x86-64 reference kernel config for the recorded run |
-| `evidence/qemu-a-14.log` | Legacy QEMU/KVM test log (19 PASS / 0 FAIL) |
+| `evidence/qemu-a-15.log` | Legacy QEMU/KVM test log (19 PASS / 0 FAIL) |
 | `evidence/modern-native.txt` | Modern native reference smoke result |
 | `evidence/mips-build.log` | MIPS module build log (no modpost warnings) |
 | `evidence/mips-imports.txt` | MIPS module undefined imports (41) |

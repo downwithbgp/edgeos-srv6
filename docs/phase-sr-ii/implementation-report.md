@@ -49,7 +49,7 @@ See `security-backport-ledger.md` and the gate table.
 | x86 module SHA-256 | `44c0e70bfdf140f1fe70a61472601698eb115961f059cfdd7bb2fde347ab97b5` |
 | x86 `bzImage` SHA-256 | `595fb051e7b63e4a287c96585c93d51c9427cb93682b839d9390ea0918bf0efd` |
 | x86 config SHA-256 | `b40cbb274298672ddd663c7354fbe231f5a4a39830a41e366841911e19bdaf09` |
-| initramfs SHA-256 | `8b81f57c25a3a247b1cb21a328ec7f160bf4025b4148dae58aac2725e215df4e` |
+| initramfs SHA-256 | `33aba2973be35bc6a5ea43ffcb6038eeac7280187745f4d0b503caf6d526584e` |
 
 The MIPS build is a build/ABI result, not MIPS runtime qualification. The x86 kernel is a
 semantic reference, not the EdgeOS target.
@@ -60,7 +60,7 @@ QEMU/KVM guest, Linux 4.14.54 x86-64, minimal config with `IPV6=m`,
 `IPV6_SEG6_LWTUNNEL=n`, `LWTUNNEL=y`, `DST_CACHE=y`, `MODVERSIONS=n`,
 `MODULE_SIG=n`, `MODULE_UNLOAD=y`, namespaces, veth and file locking.
 
-**SR-II legacy suite: 19 PASS, 0 FAIL, 0 SKIP** (`qemu-a-14.log`).
+**SR-II legacy suite: 19 PASS, 0 FAIL, 0 SKIP** (`qemu-a-15.log`).
 
 Covered:
 

@@ -12,9 +12,9 @@ qualification.
 | Kernel image SHA-256 | `595fb051e7b63e4a287c96585c93d51c9427cb93682b839d9390ea0918bf0efd` |
 | Kernel config SHA-256 | `b40cbb274298672ddd663c7354fbe231f5a4a39830a41e366841911e19bdaf09` |
 | Module | `srv6_core.ko`, SHA-256 `44c0e70bfdf140f1fe70a61472601698eb115961f059cfdd7bb2fde347ab97b5` |
-| Initramfs | `initramfs-a.cpio.gz`, SHA-256 `8b81f57c25a3a247b1cb21a328ec7f160bf4025b4148dae58aac2725e215df4e` |
+| Initramfs | `initramfs-a.cpio.gz`, SHA-256 `33aba2973be35bc6a5ea43ffcb6038eeac7280187745f4d0b503caf6d526584e` |
 | Boot | QEMU 8.2.2, KVM, 2 vCPU, 1 GiB RAM, `console=ttyS0` |
-| Test log | `qemu-a-14.log`, SHA-256 `c42efa6ebfd478530f2b673a3db9c8fb61420924f3136f00cead5414af1bdc96` |
+| Test log | `qemu-a-15.log`, SHA-256 `60bdb5ed6515a0875e0a317ca4257a47b25b9c726ddd290a66ab08997970d449` |
 
 The guest is a **semantic reference**, not an EdgeOS build. It uses the vendor-equivalent
 IPv6 configuration (SRv6 data plane disabled, lwtunnel/dst_cache enabled, no module
@@ -133,4 +133,4 @@ sudo qemu-system-x86_64 -enable-kvm -machine pc -cpu host -smp 2 -m 1024 \
 
 The exact kernel config used for the recorded run is in
 `manifests/sr-ii/kernel-config-a.txt`; the full QEMU log is
-`manifests/sr-ii/evidence/qemu-a-14.log`.
+`manifests/sr-ii/evidence/qemu-a-15.log`.
