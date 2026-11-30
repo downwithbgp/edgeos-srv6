@@ -4,3 +4,5 @@ manifests/sr-iii/evidence/*.log -whitespace
 manifests/sr-ii/evidence/*.log -whitespace
 
 manifests/sr-iii-b/evidence/*.log -whitespace
+
+manifests/sr-iii-c/evidence/*.log -whitespace

@@ -66,6 +66,13 @@ isolation)
 	REG_RC=2
 	NET_RC=2
 	;;
+g6)
+	/test/g6-repro.sh
+	ISOL_RC=$?
+	FUNC_RC=2
+	REG_RC=2
+	NET_RC=2
+	;;
 regression)
 	/test/regression.sh
 	REG_RC=$?

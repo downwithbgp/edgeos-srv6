@@ -79,6 +79,17 @@ else
 fi
 
 echo "=== route withdrawal and replacement ==="
+# Restore the terminal SID under test.  The table-402 case above left the
+# sender's outer route pointing at SID42; without this reset every following
+# send is decapsulated into table 402 and the withdrawal/re-add assertions are
+# vacuous.  This ordering defect was the SR-III-B G6 failure.
+set_encap_route "$SID_END,$SID41"
+outer_lookup="$($IP -n left -6 route get "$SERVICE" 2>&1)"
+echo "outer lookup before withdrawal: $outer_lookup"
+case "$outer_lookup" in
+*"$SID41"*) ok "outer route selects SID41 before withdrawal test" ;;
+*) bad "outer route does not select SID41 before withdrawal test" ;;
+esac
 $IP -n r2 -6 route del "$SERVICE/128" table 401
 if $IP -n r2 -6 route show table 401 | grep -q "2001:db8:100::1"; then
 	bad "service route delete left the route present"
@@ -101,6 +112,7 @@ echo "re-add table 401:"; $IP -n r2 -6 route show table 401
 sleep 1
 $IP netns exec right /test/udp6 recv 5405 4 >/tmp/sr3-iso-readd.recv 2>&1 &
 rpid=$!
+sleep 0.3
 for i in 1 2 3; do
 	$IP netns exec src /test/udp6 send "$SERVICE" 5405 "sr3-iso-readd-$i-$$" >>/tmp/sr3-iso-readd.send 2>&1
 done
@@ -129,11 +141,22 @@ set_encap_route "$SID_END,$SID41"
 $IP netns exec right /test/udp6 recv 5406 3 >/tmp/sr3-iso-src3.recv 2>&1 &
 rpid=$!
 sleep 0.3
+$IP netns exec src /test/srv6sniff -i src0 -m "sr3-iso-src3-$$" -t 3 -c 1 \
+	>/tmp/sr3-iso-src3.sniff 2>&1 &
+spid=$!
+sleep 0.3
 UDP6_SRC=2001:db8:10::3 $IP netns exec src /test/udp6 send "$SERVICE" 5406 "sr3-iso-src3-$$" >/tmp/sr3-iso-src3.send 2>&1
 send_rc=$?
+wait "$spid" 2>/dev/null || true
+cat /tmp/sr3-iso-src3.sniff
 cat /tmp/sr3-iso-src3.send
 wait "$rpid" 2>/dev/null || true
 [ "$send_rc" -eq 0 ] || bad "source-dependent sender failed"
+if grep -q 'OUTER_IPV6 src=2001:db8:10::3' /tmp/sr3-iso-src3.sniff 2>/dev/null; then
+	ok "capture proves the source-dependent sender used inner source ::3"
+else
+	bad "capture did not observe inner source ::3"
+fi
 if grep -q 'RECEIVED' /tmp/sr3-iso-src3.recv 2>/dev/null; then
 	ok "source-dependent route matched inner source ::3"
 else
@@ -142,10 +165,22 @@ fi
 $IP netns exec right /test/udp6 recv 5407 3 >/tmp/sr3-iso-src1.recv 2>&1 &
 rpid=$!
 sleep 0.3
-$IP netns exec src /test/udp6 send "$SERVICE" 5407 "sr3-iso-src1-$$" >/tmp/sr3-iso-src1.send 2>&1
+$IP netns exec src /test/srv6sniff -i src0 -m "sr3-iso-src1-$$" -t 3 -c 1 \
+	>/tmp/sr3-iso-src1.sniff 2>&1 &
+spid=$!
+sleep 0.3
+UDP6_SRC=2001:db8:10::1 $IP netns exec src /test/udp6 send "$SERVICE" 5407 "sr3-iso-src1-$$" >/tmp/sr3-iso-src1.send 2>&1
 send_rc=$?
+wait "$spid" 2>/dev/null || true
+cat /tmp/sr3-iso-src1.sniff
+cat /tmp/sr3-iso-src1.send
 wait "$rpid" 2>/dev/null || true
 [ "$send_rc" -eq 0 ] || bad "nonmatching-source sender failed"
+if grep -q 'OUTER_IPV6 src=2001:db8:10::1' /tmp/sr3-iso-src1.sniff 2>/dev/null; then
+	ok "capture proves the nonmatching sender used inner source ::1"
+else
+	bad "capture did not observe inner source ::1"
+fi
 if grep -q 'TIMEOUT' /tmp/sr3-iso-src1.recv 2>/dev/null; then
 	ok "nonmatching inner source falls through to unreachable"
 else

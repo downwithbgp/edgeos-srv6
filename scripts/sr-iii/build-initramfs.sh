@@ -92,7 +92,7 @@ printf 'root:x:0:\n' > "$ROOT/etc/group"
 
 cp "$REPO/test/sr-iii/init" "$ROOT/init"
 cp "$REPO/test/sr-iii/lib.sh" "$ROOT/test/lib.sh"
-for f in negative lifecycle functional isolation netfilter regression; do
+for f in negative lifecycle functional isolation netfilter regression g6-repro; do
 	[ -f "$REPO/test/sr-iii/$f.sh" ] && cp "$REPO/test/sr-iii/$f.sh" "$ROOT/test/$f.sh"
 done
 printf '%s\n' "$PROFILE" > "$ROOT/test/profile"
