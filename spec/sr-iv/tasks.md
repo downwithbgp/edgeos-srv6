@@ -1,0 +1,60 @@
+# Phase SR-IV tasks
+
+Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
+`sr-iii-c/root-cause-and-qualification`. Status is updated as work lands.
+
+## Track A — Repository establishment
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| A1 | Full-history publication audit (detailed findings private; public report sanitized) | pending | `docs/phase-sr-iv/publication-audit.md` |
+| A1b | Secret/PII/address scan of all reachable objects, failing without echoing matches | pending | `scripts/ci/check-publication.py` |
+| A1c | License and provenance inventory | pending | `docs/phase-sr-iv/provenance.md`, `LICENSES/` |
+| A2 | Repository structure: README content checklist (qualification distinctions, unsupported behaviour, FRR status, no install instructions), SECURITY, CONTRIBUTING, CHANGELOG, docs | pending | tree, README, SECURITY, CONTRIBUTING, CHANGELOG |
+| A2b | ADR-0006 single-device deployment strategy | pending | `docs/architecture/ADR-0006-...md` |
+| A2c | SR-IV manifest checker wired into `make check` and CI | pending | `scripts/ci/check-sr-iv-manifests.py` |
+| A3 | Inspect remote, add official remote, publish audited branches only after A1/A4 pass; record published-to-research commit mapping | pending | `docs/phase-sr-iv/repository-status.md` |
+| A4 | PR CI workflow | pending | `.github/workflows/ci.yml` |
+| A4b | Heavy qualification workflow | pending | `.github/workflows/qualification.yml` |
+
+## Track B — Recovery and H2 preparation
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| B1 | Read-only production baseline (private `0700`/`0600`) | pending | private package; public-safe summary |
+| B2 | Private recovery package (`0700`/`0600`) and readiness checklist | pending | private package; `docs/phase-sr-iv/recovery-readiness.md` |
+| B2b | Ubiquiti recovery-mechanism verification (incl. TFTP) | pending | `docs/phase-sr-iv/recovery-mechanisms.md` |
+| B3 | Exact candidate build and manifest | pending | `manifests/sr-iv/candidate.json` |
+| B3b | Lifecycle rerun after assertion hardening | pending | fresh KASAN/debug logs |
+| B3c | Allocation-failure injection | pending | debug-kernel evidence |
+| B3d | Rerun applicable dataplane/interop/netfilter suites against the frozen candidate hash | pending | refreshed evidence logs |
+| B4 | H2 insertion security scope | pending | `docs/phase-sr-iv/h2-security-scope.md` |
+| B5 | H2 gate-readiness package and runbook (no gate execution or authorization) | pending | `docs/phase-sr-iv/h2-runbook.md` |
+
+## Track C — FRR and remaining qualification
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| C1 | Root-cause missing `mgmtd`; functional zebra+mgmtd+staticd runtime | pending | `docs/phase-sr-iv/frr-runtime.md` |
+| C1b | Ordinary static route through northbound and dataplane | pending | evidence logs |
+| C2 | SID anchor compatibility matrix and forwarding tests | pending | `docs/phase-sr-iv/sid-anchor.md` |
+| C2b | Vendor-config dummy-device availability | pending | kernel config/manifest |
+| C3 | FRR SID programming path and dataplane evidence | pending | `docs/phase-sr-iv/frr-sid-programming.md` |
+| C3b | End.DT6 vs terminal uDT6 and local-patch decision | pending | same |
+| C4 | Restricted-firewall gap tests | pending | `docs/phase-sr-iv/firewall-gaps.md` |
+| C4b | Stock EdgeOS expressibility/persistence evaluation | pending | same |
+| C5 | Strategy B disposition | pending | `docs/phase-sr-iv/strategy-b-disposition.md` |
+
+## Gate and closeout
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| G1 | Update gate manifest and traceability | pending | `manifests/sr-iv/` |
+| G2 | Independent review of the full branch diff | pending | review record |
+| G3 | Final report: HEAD, remote state, audit, tests, recovery prerequisites, risks, H2 procedure | pending | final message |
+
+Hard constraints observed throughout: no H2, no physical module load/unload, no
+production-router mutation, no firmware/bootloader/boot change, no reboot or destructive
+recovery, no forced load/unload, no ABI bypass, no waiver, no modifications to other
+repositories, no production-data disclosure, no releases/packages. H2 eligibility must not
+depend on unrelated higher-layer functionality such as FRR service deployment.
