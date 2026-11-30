@@ -67,5 +67,5 @@ loading, a maintenance window or any production-router mutation.
 - `docs/architecture/ADR-0002-runtime-strategy-decision.md`
 - `docs/architecture/ADR-0005-sr-iii-c-decision.md`
 - `docs/phase-sr-iii-c/h0-h6-plan.md`
-- `docs/phase-sr-iv/h2-security-scope.md` (when produced)
-- `docs/phase-sr-iv/h2-runbook.md` (when produced)
+- `docs/phase-sr-iv/h2-security-scope.md`
+- `docs/phase-sr-iv/h2-runbook.md`

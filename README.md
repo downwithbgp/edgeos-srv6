@@ -31,8 +31,8 @@ MT7621; a configuration parser accepting a command is not kernel forwarding.
 | Generic x86-64 4.14.54 runtime | **PASS** | Functional, negative, lifecycle, netfilter and isolation suites under KASAN, lockdep, RCU-debug and kmemleak. |
 | Generic MIPS Malta 4.14.54 runtime | **PASS** | End.DT6/End.X forwarding, multi-segment, withdrawal/recovery, table isolation, PMTUD and modern interop on a little-endian MIPS32r2 Malta guest. |
 | Physical MT7621 / ER-X | **NOT PERFORMED** | No module load/unload, no H2 execution, no firmware or bootloader change. |
-| Restricted firewall enforcement | **PASS for the restricted model** | Destination-locator prefix, ingress interface and inner-FORWARD policy are effective. SRH-presence negation is not expressible with the stock matcher; SRH-less End.DT6 is accepted; Hop-by-Hop forms are dropped by the native stack before the SID. |
-| FRR 10.7.1 integration | **BLOCKED** | The management/northbound/staticd path is incomplete (`mgmtd` absent, empty SID table); no SID route install has been observed. |
+| Restricted firewall enforcement | **PASS for the restricted model** | Destination-locator prefix, ingress interface and inner-FORWARD policy are effective. SRH-presence negation is not expressible with the stock matcher; SRH-less End.DT6 is accepted; Hop-by-Hop forms are dropped by the native stack before the SID. The SR-IV gap tests (SRH-less locator DROP, fragments, counter-backed enforcement) were **NOT EXECUTED**; see [`docs/phase-sr-iv/firewall-gaps.md`](docs/phase-sr-iv/firewall-gaps.md). |
+| FRR 10.7.1 integration | **BLOCKED** | `mgmtd` is shipped (`bin/mgmtd`) but the SR-III-C probe started only zebra/staticd. No functional zebra+mgmtd+staticd runtime or SID route install has been demonstrated. |
 | Production readiness | **false** | The stock-core security residual is unwaived and no production security waiver exists. |
 
 Decision record: [`ADR-0005`](docs/architecture/ADR-0005-sr-iii-c-decision.md). Phase

@@ -20,7 +20,7 @@ mutation, firmware/bootloader changes or a security waiver.
 | [`frr-sid-programming.md`](frr-sid-programming.md) | BLOCKED — depends on C1 and a qualified anchor | FRR SID programming and dataplane evidence |
 | [`firewall-gaps.md`](firewall-gaps.md) | NOT EXECUTED — gaps recorded; no new enforcement claim | Restricted-firewall gap execution and EdgeOS expressibility |
 | [`strategy-b-disposition.md`](strategy-b-disposition.md) | PASS — not selected, remains unqualified | Strategy B disposition record |
-| `results.md` | pending | SR-IV decision gate and remaining blockers |
+| [`results.md`](results.md) | PASS | SR-IV decision gate, remaining blockers and H2 status |
 
 Production baselines and recovery artifacts are kept outside Git. Only sanitized
 summaries and procedure templates may appear here.

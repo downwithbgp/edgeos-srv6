@@ -73,11 +73,17 @@ jobs:
           test -f "$ko"
           modinfo -F vermagic "$ko" | tee .work/vermagic.txt
           grep -qx "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT" .work/vermagic.txt
+          echo "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32  $ko" | sha256sum -c -
           docker run --rm \
             -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
             -w "$GITHUB_WORKSPACE" \
-            lochnair/debian-crossenv:mipsel \
-            bash -lc "mipsel-linux-gnu-readelf -h '$ko' | grep -E 'Class|Data|Machine' && mipsel-linux-gnu-nm -u '$ko' | wc -l"
+            lochnair/debian-crossenv:mipsel@sha256:91cbaa3d5fbacdc69c848a5b9e5b66c38204f94fad3fb65746a09e473af5bc40 \
+            bash -lc "mipsel-linux-gnu-readelf -h '$ko' | grep -E 'Class|Data|Machine'"
+          test "$(docker run --rm \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" \
+            -w "$GITHUB_WORKSPACE" \
+            lochnair/debian-crossenv:mipsel@sha256:91cbaa3d5fbacdc69c848a5b9e5b66c38204f94fad3fb65746a09e473af5bc40 \
+            bash -lc "mipsel-linux-gnu-nm -u '$ko' | wc -l")" -eq 41
           sha256sum "$ko" | tee .work/module-sha256.txt
 
       - name: Summarize

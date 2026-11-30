@@ -59,8 +59,8 @@ commands. No new management interface, address, route or firewall rule was creat
 
 ## Evidence boundary
 
-- Full command output, configuration backup, addresses and topology are stored under
-  `~/edgeos-srv6-private/sr-iv/` on the build host, mode `0700`/`0600`, outside Git.
+- Full command output, configuration backup, addresses and topology are stored in private
+  storage on the build host, mode `0700`/`0600`, outside Git.
 - The private recovery package records the configuration and firmware hashes.
 - This public record contains no production address, prefix, ASN, serial number or
   credential.

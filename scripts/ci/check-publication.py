@@ -102,11 +102,12 @@ def classify(rule: str, match: str) -> bool:
                 or lowered.startswith(QEMU_MAC_PREFIXES)
                 or bool(first & 0x02))
     if rule == "serial":
-        # "serial = socket" and similar identifiers in source are not device serials.
+        # Medium-severity serial matches are reported for manual review; they do not fail CI.
         return False
     if rule == "secret-assignment":
         # Placeholders, variables and redacted values are not credentials.
-        return bool(re.match(r"(?i)^(?:\$|<|\{\{|x{4,}|changeme|redacted|placeholder|example)", match))
+        value = re.split(r"[:=]", match, maxsplit=1)[-1].strip()
+        return bool(re.match(r"(?i)^(?:\$|<|\{\{|x{4,}|changeme|redacted|placeholder|example)", value))
     return False
 
 

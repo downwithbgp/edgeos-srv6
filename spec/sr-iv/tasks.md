@@ -12,8 +12,8 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 | A1c | License and provenance inventory | PASS | `docs/phase-sr-iv/provenance.md`, `LICENSES/`, `LICENSE` |
 | A2 | Repository structure: README content checklist (qualification distinctions, unsupported behaviour, FRR status, no install instructions), SECURITY, CONTRIBUTING, CHANGELOG, docs | PASS | `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/README.md` |
 | A2b | ADR-0006 single-device deployment strategy | PASS | `docs/architecture/ADR-0006-single-device-deployment-strategy.md` |
-| A2c | SR-IV manifest checker wired into `make check` and CI | pending | `scripts/ci/check-sr-iv-manifests.py` |
-| A3 | Inspect remote, add official remote, publish audited branches only after A1/A4 pass; record published-to-research commit mapping | pending | `docs/phase-sr-iv/repository-status.md` |
+| A2c | SR-IV manifest checker wired into `make check` and CI | PASS | `scripts/ci/check-sr-iv-manifests.py` |
+| A3 | Inspect remote, add official remote, publish audited branches only after A1/A4 pass; record published-to-research commit mapping | PASS | `docs/phase-sr-iv/repository-status.md` |
 | A4 | PR CI workflow | PASS | `.github/workflows/ci.yml` |
 | A4b | Heavy qualification workflow | PASS | `.github/workflows/qualification.yml` |
 
@@ -49,9 +49,9 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
-| G1 | Update gate manifest and traceability | pending | `manifests/sr-iv/` |
-| G2 | Independent review of the full branch diff | pending | review record |
-| G3 | Final report: HEAD, remote state, audit, tests, recovery prerequisites, risks, H2 procedure | pending | final message |
+| G1 | Update gate manifest and traceability | PASS | `manifests/sr-iv/` |
+| G2 | Independent review of the full branch diff | PASS — blocking status contradictions and should-fix consistency issues corrected | review record in this commit |
+| G3 | Final report: HEAD, remote state, audit, tests, recovery prerequisites, risks, H2 procedure | PASS — delivered with the gate commit | final message |
 
 Hard constraints observed throughout: no H2, no physical module load/unload, no
 production-router mutation, no firmware/bootloader/boot change, no reboot or destructive

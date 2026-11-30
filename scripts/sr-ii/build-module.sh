@@ -24,7 +24,7 @@ cp "$REPO"/src/sr6/*.c "$REPO"/src/sr6/*.h "$REPO"/src/sr6/Makefile "$OUT/"
 
 cmd="make -C '$KERNEL_TREE' M='$OUT' ARCH='$ARCH' CROSS_COMPILE='$CROSS_COMPILE' modules"
 if [ "${USE_DOCKER:-0}" = "1" ]; then
-	: "${SR_II_CROSS_IMAGE:=lochnair/debian-crossenv:mipsel}"
+	: "${SR_II_CROSS_IMAGE:=lochnair/debian-crossenv:mipsel@sha256:91cbaa3d5fbacdc69c848a5b9e5b66c38204f94fad3fb65746a09e473af5bc40}"
 	docker run --rm \
 		-v "$KERNEL_TREE:$KERNEL_TREE:ro" \
 		-v "$OUT:$OUT" \

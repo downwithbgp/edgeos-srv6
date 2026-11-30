@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-IV",
+  "decision_gate": "docs/phase-sr-iv/results.md",
+  "baseline_commit": "9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5",
+  "branch": "sr-iii-c/root-cause-and-qualification",
+  "gates": {
+    "A1_publication_audit": {
+      "status": "PASS",
+      "scope": "all reachable objects and commit bodies; 0 high findings; sanitized report; detail private",
+      "evidence": "docs/phase-sr-iv/publication-audit.md"
+    },
+    "A2_repository_structure": {
+      "status": "PASS",
+      "scope": "README, LICENSE/LICENSES, SECURITY, CONTRIBUTING, CHANGELOG, docs, ADR-0006",
+      "evidence": "README.md"
+    },
+    "A3_remote_integration": {
+      "status": "PASS",
+      "scope": "official remote verified empty; five audited branches published without force; 0 tags, 0 releases",
+      "evidence": "docs/phase-sr-iv/repository-status.md"
+    },
+    "A4_ci": {
+      "status": "PASS",
+      "scope": "PR validation separated from qualification; pinned actions; minimal permissions; no MT7621 claim",
+      "evidence": ".github/workflows/ci.yml"
+    },
+    "B1_readonly_baseline": {
+      "status": "PASS",
+      "scope": "read-only; private detail; public-safe summary; no router mutation",
+      "evidence": "docs/phase-sr-iv/baseline.md"
+    },
+    "B2_recovery_package": {
+      "status": "PASS",
+      "scope": "config backup, exact firmware image, stock module identity, extension packages and restoration order private; readiness PARTIAL",
+      "evidence": "docs/phase-sr-iv/recovery-readiness.md"
+    },
+    "B2b_official_recovery_docs": {
+      "status": "PARTIAL",
+      "scope": "live Ubiquiti help pages returned Cloudflare 403; bootloader TFTP capability observed from U-Boot 1.1.3 e50_002_4c817",
+      "evidence": "docs/phase-sr-iv/recovery-mechanisms.md"
+    },
+    "B3_exact_candidate": {
+      "status": "PASS",
+      "scope": "25488f45... byte-identical rebuild; ELF32 little-endian MIPS32r2; vermagic 4.14.54-UBNT; 41 imports; depends ipv6",
+      "evidence": "manifests/sr-iv/candidate.json"
+    },
+    "B3b_lifecycle_rerun": {
+      "status": "PASS",
+      "scope": "18/18 KASAN and 18/18 debug after assertion hardening; negative 2/2; clean dmesg and kmemleak",
+      "evidence": "manifests/sr-iv/evidence/lifecycle-kasan.log"
+    },
+    "B3c_allocation_failure_injection": {
+      "status": "NOT TESTED",
+      "scope": "FAILSLAB present; module-load and route-state injection did not trigger; development harness left route state and was not committed",
+      "evidence": "manifests/sr-iv/evidence/fault-injection-debug.log"
+    },
+    "B3d_dataplane_refresh": {
+      "status": "NOT EXECUTED",
+      "scope": "lifecycle refreshed; SR-III-C dataplane/interop/netfilter evidence predates the freeze and is not re-claimed",
+      "evidence": "docs/phase-sr-iv/candidate.md"
+    },
+    "B4_insertion_security_scope": {
+      "status": "PASS",
+      "scope": "only SEG6/SEG6LOCAL lwtunnel ops; no routes, sysctls, netdevs, genl families, autoload or persistence; residual unwaived",
+      "evidence": "docs/phase-sr-iv/h2-security-scope.md"
+    },
+    "B5_h2_runbook": {
+      "status": "PREPARED",
+      "scope": "bounded ten-step procedure, thresholds, abort and cleanup verification; not authorized and not executed",
+      "evidence": "docs/phase-sr-iv/h2-runbook.md"
+    },
+    "C1_frr_runtime": {
+      "status": "BLOCKED",
+      "scope": "mgmtd is shipped (b490836d...); probe omitted it; no functional zebra+mgmtd+staticd runtime or ordinary static route",
+      "evidence": "docs/phase-sr-iv/frr-runtime.md"
+    },
+    "C2_sid_anchor": {
+      "status": "PARTIAL",
+      "scope": "loopback unreachable; eth0 forwards; veth forwards in lifecycle; dummy available but untested; macvlan/tun untested",
+      "evidence": "docs/phase-sr-iv/sid-anchor.md"
+    },
+    "C3_frr_sid_programming": {
+      "status": "BLOCKED",
+      "scope": "depends on C1 runtime and a qualified dummy anchor; no SID programming, ZAPI/rtnetlink trace or forwarding evidence",
+      "evidence": "docs/phase-sr-iv/frr-sid-programming.md"
+    },
+    "C4_firewall_gaps": {
+      "status": "NOT EXECUTED",
+      "scope": "no SRH-less locator DROP, fragment, untrusted-SID, inner-traffic, extension-header or counter-backed test; EdgeOS expressibility not evaluated",
+      "evidence": "docs/phase-sr-iv/firewall-gaps.md"
+    },
+    "C5_strategy_b": {
+      "status": "PASS",
+      "scope": "not selected and unqualified; no repeat study; no physical ipv6.ko replacement",
+      "evidence": "docs/phase-sr-iv/strategy-b-disposition.md"
+    },
+    "H2_eligibility": {
+      "status": "BLOCKED",
+      "scope": "fault injection NOT TESTED; recovery readiness PARTIAL; live recovery convention unverified; no H2 authorization; stock-core residual unwaived",
+      "evidence": "docs/phase-sr-iv/h2-runbook.md"
+    }
+  },
+  "decision": "repository_published_candidate_frozen_h2_blocked",
+  "strategy_a": "reference_implementation",
+  "strategy_b": "not_selected",
+  "generic_mips": "PASS",
+  "physical_mt7621": "NOT PERFORMED",
+  "frr_integration": "BLOCKED",
+  "h2_eligible": false,
+  "active_srv6_forwarding_eligible": false,
+  "production_ready": false
+}

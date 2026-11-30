@@ -53,9 +53,11 @@ teardown, device removal and deferred destruction.
 - cleanup and unload after the attempt.
 
 Neither the module-load nor the route-state injection triggered a failure. The harness then
-left route state that pinned the module, so it was not committed. The attempt log is kept
-as evidence, but it does **not** constitute allocation-failure coverage. This remains a
-precise H2-relevant gap.
+left route state that pinned the module, so it was not committed. The committed attempt log
+also contains a transient 17/18 lifecycle timeout and a failed unload caused by that
+harness-left route state; it is **not** a lifecycle pass. The clean lifecycle evidence is
+the separate `lifecycle-kasan.log` and `lifecycle-debug.log` runs. The attempt log does
+**not** constitute allocation-failure coverage. This remains a precise H2-relevant gap.
 
 ## H2 implication
 

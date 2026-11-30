@@ -8,3 +8,5 @@ manifests/sr-iii-b/evidence/*.log -whitespace
 manifests/sr-iii-c/evidence/*.log -whitespace
 
 manifests/sr-iv/evidence/*.log -whitespace
+
+manifests/sr-iv/evidence/* -whitespace

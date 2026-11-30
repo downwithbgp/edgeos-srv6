@@ -1,0 +1,21 @@
+requirement_id,requirement,gate,status,evidence
+R1,All-history publication audit,A1,PASS,docs/phase-sr-iv/publication-audit.md
+R2,Repository structure and checks,A2,PASS,docs/phase-sr-iv/results.md
+R3,README qualification distinctions,A2,PASS,README.md
+R4,Official remote publication,A3,PASS,docs/phase-sr-iv/repository-status.md
+R5,Separated CI and qualification,A4,PASS,.github/workflows/ci.yml
+R6,Read-only production baseline,B1,PASS,docs/phase-sr-iv/baseline.md
+R7,Private recovery package,B2,PASS,docs/phase-sr-iv/recovery-readiness.md
+R7b,Official recovery-documentation verification and independent local recovery,B2b,PARTIAL,docs/phase-sr-iv/recovery-mechanisms.md
+R8,Exact H2 candidate and runtime refresh,B3,PASS,manifests/sr-iv/candidate.json
+R8b,Allocation-failure injection,B3,NOT TESTED,manifests/sr-iv/evidence/fault-injection-debug.log
+R8c,Dataplane/interop/netfilter refresh,B3,NOT EXECUTED,docs/phase-sr-iv/candidate.md
+R9,Insertion-only security scope,B4,PASS,docs/phase-sr-iv/h2-security-scope.md
+R10,Bounded H2 runbook,B5,PREPARED,docs/phase-sr-iv/h2-runbook.md
+R11,FRR management runtime,C1,BLOCKED,docs/phase-sr-iv/frr-runtime.md
+R12,SID route-anchor matrix,C2,PARTIAL,docs/phase-sr-iv/sid-anchor.md
+R13,FRR SID programming,C3,BLOCKED,docs/phase-sr-iv/frr-sid-programming.md
+R14,Restricted-firewall gaps,C4,NOT EXECUTED,docs/phase-sr-iv/firewall-gaps.md
+R15,Strategy B disposition,C5,PASS,docs/phase-sr-iv/strategy-b-disposition.md
+R16,Gate manifest and results,G1,PASS,docs/phase-sr-iv/results.md
+R17,Private production-data boundary,G1,PASS,docs/phase-sr-iv/publication-audit.md

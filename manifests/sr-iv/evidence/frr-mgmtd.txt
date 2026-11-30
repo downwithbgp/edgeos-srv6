@@ -1,0 +1,5 @@
+payload: b490836d99a2d0bbe4eb04d58044c51b5aca43a414e1f4d879f9405361aba56b 755 bin/mgmtd
+daemons=mgmtd,zebra,bgpd,staticd
+management-executables=vtysh,mgmtd
+daemon-executables=mgmtd,zebra,bgpd,staticd
+qualified-capabilities=mgmtd-frontend,zebra-zapi,zebra-evpn-fdb,bgp-ipv6-unicast,bgp-l2vpn-evpn,type-2,type-3,vtysh-management,alignment-regression

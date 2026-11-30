@@ -34,7 +34,7 @@
     }
   },
   "build": {
-    "container_image": "lochnair/debian-crossenv:mipsel",
+    "container_image": "lochnair/debian-crossenv:mipsel@sha256:91cbaa3d5fbacdc69c848a5b9e5b66c38204f94fad3fb65746a09e473af5bc40",
     "compiler": "mipsel-linux-gnu-gcc (Debian 6.3.0-18) 6.3.0 20170516",
     "kernel_tree": "Lochnair/kernel_e50 mirror of the GPL source",
     "kernel_tree_head": "3df72f1526676aa5d9b4013048ed06a7dac2accb",

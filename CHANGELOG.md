@@ -6,13 +6,19 @@ qualification changes only.
 ## Unreleased — SR-IV
 
 - Establish the official repository structure, publication audit, licensing/provenance
-  records and CI separation.
-- Read-only production baseline and private recovery package (not published).
-- Freeze the exact H2 candidate and refresh lifecycle/fault-injection evidence.
-- Insertion-only security scope and bounded H2 runbook; H2 remains unauthorized.
-- FRR 10.7.1 management runtime, SID anchor matrix, SID programming and restricted
-  firewall gap closure.
-- Strategy B disposition remains not selected.
+  records, CI separation and publish the audited branches.
+- Capture a read-only production baseline and a private recovery package; recovery
+  readiness remains **PARTIAL** (live Ubiquiti documentation blocked, independent local
+  recovery not verified, no rehearsal).
+- Freeze the exact H2 candidate and refresh lifecycle evidence (18/18 KASAN, 18/18 debug);
+  allocation-failure injection **NOT TESTED**.
+- Record the insertion-only security scope and bounded H2 runbook; H2 remains
+  unauthorized and blocked.
+- Root-cause the missing FRR `mgmtd` process (shipped; the SR-III-C probe started only
+  zebra/staticd); the FRR management runtime and SID programming remain **BLOCKED**.
+- Record the SID anchor matrix (dummy available but unqualified) and that the
+  restricted-firewall gap tests were **NOT EXECUTED**.
+- Strategy B remains not selected and unqualified.
 
 ## SR-III-C — 2026-11-30
 

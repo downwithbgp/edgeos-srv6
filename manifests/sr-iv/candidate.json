@@ -18,7 +18,7 @@
       "machine": "MIPS R3000",
       "flags": "0x70001001, noreorder, o32, mips32r2"
     },
-    "kernel_source": "/home/vadim/kernel_e50_v3rc9/kernel/kernel",
+    "kernel_source": "vendor kernel tree used by SR-III-B (~/kernel_e50_v3rc9/kernel/kernel)",
     "kernel_source_archive_sha256": "5c190663fadd93b54fa3322f64d2cc5f1b83f3282f162474ace5c7c11e8b80a7",
     "kernel_config_sha256": "c2008b1d06692eae2d1fff8ff6df07188bf47a5339ea509786113fb5566b1a52",
     "compiler": "mipsel-linux-gnu-gcc (Debian 6.3.0-18) 6.3.0 20170516",
@@ -58,6 +58,14 @@
     "fault_injection_attempt": {
       "path": "manifests/sr-iv/evidence/fault-injection-debug.log",
       "sha256": "661c7db4129bcb23285c62b574ab19794fbf410b2e3aca63f5fbd21f7a0669f3"
+    },
+    "candidate_abi": {
+      "path": "manifests/sr-iv/evidence/candidate-abi.txt",
+      "sha256": "c4eb39eb0df94002177adfa355a72069e69542f986fcfbd0dfa91333351c6977"
+    },
+    "frr_mgmtd": {
+      "path": "manifests/sr-iv/evidence/frr-mgmtd.txt",
+      "sha256": "1bae71767fce71470d9edf38f41ef16e50531d0a73aa126bb23a45f6ce66d248"
     }
   },
   "tests": {

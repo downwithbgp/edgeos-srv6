@@ -14,7 +14,8 @@ check:
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-c-manifests.py
-	@python3 scripts/ci/check-publication.py >/dev/null
+	@python3 scripts/ci/check-sr-iv-manifests.py
+	@python3 scripts/ci/check-publication.py
 	@python3 scripts/ci/check-licenses.py
 	@python3 scripts/ci/check-docs.py
 	@if command -v shellcheck >/dev/null 2>&1; then \

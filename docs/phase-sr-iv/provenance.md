@@ -12,15 +12,16 @@ source archives are **not** redistributed.
 | `src/sr6/seg6_local.c` | `GPL-2.0` | Linux v4.14.54 `net/ipv6/seg6_local.c`; original copyright header retained |
 | `src/sr6/compat.c`, `compat.h`, `init.c`, `Makefile` | `GPL-2.0` | original standalone-module work |
 | `research/probes/sr6-module/*` | `GPL-2.0` | original feasibility probe |
-| `scripts/research/*` | `MIT` | original research automation |
-| `scripts/sr-ii/*`, `scripts/sr-iii/*`, `scripts/ci/*` | `GPL-2.0` | original build/test automation (per-file identifier) |
+| `scripts/research/*`, `scripts/ci/*` | `MIT` | original research and publication automation |
+| `scripts/sr-ii/*`, `scripts/sr-iii/*` | `GPL-2.0` | original build/test automation (per-file identifier) |
 | `test/*` | `GPL-2.0` | original fixtures and tools (per-file identifier) |
 | `research/kernel-config/ubnt_er_e50_defconfig` | `GPL-2.0` | extracted from the Ubiquiti GPL archive |
 | `research/kernel-config/4.14.54-UBNT.config` | `GPL-2.0` | generated from the vendor defconfig plus `CONFIG_VXLAN=m` |
 | Documentation and manifest prose without an identifier | `MIT` | original prose; quoted upstream text keeps its own license |
 
 `LICENSES/GPL-2.0.txt` and `LICENSES/MIT.txt` hold the full texts. Per-file SPDX
-identifiers govern.
+identifiers govern. The current inventory is 43 `GPL-2.0` files (41 SPDX identifiers plus
+the two copied Linux files with their original headers) and 15 `MIT` files.
 
 ## 2. Upstream artifacts (not redistributed)
 
@@ -49,7 +50,7 @@ research result, not an assumption. The full audit is in
 | Component | Identity | License |
 |---|---|---|
 | Cross toolchain | `mipsel-linux-gnu-gcc (Debian 6.3.0-18) 6.3.0 20170516` | GPL-3.0-or-later with GCC runtime exception |
-| Build container | `lochnair/debian-crossenv:mipsel` | Debian container licenses |
+| Build container | `lochnair/debian-crossenv:mipsel@sha256:91cbaa3d5fbacdc69c848a5b9e5b66c38204f94fad3fb65746a09e473af5bc40` | Debian container licenses |
 | Vendor kernel mirror | `Lochnair/kernel_e50` at `3df72f1526676aa5d9b4013048ed06a7dac2accb` | GPL-2.0 |
 | BusyBox | external build artifact, not tracked | GPL-2.0 |
 | iproute2 | external build artifact, not tracked | GPL-2.0 |
