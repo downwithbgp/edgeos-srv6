@@ -1,0 +1,373 @@
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+BEFCAD00+BEF0AD00 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM...
+c[?7l[2JLinux version 4.14.54 (vadim@jayne) (gcc version 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1)) #1 SMP Mon Nov 30 20:07:21 UTC 2026
+Command line: console=ttyS0 panic=-1 loglevel=7
+x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+x86/fpu: Enabled xstate features 0x7, context size is 832 bytes, using 'standard' format.
+e820: BIOS-provided physical RAM map:
+BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+BIOS-e820: [mem 0x0000000000100000-0x00000000bffdffff] usable
+BIOS-e820: [mem 0x00000000bffe0000-0x00000000bfffffff] reserved
+BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
+BIOS-e820: [mem 0x0000000100000000-0x000000013fffffff] usable
+NX (Execute Disable) protection: active
+tsc: Fast TSC calibration failed
+tsc: Unable to calibrate against PIT
+tsc: No reference (HPET/PMTIMER) available
+e820: last_pfn = 0x140000 max_arch_pfn = 0x400000000
+x86/PAT: Configuration [0-7]: WB  WT  UC- UC  WB  WT  UC- UC  
+e820: last_pfn = 0xbffe0 max_arch_pfn = 0x400000000
+found SMP MP-table at [mem 0x000f5480-0x000f548f] mapped at [ffffffffff400480]
+Using GB pages for direct mapping
+RAMDISK: [mem 0x7f75e000-0x7fffffff]
+ACPI: Early table checksum verification disabled
+ACPI: RSDP 0x00000000000F5290 000014 (v00 BOCHS )
+ACPI: RSDT 0x00000000BFFE1D69 000034 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACP 0x00000000BFFE1C05 000074 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: DSDT 0x00000000BFFE0040 001BC5 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACS 0x00000000BFFE0000 000040
+ACPI: APIC 0x00000000BFFE1C79 000090 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: HPET 0x00000000BFFE1D09 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: WAET 0x00000000BFFE1D41 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+Zone ranges:
+  DMA32    [mem 0x0000000000001000-0x00000000ffffffff]
+  Normal   [mem 0x0000000100000000-0x000000013fffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000001000-0x000000000009efff]
+  node   0: [mem 0x0000000000100000-0x00000000bffdffff]
+  node   0: [mem 0x0000000100000000-0x000000013fffffff]
+Initmem setup node 0 [mem 0x0000000000001000-0x000000013fffffff]
+kasan: KernelAddressSanitizer initialized
+ACPI: PM-Timer IO Port: 0x608
+ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+IOAPIC[0]: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+Using ACPI (MADT) for SMP configuration information
+ACPI: HPET id: 0x8086a201 base: 0xfed00000
+smpboot: Allowing 4 CPUs, 0 hotplug CPUs
+e820: [mem 0xc0000000-0xfeffbfff] available for PCI devices
+clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+setup_percpu: NR_CPUS:64 nr_cpumask_bits:64 nr_cpu_ids:4 nr_node_ids:1
+percpu: Embedded 48 pages/cpu @ffff88011b800000 s156568 r8192 d31848 u524288
+Built 1 zonelists, mobility grouping on.  Total pages: 1032043
+Kernel command line: console=ttyS0 panic=-1 loglevel=7
+PID hash table entries: 4096 (order: 3, 32768 bytes)
+Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes)
+Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes)
+Memory: 3489224K/4193784K available (12300K kernel code, 1460K rwdata, 1680K rodata, 1004K init, 8900K bss, 704560K reserved, 0K cma-reserved)
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+Hierarchical RCU implementation.
+	RCU restricting CPUs from NR_CPUS=64 to nr_cpu_ids=4.
+RCU: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=4
+NR_IRQS: 4352, nr_irqs: 456, preallocated irqs: 16
+Console: colour VGA+ 80x25
+console [ttyS0] enabled
+clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+tsc: Fast TSC calibration failed
+tsc: Unable to calibrate against PIT
+tsc: HPET/PMTIMER calibration failed
+tsc: Marking TSC unstable due to could not calculate TSC khz
+Calibrating delay loop... 3887.10 BogoMIPS (lpj=7774208)
+pid_max: default: 4096 minimum: 301
+ACPI: Core revision 20170728
+ACPI: 1 ACPI AML tables successfully acquired and loaded
+Mount-cache hash table entries: 8192 (order: 4, 65536 bytes)
+Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes)
+CPU: Physical Processor ID: 0
+CPU: Processor Core ID: 0
+Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+Spectre V2 : Spectre mitigation: kernel not compiled with retpoline; no mitigation available!
+Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+Freeing SMP alternatives memory: 12K
+smpboot: Max logical packages: 1
+..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+smpboot: CPU0: Intel(R) Xeon(R) CPU E5-2630L v2 @ 2.40GHz (family: 0x6, model: 0x3e, stepping: 0x4)
+Performance Events: IvyBridge events, full-width counters, Intel PMU driver.
+... version:                2
+... bit width:              48
+... generic registers:      4
+... value mask:             0000ffffffffffff
+... max period:             00007fffffffffff
+... fixed-purpose events:   3
+... event mask:             000000070000000f
+Hierarchical SRCU implementation.
+smp: Bringing up secondary CPUs ...
+x86: Booting SMP configuration:
+.... node  #0, CPUs:      #1 #2 #3
+smp: Brought up 1 node, 4 CPUs
+smpboot: Total of 4 processors activated (11888.64 BogoMIPS)
+devtmpfs: initialized
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+futex hash table entries: 16 (order: -2, 1024 bytes)
+random: get_random_u32 called from bucket_table_alloc+0x2a1/0x670 with crng_init=0
+NET: Registered protocol family 16
+cpuidle: using governor ladder
+ACPI: bus type PCI registered
+PCI: Using configuration type 1 for base access
+core: PMU erratum BJ122, BV98, HSD29 workaround disabled, HT off
+ACPI: Added _OSI(Module Device)
+ACPI: Added _OSI(Processor Device)
+ACPI: Added _OSI(3.0 _SCP Extensions)
+ACPI: Added _OSI(Processor Aggregator Device)
+ACPI: Interpreter enabled
+ACPI: (supports S0 S5)
+ACPI: Using IOAPIC for interrupt routing
+PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+ACPI: Enabled 2 GPEs in block 00 to 0F
+ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+acpi PNP0A03:00: _OSC: OS supports [Segments]
+acpi PNP0A03:00: _OSC failed (AE_NOT_FOUND); disabling ASPM
+PCI host bridge to bus 0000:00
+pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+pci_bus 0000:00: root bus resource [mem 0xc0000000-0xfebfffff window]
+pci_bus 0000:00: root bus resource [mem 0x140000000-0x1bfffffff window]
+pci_bus 0000:00: root bus resource [bus 00-ff]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+pci 0000:00:01.3: quirk: [io  0x0600-0x063f] claimed by PIIX4 ACPI
+pci 0000:00:01.3: quirk: [io  0x0700-0x070f] claimed by PIIX4 SMB
+ACPI: PCI Interrupt Link [LNKA] (IRQs 5 *10 11)
+ACPI: PCI Interrupt Link [LNKB] (IRQs 5 *10 11)
+ACPI: PCI Interrupt Link [LNKC] (IRQs 5 10 *11)
+ACPI: PCI Interrupt Link [LNKD] (IRQs 5 10 *11)
+ACPI: PCI Interrupt Link [LNKS] (IRQs *9)
+pci 0000:00:02.0: vgaarb: setting as boot VGA device
+pci 0000:00:02.0: vgaarb: VGA device added: decodes=io+mem,owns=io+mem,locks=none
+pci 0000:00:02.0: vgaarb: bridge control possible
+vgaarb: loaded
+PCI: Using ACPI for IRQ routing
+clocksource: Switched to clocksource hpet
+pnp: PnP ACPI init
+pnp: PnP ACPI: found 6 devices
+clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+NET: Registered protocol family 2
+TCP established hash table entries: 32768 (order: 6, 262144 bytes)
+TCP bind hash table entries: 32768 (order: 7, 524288 bytes)
+TCP: Hash tables configured (established 32768 bind 32768)
+UDP hash table entries: 2048 (order: 4, 65536 bytes)
+UDP-Lite hash table entries: 2048 (order: 4, 65536 bytes)
+NET: Registered protocol family 1
+pci 0000:00:00.0: Limiting direct PCI/PCI transfers
+pci 0000:00:01.0: PIIX3: Enabling Passive Release
+pci 0000:00:01.0: Activating ISA DMA hang workarounds
+pci 0000:00:02.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+Unpacking initramfs...
+Freeing initrd memory: 8840K
+PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+software IO TLB [mem 0xbbfe0000-0xbffe0000] (64MB) mapped at [ffff8800bbfe0000-ffff8800bffdffff]
+RAPL PMU: API unit is 2^-32 Joules, 3 fixed counters, 10737418240 ms ovfl timer
+RAPL PMU: hw unit of domain pp0-core 2^-0 Joules
+RAPL PMU: hw unit of domain package 2^-0 Joules
+RAPL PMU: hw unit of domain dram 2^-0 Joules
+workingset: timestamp_bits=62 max_order=20 bucket_order=0
+input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input0
+ACPI: Power Button [PWRF]
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+00:04: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+serio: i8042 KBD port at 0x60,0x64 irq 1
+serio: i8042 AUX port at 0x60,0x64 irq 12
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1
+Freeing unused kernel memory: 1004K
+Write protecting the kernel read-only data: 16384k
+Freeing unused kernel memory: 2024K
+Freeing unused kernel memory: 368K
+SRIII_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:07:21 UTC 2026 x86_64 GNU/Linux
+console=ttyS0 panic=-1 loglevel=7
+NET: Registered protocol family 10
+Segment Routing with IPv6
+SRIII_IPV6_LOADED
+PASS: seg6local route rejected with expected lwt error
+PASS: seg6 encap route rejected with expected lwt error
+SRIII_negative_RESULT pass=2 fail=0 skip=0
+SRIII_NEGATIVE_RC=0
+=== registration conflicts ===
+seg6_conflict: loading out-of-tree module taints kernel.
+input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input3
+PASS: srv6_core rejects an existing SEG6 registration
+PASS: srv6_core rejects an existing SEG6LOCAL registration
+PASS: failed init rolled back the SEG6 registration
+=== normal load and duplicate registration ===
+PASS: normal module load after conflict rollback
+PASS: duplicate module-file load rejectedrandom: fast init done
+
+=== active route pins module ===
+PASS: active SID route installed in test namespace
+PASS: module unload refused while active SID route existed
+=== unload and repeated load/unload ===
+PASS: module unload after route cleanup
+PASS: 20 repeated load/unload cycles
+=== error path ownership ===
+PASS: invalid End.DT6 route rejected
+SRIII_lifecycle_RESULT pass=10 fail=0 skip=0
+SRIII_LIFECYCLE_RC=0
+SRIII_SRV6_LOADED
+srv6_core 53248 0 - Live 0xffffffffa0108000 (O)
+ipv6 1077248 33 srv6_core,[permanent], Live 0xffffffffa0000000
+=== setup ===
+IPv6: ADDRCONF(NETDEV_UP): src0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): left0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): left0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): src0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): left1: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): left1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): r1r: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): r2l: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): r2l: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): r1r: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): r2r: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): right0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): right0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): r2r: link becomes ready
+2001:db8:10::/64 dev left0 proto kernel metric 256 pref medium
+2001:db8:11::/64 dev left1 proto kernel metric 256 pref medium
+2001:db8:ffff::1 via 2001:db8:11::2 dev left1 metric 1024 pref medium
+2001:db8:ffff::2 via 2001:db8:11::2 dev left1 metric 1024 pref medium
+2001:db8:ffff::3 via 2001:db8:11::2 dev left1 metric 1024 pref medium
+2001:db8:ffff::10 via 2001:db8:11::2 dev left1 metric 1024 pref medium
+2001:db8:ffff::11 via 2001:db8:11::2 dev left1 metric 1024 pref medium
+fe80::/64 dev left0 proto kernel metric 256 pref medium
+fe80::/64 dev left1 proto kernel metric 256 pref medium
+2001:db8:10::/64 via 2001:db8:11::1 dev r1l metric 1024 pref medium
+2001:db8:11::/64 dev r1l proto kernel metric 256 pref medium
+2001:db8:12::/64 dev r1r proto kernel metric 256 pref medium
+2001:db8:100::1 via 2001:db8:12::2 dev r1r metric 1024 pref medium
+2001:db8:ffff::1  encap seg6local action End dev r1r metric 1024 pref medium
+2001:db8:ffff::2  encap seg6local action End.X nh6 2001:db8:12::2 dev r1r metric 1024 pref medium
+2001:db8:ffff::3  encap seg6local action End.T table 200 dev r1r metric 1024 pref medium
+2001:db8:ffff::10 via 2001:db8:12::2 dev r1r metric 1024 pref medium
+2001:db8:ffff::11 via 2001:db8:12::2 dev r1r metric 1024 pref medium
+fe80::/64 dev r1l proto kernel metric 256 pref medium
+fe80::/64 dev r1r proto kernel metric 256 pref medium
+2001:db8:10::/64 via 2001:db8:12::1 dev r2l metric 1024 pref medium
+2001:db8:12::/64 dev r2l proto kernel metric 256 pref medium
+2001:db8:13::/64 dev r2r proto kernel metric 256 pref medium
+2001:db8:100::1 via 2001:db8:13::2 dev r2r metric 1024 pref medium
+2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev r2r metric 1024 pref medium
+2001:db8:ffff::11  encap seg6local action End.DX6 nh6 2001:db8:13::2 dev r2r metric 1024 pref medium
+fe80::/64 dev r2l proto kernel metric 256 pref medium
+fe80::/64 dev r2r proto kernel metric 256 pref medium
+2001:db8:100::1 dev r2r metric 1024 pref medium
+2001:db8:ffff::10 via 2001:db8:12::2 dev r1r metric 1024 pref medium
+=== forwarding cases ===
+PASS: end: sender transmitted
+PASS: end: terminal UDP delivery
+PASS: end: pre-encap packet has service DA
+PASS: end: pre-encap packet has no SRH
+PASS: end: ingress packet has SRH
+PASS: end: outer DA is first SID
+PASS: end: ingress SL is 1
+PASS: end: transit DA advances to terminal SID
+PASS: end: transit SL is 0
+PASS: end: decapsulated inner DA restored
+PASS: end: decapsulated packet has no SRH
+PASS: end: service-side packet has service DA
+PASS: endx: sender transmitted
+PASS: endx: terminal UDP delivery
+PASS: endx: pre-encap packet has service DA
+PASS: endx: pre-encap packet has no SRH
+PASS: endx: ingress packet has SRH
+PASS: endx: outer DA is first SID
+PASS: endx: ingress SL is 1
+PASS: endx: transit DA advances to terminal SID
+PASS: endx: transit SL is 0
+PASS: endx: decapsulated inner DA restored
+PASS: endx: decapsulated packet has no SRH
+PASS: endx: service-side packet has service DA
+PASS: endt: sender transmitted
+PASS: endt: terminal UDP delivery
+PASS: endt: pre-encap packet has service DA
+PASS: endt: pre-encap packet has no SRH
+PASS: endt: ingress packet has SRH
+PASS: endt: outer DA is first SID
+PASS: endt: ingress SL is 1
+PASS: endt: transit DA advances to terminal SID
+PASS: endt: transit SL is 0
+PASS: endt: decapsulated inner DA restored
+PASS: endt: decapsulated packet has no SRH
+PASS: endt: service-side packet has service DA
+PASS: dx6: sender transmitted
+PASS: dx6: terminal UDP delivery
+PASS: dx6: pre-encap packet has service DA
+PASS: dx6: pre-encap packet has no SRH
+PASS: dx6: ingress packet has SRH
+PASS: dx6: outer DA is first SID
+PASS: dx6: ingress SL is 1
+PASS: dx6: transit DA advances to terminal SID
+PASS: dx6: transit SL is 0
+PASS: dx6: decapsulated inner DA restored
+PASS: dx6: decapsulated packet has no SRH
+PASS: dx6: service-side packet has service DA
+PASS: direct_dt6: sender transmitted
+PASS: direct_dt6: terminal UDP delivery
+PASS: direct_dt6: pre-encap packet has service DA
+PASS: direct_dt6: pre-encap packet has no SRH
+PASS: direct_dt6: ingress packet has SRH
+PASS: direct_dt6: outer DA is first SID
+PASS: direct_dt6: single-segment SL is 0
+PASS: direct_dt6: decapsulated inner DA restored
+PASS: direct_dt6: decapsulated packet has no SRH
+PASS: direct_dt6: service-side packet has service DA
+=== inline mode ===
+PASS: inline route installed
+SKIP: inline mode terminal delivery not qualified (SRv6 encap mode is the supported path)
+TIMEOUT port 5206
+PASS: inline mode inserts SRH
+PASS: inline mode DA is SID
+=== traffic class, flow label, hop limit ===
+PASS: outer traffic class inherited
+PASS: outer hop limit inherited
+SKIP: flow-label inheritance not exercised: nonzero labels require IPV6_FLOWLABEL_MGR reservation
+=== negative: hop limit expiry ===
+PASS: hop-limit expiry prevents delivery
+=== negative: missing table route ===
+PASS: missing service-table route drops packet
+=== negative: invalid local attributes ===
+PASS: End.X without nh6 rejected
+PASS: End.DT6 without table rejected
+PASS: malformed End.X nh6 rejected
+=== negative: missing next hop ===
+PASS: missing next hop drops packet
+=== TCP delivery ===
+PASS: TCP bidirectional delivery through End.DT6
+=== dmesg ===
+SRIII_functional_RESULT pass=70 fail=0 skip=2
+SRIII_FUNCTIONAL_RC=0
+SRIII_ISOLATION_RC=2
+SRIII_NETFILTER_RC=2
+SRIII_REGRESSION_RC=2
+SRIII_TEST_RC=0
+ACPI: Preparing to enter system sleep state S5
+reboot: Power down

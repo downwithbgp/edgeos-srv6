@@ -1,0 +1,37 @@
+make: Entering directory '/home/vadim/edgeos-srv6/.work/sr-iii/linux-nf'
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/seg6_iptunnel.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/seg6_local.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/compat.o
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/init.o
+In file included from /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/init.c:11:
+./include/linux/module.h:131:13: warning: ‘init_module’ specifies less restrictive attribute than its target ‘srv6_init’: ‘cold’ [-Wmissing-attributes]
+  131 |         int init_module(void) __attribute__((alias(#initfn)));
+      |             ^~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/init.c:37:1: note: in expansion of macro ‘module_init’
+   37 | module_init(srv6_init);
+      | ^~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/init.c:14:19: note: ‘init_module’ target declared here
+   14 | static int __init srv6_init(void)
+      |                   ^~~~~~~~~
+./include/linux/module.h:137:14: warning: ‘cleanup_module’ specifies less restrictive attribute than its target ‘srv6_exit’: ‘cold’ [-Wmissing-attributes]
+  137 |         void cleanup_module(void) __attribute__((alias(#exitfn)));
+      |              ^~~~~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/init.c:38:1: note: in expansion of macro ‘module_exit’
+   38 | module_exit(srv6_exit);
+      | ^~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/init.c:31:20: note: ‘cleanup_module’ target declared here
+   31 | static void __exit srv6_exit(void)
+      |                    ^~~~~~~~~
+  LD [M]  /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/srv6_core.o
+  Building modules, stage 2.
+  MODPOST 1 modules
+  CC      /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/srv6_core.mod.o
+  LD [M]  /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/srv6_core.ko
+make: Leaving directory '/home/vadim/edgeos-srv6/.work/sr-iii/linux-nf'
+module: /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/srv6_core.ko
+163523ef102073d2d9b5ad70abb48b39f7fae8affd37b5f930563cf37664cbe1  /home/vadim/edgeos-srv6/.work/sr-iii/module-x86-nf/srv6_core.ko
+description:    Hardened standalone SRv6 data plane for EdgeOS 3.0.1
+license:        GPL
+depends:        ipv6
+vermagic:       4.14.54 SMP mod_unload 
+undefined imports: 40

@@ -1,0 +1,4 @@
+# Raw evidence logs are preserved byte-for-byte; whitespace in kernel/module logs
+# is data, not a source formatting error.
+manifests/sr-iii/evidence/*.log -whitespace
+manifests/sr-ii/evidence/*.log -whitespace

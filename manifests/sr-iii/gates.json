@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-III",
+  "decision_gate": "ADR-0003",
+  "baseline_commit": "a06f2a385590c11c42a2da83fb4727002e4b16c7",
+  "branch": "sr-iii/gate-closure",
+  "gates": {
+    "G1_reproducible_build": {
+      "status": "PASS",
+      "scope": "x86-64 KASAN/debug/netfilter kernels and modules; builds are repeatable procedures (timestamped images), not bit-identical",
+      "evidence": "manifests/sr-iii/evidence/kernel-*-build.log, manifests/sr-iii/evidence/module-*-build.log"
+    },
+    "G2_vendor_abi_compatibility": {
+      "status": "PASS",
+      "scope": "vendor MIPS build from SR-II; exact vermagic and 41 imports",
+      "evidence": "manifests/sr-ii/artifacts.json"
+    },
+    "G3a_module_dataplane_backports": {
+      "status": "PASS",
+      "scope": "module copies only; see ledger",
+      "evidence": "docs/phase-sr-iii/backport-ledger.md"
+    },
+    "G3b_complete_security_posture": {
+      "status": "BLOCKED",
+      "scope": "stock seg6.c residual; netfilter hooks absent; HMAC off",
+      "evidence": "docs/phase-sr-iii/threat-model.md"
+    },
+    "G4_functional_forwarding": {
+      "status": "PASS",
+      "scope": "x86-64 tested actions; End/End.X/End.T/End.DX6/End.DT6/multi-segment/negative",
+      "subgates": {
+        "G4a_listed_actions": "PASS",
+        "G4b_pmtud_fragmentation": "NOT TESTED",
+        "G4c_inline_flowlabel": "NOT TESTED"
+      },
+      "evidence": "manifests/sr-iii/evidence/qemu-kasan-functional-2.log"
+    },
+    "G5_connected_interoperability": {
+      "status": "BLOCKED",
+      "scope": "no connected legacy/modern topology",
+      "evidence": "docs/phase-sr-iii/interoperability.md"
+    },
+    "G6_isolation": {
+      "status": "NOT TESTED",
+      "scope": "suite exists; no SR-III execution",
+      "evidence": "test/sr-iii/isolation.sh"
+    },
+    "G7_lifecycle_concurrency": {
+      "status": "BLOCKED",
+      "scope": "lifecycle 10/10 PASS; concurrency/fault-injection/teardown/device-removal not run",
+      "subgates": {
+        "G7a_lifecycle_registration_rollback_refcount": "PASS",
+        "G7b_concurrency_fault_injection": "NOT TESTED"
+      },
+      "evidence": "manifests/sr-iii/evidence/qemu-kasan-functional-2.log"
+    },
+    "G8_netfilter_boundary": {
+      "status": "BLOCKED",
+      "scope": "netfilter kernel built; no runtime traversal or enforcement",
+      "evidence": "docs/phase-sr-iii/netfilter-report.md"
+    },
+    "G9_frr": {
+      "status": "BLOCKED",
+      "scope": "no FRR 10.7.1 build or F1/F2 runtime",
+      "evidence": "docs/phase-sr-iii/frr-compatibility.md"
+    },
+    "G10_mips_runtime": {
+      "status": "BLOCKED",
+      "scope": "no Malta build/run; MT7621 physical blocked",
+      "evidence": "docs/phase-sr-iii/mips-malta.md"
+    },
+    "G11_stock_networking_regressions": {
+      "status": "NOT TESTED",
+      "scope": "no IPv4/VXLAN/ND/firewall/PMTUD regression run",
+      "evidence": "test/sr-iii/regression.sh"
+    },
+    "G12_residual_security": {
+      "status": "FAIL",
+      "scope": "stock-core residual and missing boundary enforcement",
+      "evidence": "docs/phase-sr-iii/threat-model.md"
+    }
+  },
+  "decision": "strategy_a_research_only",
+  "hardware_lab_eligible": false,
+  "production_ready": false
+}

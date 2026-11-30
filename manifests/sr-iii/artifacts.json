@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-III",
+  "generated_utc": "2026-11-30",
+  "baseline_commit": "a06f2a385590c11c42a2da83fb4727002e4b16c7",
+  "branch": "sr-iii/gate-closure",
+  "module_source": "src/sr6",
+  "build_scripts": {
+    "module": "scripts/sr-ii/build-module.sh",
+    "kernel": "scripts/sr-iii/build-instrumented-kernel.sh",
+    "initramfs": "scripts/sr-iii/build-initramfs.sh",
+    "qemu": "scripts/sr-iii/run-qemu.sh"
+  },
+  "kernels": {
+    "kasan": {
+      "image": ".work/sr-iii/linux-kasan/arch/x86/boot/bzImage",
+      "sha256": "8f7ed5f6067e4b5759bb2e338f89db21c5ba2ec4d5d25ab85b3692ebcdbb7d46",
+      "config": "manifests/sr-iii/kernel-config-kasan.txt",
+      "config_sha256": "aa8d30ea91ed52246ad34ca1b18b72d61471ef67659176735b29731c177caef2"
+    },
+    "debug": {
+      "image": ".work/sr-iii/linux-debug/arch/x86/boot/bzImage",
+      "sha256": "586f3accd898160c8bfa383978446f6561459a2612d35a39a81641c11b8d7d30",
+      "config": "manifests/sr-iii/kernel-config-debug.txt",
+      "config_sha256": "6f960f6aad01a7fe49c2bdc52d1c698d44c72cac866dc0c3d7db3635593dce09"
+    },
+    "netfilter": {
+      "image": ".work/sr-iii/linux-nf/arch/x86/boot/bzImage",
+      "sha256": "d2c57da1656998e4f7b73946b3020d3997533f12957a7504301104b0d4f76a55",
+      "config": "manifests/sr-iii/kernel-config-nf.txt",
+      "config_sha256": "3508506a8d3724ef43e98fd8cbf0094afb403d9b5f177b79479ca91b3f48fd0a"
+    }
+  },
+  "modules": {
+    "kasan": {
+      "path": ".work/sr-iii/module-x86-kasan/srv6_core.ko",
+      "sha256": "7c730754db32a412a78441cf618900c1b98c396e6721b3d873e0db69ec8d0a74"
+    },
+    "debug": {
+      "path": ".work/sr-iii/module-x86-debug/srv6_core.ko",
+      "sha256": "59592632e147cfbbeedd3047c1456da488a203d646181629f7408c4a4d9d61d4"
+    },
+    "netfilter": {
+      "path": ".work/sr-iii/module-x86-nf/srv6_core.ko",
+      "sha256": "163523ef102073d2d9b5ad70abb48b39f7fae8affd37b5f930563cf37664cbe1"
+    },
+    "mips_sr_ii": {
+      "path": ".work/sr-ii/build-mips3/srv6_core.ko",
+      "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
+    }
+  },
+  "initramfs": {
+    "kasan": {
+      "path": ".work/sr-iii/initramfs-kasan.cpio.gz",
+      "sha256": "51ea3fae25ab5c3c55e4a058c261727eb88bf38d6a2536f39cc694d474fd0255"
+    },
+    "debug": {
+      "path": ".work/sr-iii/initramfs-debug.cpio.gz",
+      "sha256": "5ddd763e19e65de021025d03d500b0f5ee906e2d5a22605e1d8cb2e4f0e05467"
+    }
+  },
+  "evidence": {
+    "kasan_functional": {
+      "path": "manifests/sr-iii/evidence/qemu-kasan-functional-2.log",
+      "sha256": "66ccc3fb1f6ad89a8482339917355d60918f32402091f6e3d0c58ce8b96734fc",
+      "result": "lifecycle 10/10; functional 70/0/2; SRIII_TEST_RC=0; no KASAN report"
+    },
+    "debug_functional": {
+      "path": "manifests/sr-iii/evidence/qemu-debug-functional-8.log",
+      "sha256": "af677fff1477e5087b41e5b001d56f04f69a21bd6970807bd10823eb33d9fbd7",
+      "result": "lifecycle 10/10; functional 70/0/2; kmemleak clean; SRIII_TEST_RC=0"
+    },
+    "netfilter_config": {
+      "path": "manifests/sr-iii/kernel-config-nf.txt",
+      "sha256": "3508506a8d3724ef43e98fd8cbf0094afb403d9b5f177b79479ca91b3f48fd0a"
+    }
+  },
+  "unresolved": [
+    "stock seg6.c core residual",
+    "SRv6 netfilter traversal/enforcement",
+    "connected legacy/modern interoperability",
+    "MIPS Malta runtime",
+    "FRR 10.7.1 F1/F2",
+    "concurrency/fault-injection/teardown lifecycle cases",
+    "isolation and stock-networking regressions",
+    "PMTUD/fragmentation/headroom and flow-label coverage"
+  ]
+}

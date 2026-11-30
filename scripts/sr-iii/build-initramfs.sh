@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0
+# Build an SR-III legacy x86-64 initramfs.
+#
+# Inputs:
+#   KERNEL_TREE  built instrumented or netfilter-capable kernel tree
+#   MODULE_KO    srv6_core.ko built against KERNEL_TREE
+#   CONFLICT_KO  seg6_conflict.ko built against KERNEL_TREE
+#   PROFILE      functional|netfilter|full (default full)
+#   OUT          output directory
+set -euo pipefail
+
+: "${KERNEL_TREE:?set KERNEL_TREE}"
+: "${MODULE_KO:?set MODULE_KO}"
+: "${CONFLICT_KO:?set CONFLICT_KO}"
+PROFILE="${PROFILE:-full}"
+ROOT="${OUT:-$PWD/.work/sr-iii/initramfs}"
+REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+KREL="$(make -s -C "$KERNEL_TREE" ARCH=x86_64 kernelrelease)"
+
+mkdir -p "$ROOT"/{bin,sbin,usr/bin,usr/sbin,lib,lib64,etc,proc,sys,dev,run,tmp,test}
+mkdir -p "$ROOT/lib/modules/$KREL"
+
+cp /usr/bin/busybox "$ROOT/bin/busybox"
+for a in sh mount umount insmod rmmod lsmod dmesg poweroff reboot sleep cat echo grep \
+	ps kill mkdir chmod ln timeout ping6 ip awk sed sort head tail wc; do
+	ln -sf busybox "$ROOT/bin/$a"
+done
+
+copy_with_libs() {
+	local bin="$1" dest="$2"
+	cp "$bin" "$ROOT$dest"
+	ldd "$bin" 2>/dev/null | while read -r line; do
+		case "$line" in
+		*"=> "*)
+			lib="${line#*=> }"
+			lib="${lib%% *}"
+			;;
+		/*)
+			lib="${line%% *}"
+			;;
+		*)
+			continue
+			;;
+		esac
+		[ -f "$lib" ] || continue
+		mkdir -p "$ROOT$(dirname "$lib")"
+		cp -L "$lib" "$ROOT$lib"
+	done
+}
+
+copy_with_libs /usr/sbin/ip /sbin/ip
+
+# Netfilter userspace is only needed by the netfilter/full profiles.  The
+# netfilter kernel builds xtables/nftables in, so no module copy is needed.
+if [ "$PROFILE" = "netfilter" ] || [ "$PROFILE" = "full" ]; then
+	copy_with_libs /usr/sbin/xtables-legacy-multi /usr/sbin/xtables-legacy-multi
+	ln -sf xtables-legacy-multi "$ROOT/usr/sbin/ip6tables"
+	ln -sf xtables-legacy-multi "$ROOT/usr/sbin/ip6tables-restore"
+	ln -sf xtables-legacy-multi "$ROOT/usr/sbin/ip6tables-save"
+	if [ -d /usr/lib/x86_64-linux-gnu/xtables ]; then
+		mkdir -p "$ROOT/usr/lib/x86_64-linux-gnu/xtables"
+		cp -a /usr/lib/x86_64-linux-gnu/xtables/. \
+			"$ROOT/usr/lib/x86_64-linux-gnu/xtables/"
+	fi
+	if command -v nft >/dev/null 2>&1; then
+		copy_with_libs "$(command -v nft)" /usr/sbin/nft
+	fi
+	mkdir -p "$ROOT/etc"
+	cp /etc/protocols "$ROOT/etc/protocols"
+	cp /etc/services "$ROOT/etc/services"
+fi
+
+copy_module() {
+	local ko="$1" name
+	name="$(basename "$ko")"
+	cp "$ko" "$ROOT/lib/modules/$KREL/$name"
+}
+copy_module "$KERNEL_TREE/net/ipv6/ipv6.ko"
+copy_module "$MODULE_KO"
+copy_module "$CONFLICT_KO"
+ln -sf "$KREL/ipv6.ko" "$ROOT/lib/modules/ipv6.ko"
+ln -sf "$KREL/srv6_core.ko" "$ROOT/lib/modules/srv6_core.ko"
+ln -sf "$KREL/seg6_conflict.ko" "$ROOT/lib/modules/seg6_conflict.ko"
+
+printf 'root:x:0:0:root:/root:/bin/sh\n' > "$ROOT/etc/passwd"
+printf 'root:x:0:\n' > "$ROOT/etc/group"
+
+cp "$REPO/test/sr-iii/init" "$ROOT/init"
+cp "$REPO/test/sr-iii/lib.sh" "$ROOT/test/lib.sh"
+for f in negative lifecycle functional isolation netfilter regression; do
+	[ -f "$REPO/test/sr-iii/$f.sh" ] && cp "$REPO/test/sr-iii/$f.sh" "$ROOT/test/$f.sh"
+done
+printf '%s\n' "$PROFILE" > "$ROOT/test/profile"
+
+gcc -static -O2 -Wall -Wextra -o "$ROOT/test/udp6" "$REPO/test/sr-iii/tools/udp6.c"
+gcc -static -O2 -Wall -Wextra -o "$ROOT/test/srv6sniff" "$REPO/test/sr-iii/tools/srv6sniff.c"
+gcc -static -O2 -Wall -Wextra -o "$ROOT/test/tcp6" "$REPO/test/sr-iii/tools/tcp6.c"
+chmod +x "$ROOT/init" "$ROOT/test/"*.sh
+
+INITRAMFS_OUT="$(realpath -m "$ROOT").cpio.gz"
+(
+	cd "$ROOT"
+	find . -print0 | cpio --null -o -H newc 2>/dev/null | gzip -9 > "$INITRAMFS_OUT"
+)
+echo "initramfs=$INITRAMFS_OUT"
+sha256sum "$INITRAMFS_OUT"
