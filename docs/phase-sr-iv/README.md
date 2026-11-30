@@ -18,8 +18,8 @@ mutation, firmware/bootloader changes or a security waiver.
 | [`frr-runtime.md`](frr-runtime.md) | BLOCKED — root cause found; runtime not established | FRR 10.7.1 management runtime and ordinary static route |
 | [`sid-anchor.md`](sid-anchor.md) | PARTIAL | SID route-anchor compatibility matrix; dummy available but unqualified |
 | [`frr-sid-programming.md`](frr-sid-programming.md) | BLOCKED — depends on C1 and a qualified anchor | FRR SID programming and dataplane evidence |
-| `firewall-gaps.md` | pending | Restricted-firewall gap execution and EdgeOS expressibility |
-| `strategy-b-disposition.md` | pending | Strategy B disposition record |
+| [`firewall-gaps.md`](firewall-gaps.md) | NOT EXECUTED — gaps recorded; no new enforcement claim | Restricted-firewall gap execution and EdgeOS expressibility |
+| [`strategy-b-disposition.md`](strategy-b-disposition.md) | PASS — not selected, remains unqualified | Strategy B disposition record |
 | `results.md` | pending | SR-IV decision gate and remaining blockers |
 
 Production baselines and recovery artifacts are kept outside Git. Only sanitized

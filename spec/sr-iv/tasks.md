@@ -41,9 +41,9 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 | C2b | Vendor-config dummy-device availability | PASS — `CONFIG_DUMMY=m`, `dummy.ko` present, not loaded | `docs/phase-sr-iv/sid-anchor.md` |
 | C3 | FRR SID programming path and dataplane evidence | BLOCKED — depends on C1 runtime and a qualified anchor | `docs/phase-sr-iv/frr-sid-programming.md` |
 | C3b | End.DT6 vs terminal uDT6 and local-patch decision | NOT EXECUTED | `docs/phase-sr-iv/frr-sid-programming.md` |
-| C4 | Restricted-firewall gap tests | pending | `docs/phase-sr-iv/firewall-gaps.md` |
-| C4b | Stock EdgeOS expressibility/persistence evaluation | pending | same |
-| C5 | Strategy B disposition | pending | `docs/phase-sr-iv/strategy-b-disposition.md` |
+| C4 | Restricted-firewall gap tests | NOT EXECUTED — no SRH-less locator DROP, fragment, untrusted-SID or counter-backed test was run | `docs/phase-sr-iv/firewall-gaps.md` |
+| C4b | Stock EdgeOS expressibility/persistence evaluation | NOT EXECUTED | `docs/phase-sr-iv/firewall-gaps.md` |
+| C5 | Strategy B disposition | PASS — not selected, unqualified, no repeat study | `docs/phase-sr-iv/strategy-b-disposition.md` |
 
 ## Gate and closeout
 
