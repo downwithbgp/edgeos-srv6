@@ -37,8 +37,8 @@ Baseline `9ed597c780fdd3c58e13b0e260b1ec0f99fc4bb5`; branch
 |---|---|---|---|
 | C1 | Root-cause missing `mgmtd`; functional zebra+mgmtd+staticd runtime | pending | `docs/phase-sr-iv/frr-runtime.md` |
 | C1b | Ordinary static route through northbound and dataplane | pending | evidence logs |
-| C2 | SID anchor compatibility matrix and forwarding tests | pending | `docs/phase-sr-iv/sid-anchor.md` |
-| C2b | Vendor-config dummy-device availability | pending | kernel config/manifest |
+| C2 | SID anchor compatibility matrix and forwarding tests | PARTIAL — loopback/eth0/veth evidence; dummy available but untested | `docs/phase-sr-iv/sid-anchor.md` |
+| C2b | Vendor-config dummy-device availability | PASS — `CONFIG_DUMMY=m`, `dummy.ko` present, not loaded | `docs/phase-sr-iv/sid-anchor.md` |
 | C3 | FRR SID programming path and dataplane evidence | pending | `docs/phase-sr-iv/frr-sid-programming.md` |
 | C3b | End.DT6 vs terminal uDT6 and local-patch decision | pending | same |
 | C4 | Restricted-firewall gap tests | pending | `docs/phase-sr-iv/firewall-gaps.md` |

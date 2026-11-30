@@ -16,7 +16,7 @@ mutation, firmware/bootloader changes or a security waiver.
 | [`h2-security-scope.md`](h2-security-scope.md) | PASS | Insertion-only impact and residual assessment |
 | [`h2-runbook.md`](h2-runbook.md) | PREPARED, NOT AUTHORIZED | Bounded H2 procedure; stops at the authorization gate |
 | `frr-runtime.md` | pending | FRR 10.7.1 management runtime and ordinary static route |
-| `sid-anchor.md` | pending | SID route-anchor compatibility matrix |
+| [`sid-anchor.md`](sid-anchor.md) | PARTIAL | SID route-anchor compatibility matrix; dummy available but unqualified |
 | `frr-sid-programming.md` | pending | FRR SID programming and dataplane evidence |
 | `firewall-gaps.md` | pending | Restricted-firewall gap execution and EdgeOS expressibility |
 | `strategy-b-disposition.md` | pending | Strategy B disposition record |
