@@ -1,0 +1,4 @@
+Environment B native reference, Linux 6.8 host kernel, isolated netns
+PASS modern-native: native End.DT6 UDP delivery
+PASS modern-native: native encap route lookup
+MODERN_NATIVE_RESULT pass=2 fail=0

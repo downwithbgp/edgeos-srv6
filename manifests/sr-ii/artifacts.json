@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-II",
+  "generated_utc": "2026-11-30",
+  "baseline_commit": "074e63b",
+  "branch": "sr-ii/hardened-standalone-module",
+  "module": {
+    "name": "srv6_core",
+    "license": "GPL-2.0",
+    "source": "src/sr6",
+    "build_script": "scripts/sr-ii/build-module.sh",
+    "mips": {
+      "kernel": "vendor 4.14.54-UBNT tree",
+      "compiler": "mipsel-linux-gnu-gcc 6.3.0 20170516",
+      "sha256": "51769eebac677f5d7c771cf8eb79654012c08cc846f09736f7074f26a4d44794",
+      "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+      "imports": 41,
+      "imports_missing": 0
+    },
+    "x86": {
+      "kernel": "Linux 4.14.54 x86_64 reference",
+      "compiler": "gcc 13.3.0",
+      "sha256": "ce77cbd92ffd4433001a65bf2164eebdaf6fbd0cad24c0e56621cc079b909cf7",
+      "vermagic": "4.14.54 SMP mod_unload",
+      "imports": 40,
+      "imports_missing": 0
+    }
+  },
+  "environment_a": {
+    "kernel_image": "bzImage",
+    "kernel_sha256": "595fb051e7b63e4a287c96585c93d51c9427cb93682b839d9390ea0918bf0efd",
+    "kernel_config": "manifests/sr-ii/kernel-config-a.txt",
+    "kernel_config_sha256": "b40cbb274298672ddd663c7354fbe231f5a4a39830a41e366841911e19bdaf09",
+    "initramfs_sha256": "8a7cbcfb83a1941af365f3065372a3118c1efc7e3d531b876244c4c064206638",
+    "qemu": "8.2.2, KVM, 2 vCPU, 1 GiB",
+    "test_log": "manifests/sr-ii/evidence/qemu-a-12.log",
+    "test_log_sha256": "9dc60b5cdb557c816befda53c6744c268dde43d7d53f6ea66618a4ca0241b18a",
+    "result": {
+      "pass": 19,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "environment_b": {
+    "kernel": "Linux 6.8.0-149-generic host",
+    "configuration": "CONFIG_IPV6_SEG6_LWTUNNEL=y, native SRv6",
+    "test": "test/sr-ii/modern-native.sh",
+    "evidence": "manifests/sr-ii/evidence/modern-native.txt",
+    "result": {
+      "pass": 2,
+      "fail": 0
+    },
+    "scope": "native reference only; no legacy<->modern interop"
+  },
+  "unresolved": [
+    "stock seg6.c core residual",
+    "SRv6 netfilter hooks / firewall enforcement",
+    "MIPS runtime",
+    "legacy<->modern interoperability",
+    "FRR 10.7.1 runtime",
+    "KASAN/lockdep/kmemleak",
+    "partial-init/netns-teardown/device-removal",
+    "End.DX2/End.B6/multi-segment/PMTUD/ICMPv6"
+  ]
+}
