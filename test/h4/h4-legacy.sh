@@ -110,19 +110,29 @@ setup_sysctls() {
 	mkdir -p "$LOGDIR" "$PRIOR" "$CAPDIR" || fail "create $LOGDIR"
 	prior_get /proc/sys/net/ipv6/conf/all/forwarding all_forwarding
 	prior_get /proc/sys/net/ipv6/conf/all/seg6_enabled all_seg6
+	prior_get /proc/sys/net/ipv6/conf/default/forwarding default_forwarding
+	prior_get /proc/sys/net/ipv6/conf/default/seg6_enabled default_seg6
 	prior_get "/proc/sys/net/ipv6/conf/$UL/forwarding" ul_forwarding
 	prior_get "/proc/sys/net/ipv6/conf/$UL/seg6_enabled" ul_seg6
+	prior_mtu=$(cat "/sys/class/net/$UL/mtu" 2>/dev/null)
+	[ -n "$prior_mtu" ] && echo "$prior_mtu" >"$PRIOR/ul_mtu"
 	$IP link set "$UL" up || fail "$UL up"
 	$IP -6 addr replace "$LOCAL/64" dev "$UL" 2>/dev/null || \
 		$IP -6 addr add "$LOCAL/64" dev "$UL" 2>/dev/null || true
 	$IP link set "$UL" mtu 1430 2>/dev/null || fail "$UL mtu 1430"
 	prior_tunsrc=$($IP sr tunsrc show 2>/dev/null | awk '{print $NF}' | head -1)
 	[ -n "$prior_tunsrc" ] && echo "$prior_tunsrc" >"$PRIOR/tunsrc"
-	$IP sr tunsrc set "$LOCAL" || fail "tunsrc $LOCAL"
-	echo 1 >/proc/sys/net/ipv6/conf/all/forwarding || fail "all.forwarding"
-	echo 1 >/proc/sys/net/ipv6/conf/all/seg6_enabled || fail "all.seg6_enabled"
-	echo 1 >"/proc/sys/net/ipv6/conf/$UL/forwarding" || fail "$UL.forwarding"
-	echo 1 >"/proc/sys/net/ipv6/conf/$UL/seg6_enabled" || fail "$UL.seg6_enabled"
+	if [ "${H4_SKIP_TUNSRC:-0}" != "1" ]; then
+		$IP sr tunsrc set "$LOCAL" || fail "tunsrc $LOCAL"
+	fi
+	echo "${H4_ALL_FORWARD:-1}" >/proc/sys/net/ipv6/conf/all/forwarding || fail "all.forwarding"
+	echo "${H4_ALL_SEG6:-1}" >/proc/sys/net/ipv6/conf/all/seg6_enabled || fail "all.seg6_enabled"
+	echo "${H4_UL_FORWARD:-1}" >"/proc/sys/net/ipv6/conf/$UL/forwarding" || fail "$UL.forwarding"
+	echo "${H4_UL_SEG6:-1}" >"/proc/sys/net/ipv6/conf/$UL/seg6_enabled" || fail "$UL.seg6_enabled"
+	if [ "${H4_FAIL_SETUP_AT:-}" = "after_sysctls" ]; then
+		fail "injected setup failure after_sysctls"
+		return 1
+	fi
 }
 
 create_topology() {
@@ -194,8 +204,10 @@ install_routes() {
 		fail "encap j2"
 	$IP -6 route add "$JAYNE_LOC::/64" via "$PEER" dev "$UL" \
 		proto 99 || fail "outer route"
-	$IP -6 route add 2001:db8:9002:2ff::/64 via "$PEER" dev "$UL" \
-		proto 99 || fail "transfer route"
+	if [ "${H4_TRANSFER_ROUTE:-1}" = "1" ]; then
+		$IP -6 route add 2001:db8:9002:2ff::/64 via "$PEER" dev "$UL" \
+			proto 99 || fail "transfer route"
+	fi
 
 	$IP -6 route add "$SERVICE" dev h4e1i table 100 proto 99 || \
 		fail "table 100"
@@ -267,11 +279,12 @@ install_boundary() {
 	$IPT -t mangle -A H4_BOUNDARY -d "$SERVICE" \
 		-m comment --comment h4-service-return -j RETURN || \
 		fail "boundary service return"
-	$IPT -t mangle -A H4_BOUNDARY -d "$DOC" \
-		-m comment --comment h4-doc-drop -j DROP || \
-		fail "boundary doc"
+	$IPT -t mangle -A H4_BOUNDARY -i "$UL" -s "$PEER_XFER" \
+		-m comment --comment h4-source-contain -j DROP || \
+		fail "boundary source containment"
 	$IPT -t mangle -I PREROUTING 1 -j H4_BOUNDARY || \
 		fail "boundary jump"
+	save_boundary || fail "save boundary"
 
 	# Inner boundary: filter FORWARD.  The decoy is reachable for the
 	# table-less-SID self-test; the service veths may only target the
@@ -298,31 +311,151 @@ install_boundary() {
 	$IPT -A H4_INNER -i h4u0 -m comment --comment h4-untrusted-fwd -j DROP || \
 		fail "untrusted fwd"
 	$IPT -I FORWARD 1 -j H4_INNER || fail "inner jump"
+	save_boundary || fail "save boundary"
+}
+
+save_boundary() {
+	mkdir -p "$PRIOR" || return 1
+	$IPT -t mangle -S H4_BOUNDARY >"$PRIOR/h4_boundary.rules" || return 1
+	if [ "${H4_SKIP_INNER:-0}" = "1" ] || ! $IPT -S H4_INNER >/dev/null 2>&1; then
+		: >"$PRIOR/h4_inner.rules"
+	else
+		$IPT -S H4_INNER >"$PRIOR/h4_inner.rules" || return 1
+	fi
+	rules_hash >"$PRIOR/h4_rules.hash" || return 1
+	return 0
+}
+
+verify_boundary() {
+	[ -s "$PRIOR/h4_boundary.rules" ] || { fail "saved boundary missing"; return 1; }
+	[ -s "$PRIOR/h4_rules.hash" ] || { fail "saved hash missing"; return 1; }
+	current=$(rules_hash) || { fail "rules hash unavailable"; return 1; }
+	saved=$(cat "$PRIOR/h4_rules.hash") || { fail "saved hash unreadable"; return 1; }
+	[ "$current" = "$saved" ] || { fail "boundary rule set mismatch"; return 1; }
+	$IPT -t mangle -S PREROUTING 2>/dev/null | grep -q -- '-j H4_BOUNDARY' || {
+		fail "boundary jump missing"; return 1;
+	}
+	if [ "${H4_SKIP_INNER:-0}" != "1" ]; then
+		[ -s "$PRIOR/h4_inner.rules" ] || { fail "saved inner missing"; return 1; }
+		$IPT -S FORWARD 2>/dev/null | grep -q -- '-j H4_INNER' || {
+			fail "inner jump missing"; return 1;
+		}
+	fi
+	$IPT -t mangle -S H4_BOUNDARY 2>/dev/null | grep -q -- 'h4-source-contain' || {
+		fail "source containment missing"; return 1;
+	}
+	return 0
 }
 
 remove_boundary() {
-	$IPT -t mangle -D PREROUTING -j H4_BOUNDARY 2>/dev/null || true
-	$IPT -t mangle -F H4_BOUNDARY 2>/dev/null || true
-	$IPT -t mangle -X H4_BOUNDARY 2>/dev/null || true
-	$IPT -D FORWARD -j H4_INNER 2>/dev/null || true
-	$IPT -F H4_INNER 2>/dev/null || true
-	$IPT -X H4_INNER 2>/dev/null || true
+	if [ ! -s "$PRIOR/h4_boundary.rules" ]; then
+		if $IPT -t mangle -S H4_BOUNDARY >/dev/null 2>&1; then
+			fail "boundary exists without saved rules; retaining"
+			return 1
+		fi
+		return 0
+	fi
+	if [ "${H4_FAIL_BOUNDARY_SET:-0}" = "1" ]; then
+		$IPT -t mangle -A H4_BOUNDARY -m comment \
+			--comment h4-injected-mismatch -j DROP 2>/dev/null || true
+	fi
+	saved=$(cat "$PRIOR/h4_rules.hash" 2>/dev/null) || {
+		fail "saved hash missing"; return 1;
+	}
+	current=$(rules_hash) || { fail "rules hash unavailable"; return 1; }
+	[ "$current" = "$saved" ] || {
+		fail "boundary rule set changed; retaining"; return 1;
+	}
+	$IPT -t mangle -D PREROUTING -j H4_BOUNDARY || {
+		fail "boundary jump delete"; return 1;
+	}
+	while IFS= read -r line; do
+		case "$line" in
+			"-A H4_BOUNDARY "*) spec=${line#-A H4_BOUNDARY } ;;
+			*) continue ;;
+		esac
+		spec=$(printf '%s' "$spec" | tr -d '"')
+		[ -n "$spec" ] && $IPT -t mangle -D H4_BOUNDARY $spec || {
+			fail "boundary rule delete: $spec"; return 1;
+		}
+	done <"$PRIOR/h4_boundary.rules"
+	$IPT -t mangle -X H4_BOUNDARY || { fail "boundary chain delete"; return 1; }
+	if [ -s "$PRIOR/h4_inner.rules" ]; then
+		$IPT -D FORWARD -j H4_INNER || { fail "inner jump delete"; return 1; }
+		while IFS= read -r line; do
+			case "$line" in
+				"-A H4_INNER "*) spec=${line#-A H4_INNER } ;;
+				*) continue ;;
+			esac
+			spec=$(printf '%s' "$spec" | tr -d '"')
+			[ -n "$spec" ] && $IPT -D H4_INNER $spec || {
+				fail "inner rule delete: $spec"; return 1;
+			}
+		done <"$PRIOR/h4_inner.rules"
+		$IPT -X H4_INNER || { fail "inner chain delete"; return 1; }
+	fi
+	return 0
+}
+
+del_route() {
+	spec=$1
+	table=${2:-}
+	if [ -n "$table" ]; then
+		$IP -6 route del "$spec" table "$table" proto 99 2>/dev/null || true
+		$IP -6 route show table "$table" "$spec" proto 99 2>/dev/null |
+			grep -q . && return 1
+	else
+		$IP -6 route del "$spec" proto 99 2>/dev/null || true
+		$IP -6 route show "$spec" proto 99 2>/dev/null | grep -q . && return 1
+	fi
+	return 0
+}
+
+remove_service_routes() {
+	if [ "${H4_FAIL_ROUTE_DEL:-0}" = "1" ]; then
+		fail "injected route-removal failure"
+		return 1
+	fi
+	rc=0
+	for spec in \
+		"$SID1/128" "$SIDX/128" "$SID3/128" \
+		"$SELFTEST_SID/128" "2001:db8:9001:100::4/128" \
+		"$SVC1/128" "$SVC2/128" \
+		"2001:db8:4000::21/128" "2001:db8:4000::22/128"; do
+		del_route "$spec" || { fail "route remove $spec"; rc=1; }
+	done
+	return "$rc"
+}
+
+verify_sids_absent() {
+	rc=0
+	for spec in \
+		"$SID1/128" "$SIDX/128" "$SID3/128" \
+		"$SELFTEST_SID/128" "2001:db8:9001:100::4/128"; do
+		$IP -6 route show "$spec" proto 99 2>/dev/null | grep -q . && {
+			fail "SID still present: $spec"; rc=1;
+		}
+	done
+	return "$rc"
+}
+
+remove_remaining_routes() {
+	rc=0
+	for spec in "$JAYNE_LOC::/64" "2001:db8:9002:2ff::/64" "$SERVICE"; do
+		del_route "$spec" || { fail "route remove $spec"; rc=1; }
+	done
+	del_route "$SERVICE" 100 || { fail "table 100 service route"; rc=1; }
+	del_route "$SERVICE" 101 || { fail "table 101 service route"; rc=1; }
+	del_route "2001:db8:9000::/64" 100 || { fail "table 100 test route"; rc=1; }
+	$IP -6 route del unreachable "$SERVICE" table 102 2>/dev/null || true
+	$IP -6 route show table 102 2>/dev/null | grep -q "$SERVICE" && {
+		fail "table 102 route remains"; rc=1;
+	}
+	return "$rc"
 }
 
 remove_routes() {
-	for spec in \
-		"$SID1/128" "$SIDX/128" "$SID3/128" \
-		"$SELFTEST_SID/128" \
-		"$SVC1/128" "$SVC2/128" \
-		"2001:db8:4000::21/128" "2001:db8:4000::22/128" \
-		"$JAYNE_LOC::/64" "2001:db8:9002:2ff::/64" \
-		"2001:db8:9001:100::4/128" "$SERVICE"; do
-		$IP -6 route del "$spec" proto 99 2>/dev/null || true
-	done
-	$IP -6 route del unreachable "$SERVICE" table 102 2>/dev/null || true
-	$IP -6 route del "$SERVICE" dev h4e1i table 100 proto 99 2>/dev/null || true
-	$IP -6 route del 2001:db8:9000::/64 dev eth0 table 100 2>/dev/null || true
-	$IP -6 route del "$SERVICE" dev h4e2i table 101 proto 99 2>/dev/null || true
+	remove_service_routes && remove_remaining_routes
 }
 
 cleanup_topology() {
@@ -337,21 +470,48 @@ cleanup_topology() {
 setup() {
 	setup_sysctls || return 1
 	create_topology || return 1
-	install_routes || return 1
+	if [ "${H4_FAIL_SETUP_AT:-}" = "after_topology" ]; then
+		fail "injected setup failure after_topology"; return 1
+	fi
 	install_boundary || return 1
+	verify_boundary || return 1
+	if [ "${H4_FAIL_SETUP_AT:-}" = "after_boundary" ]; then
+		fail "injected setup failure after_boundary"; return 1
+	fi
+	install_routes || return 1
+	if [ "${H4_FAIL_SETUP_AT:-}" = "after_routes" ]; then
+		fail "injected setup failure after_routes"; return 1
+	fi
 	echo "H4_LEGACY_SETUP PASS"
 	return 0
 }
 
-cleanup() {
+stop_processes() {
+	ps 2>/dev/null | grep -E 'udp6|tcp6|srv6sniff|sr6inject|h4-legacy.sh recv' | \
+		grep -v grep | awk '{print $1}' | while read -r pid; do
+		[ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+	done
+	return 0
+}
+
+restore_settings() {
+	if [ "${H4_FAIL_SYSCTL_RESTORE:-0}" = "1" ]; then
+		fail "injected sysctl restoration failure"
+		return 1
+	fi
 	rc=0
-	remove_boundary || rc=1
-	remove_routes || rc=1
-	cleanup_topology || rc=1
 	restore_prior /proc/sys/net/ipv6/conf/all/forwarding all_forwarding || rc=1
 	restore_prior /proc/sys/net/ipv6/conf/all/seg6_enabled all_seg6 || rc=1
+	restore_prior /proc/sys/net/ipv6/conf/default/forwarding default_forwarding || rc=1
+	restore_prior /proc/sys/net/ipv6/conf/default/seg6_enabled default_seg6 || rc=1
 	restore_prior "/proc/sys/net/ipv6/conf/$UL/forwarding" ul_forwarding || rc=1
 	restore_prior "/proc/sys/net/ipv6/conf/$UL/seg6_enabled" ul_seg6 || rc=1
+	if [ -r "$PRIOR/ul_mtu" ]; then
+		mtu=$(cat "$PRIOR/ul_mtu")
+		$IP link set "$UL" mtu "$mtu" 2>/dev/null || { fail "restore mtu"; rc=1; }
+		now=$(cat "/sys/class/net/$UL/mtu" 2>/dev/null)
+		[ "$now" = "$mtu" ] || { fail "mtu mismatch"; rc=1; }
+	fi
 	if [ -r "$PRIOR/tunsrc" ]; then
 		prior=$(cat "$PRIOR/tunsrc")
 		if $IP sr tunsrc set "$prior" 2>/dev/null; then
@@ -364,18 +524,49 @@ cleanup() {
 	else
 		$IP sr tunsrc set :: 2>/dev/null || true
 	fi
+	return "$rc"
+}
+
+cleanup() {
+	rc=0
+	stop_processes || rc=1
+	remove_service_routes || rc=1
+	if [ "$rc" -ne 0 ]; then
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=route-removal"
+		return 1
+	fi
+	verify_sids_absent || {
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=sid-present"
+		return 1
+	}
+	remove_remaining_routes || {
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=remaining-routes"
+		return 1
+	}
+	restore_settings || {
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=restore"
+		return 1
+	}
+	cleanup_topology || {
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=topology"
+		return 1
+	}
 	if $IP netns list 2>/dev/null | grep -q '^h4'; then
-		fail "namespaces remain"
-		rc=1
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=namespaces"
+		return 1
 	fi
 	if $IP -6 route show table all 2>/dev/null | grep -q '2001:db8:9001'; then
-		fail "experimental routes remain"
-		rc=1
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=routes"
+		return 1
 	fi
 	if $IP link show 2>/dev/null | grep -qE 'h4(e1i|e2i|decoyi|u0|a0)'; then
-		fail "experimental links remain"
-		rc=1
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=links"
+		return 1
 	fi
+	remove_boundary || {
+		echo "H4_LEGACY_CLEANUP RETAIN boundary=1 reason=boundary-remove"
+		return 1
+	}
 	if $IPT -t mangle -S H4_BOUNDARY >/dev/null 2>&1; then
 		fail "H4_BOUNDARY remains"
 		rc=1
@@ -390,10 +581,6 @@ cleanup() {
 	fi
 	if $IPT -S FORWARD 2>/dev/null | grep -q 'H4_INNER'; then
 		fail "inner jump remains"
-		rc=1
-	fi
-	if $IP -6 route show table 100 2>/dev/null | grep -q '2001:db8:9000::/64'; then
-		fail "test route remains in table 100"
 		rc=1
 	fi
 	if [ "$rc" -eq 0 ]; then
