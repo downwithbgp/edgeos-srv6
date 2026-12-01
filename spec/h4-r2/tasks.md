@@ -27,15 +27,15 @@ Status: **OFF-DEVICE CORRECTION IN PROGRESS. PHYSICAL H4 NOT AUTHORIZED.**
       elimination.
 - [x] Define the machine-readable mutation manifest and physical-plan equivalence rules.
 - [x] Define the qualification, review and owner-package sequence.
-- [ ] Independent plan review; resolve all blocking findings.
+- [x] Independent plan review; resolve all blocking findings.
 
 ## 3. Executable corrections
 
-- [ ] `test/h4/h4-legacy.sh`: reorder cleanup; stop processes; remove service/SID routes
+- [x] `test/h4/h4-legacy.sh`: reorder cleanup; stop processes; remove service/SID routes
       first; verify SID absence; remove remaining state; restore sysctls while boundaries
       remain; remove interfaces/namespaces; save/verify/delete exact boundary rules; verify
       module drain; production baseline comparison.
-- [ ] `test/h4/h4-legacy.sh`: env-driven sysctl matrix; skip the direct-mode transfer route
+- [x] `test/h4/h4-legacy.sh`: env-driven sysctl matrix; skip the direct-mode transfer route
       when requested; exact route ownership; injected failures at setup/route/sysctl/
       boundary checkpoints.
 - [x] `scripts/h4/run-rehearsal.py`: macvlan/VXLAN transport mode; `h4host`
@@ -47,35 +47,43 @@ Status: **OFF-DEVICE CORRECTION IN PROGRESS. PHYSICAL H4 NOT AUTHORIZED.**
       qualification (45 pass / 0 fail); recorded IPvlan L2 as unsuited.
 - [x] `scripts/h4/run-transport-selection.py`: scoped-counter transit-delivery comparison
       that rejected IPvlan and selected macvlan `private`.
-- [ ] Run `scripts/h4/run-sysctl-matrix.py`: four `seg6_enabled` combinations plus
-      forwarding/`tunsrc` matrix; capture results.
-- [ ] Correct `docs/phase-h4/security-boundary.md`, `runbook.md`, `topology.md`,
-      `transport-reassessment.md` for the IPvlan/no-host-chain design, exact rules and
+- [x] Run `scripts/h4/run-sysctl-matrix.py`: four `seg6_enabled` combinations plus
+      forwarding/`tunsrc` matrix; capture results. S0–S3 46/0 each; F00 33/8; F11-T1 and
+      F11-T0 41/0 (`manifests/h4/evidence/r2-sysctl-matrix.log`).
+- [x] Correct `docs/phase-h4/security-boundary.md`, `runbook.md`, `topology.md`,
+      `transport-reassessment.md` for the macvlan/no-host-chain design, exact rules and
       corrected teardown.
-- [ ] Create `manifests/h4/mutations.json`; validate it in `scripts/ci/check-h4-manifests.py`.
+- [x] Create `manifests/h4/mutations.json`; validate it in `scripts/ci/check-h4-manifests.py`.
 
-### Review amendments (design §11) to implement
+### Review amendments (design §11) — implemented
 
-- [ ] Boundary/inner installed and verified before SID/service routes; setup failure before
-      and after the boundary install.
-- [ ] Source-scoped final containment rule (counted) replacing the broad doc-drop.
-- [ ] IPvlan `addrgenmode none`/distinct LL and initial-ns LL preflight; `ipvlan` module
-      prior/load/unload in the manifest.
-- [ ] macvlan fallback marked unqualified; no automatic selection.
-- [ ] S1/S2 per-interface `seg6_enabled` exposure/restoration documented.
-- [ ] Matrix labelled reference-build; exact-artifact residual in the owner package.
+- [x] Boundary/inner installed and verified before SID/service routes; setup failure before
+      and after the boundary install (`H4_FAIL_SETUP_AT=after_sysctls|after_topology|
+      after_boundary|after_routes`).
+- [x] Source-scoped final containment rule (counted) replacing the broad doc-drop.
+- [x] ~~IPvlan `addrgenmode none`/distinct LL and initial-ns LL preflight; `ipvlan` module
+      prior/load/unload in the manifest.~~ **Superseded:** the selected macvlan has a
+      distinct MAC; its prior state and lifecycle are in the manifest instead.
+- [x] ~~macvlan fallback marked unqualified; no automatic selection.~~ **Superseded:** the
+      transport re-selection made macvlan `private` the selected transport.
+- [x] S1/S2 per-interface `seg6_enabled` exposure/restoration documented; the matrix shows
+      neither is required.
+- [x] Matrix labelled reference-build; exact-artifact residual carried into the owner
+      package (§5).
 - [ ] Sysctl-restoration-failure and boundary-set-mismatch drills; hardened receiver; clean
       environments for both full runs.
-- [ ] Overlay MTU restore and `vxlan900c`/ER-X production invariant captures.
-- [ ] Manifest `assertions` class; End.X `nh6` and outer-route retarget to IPvlan underlay.
-- [ ] Physical counter/RETURN sentinel; H4-G source-counter attribution; recorded host
+- [x] Overlay MTU restore and `vxlan900c`/ER-X production invariant captures.
+- [x] Manifest `assertions` class; End.X `nh6` and outer-route retarget recorded against the
+      selected macvlan underlay.
+- [x] Physical counter/RETURN sentinel; H4-G source-counter attribution; recorded host
       forwarding baseline.
 
 ## 4. Qualification
 
 - [ ] Two clean full H4 rehearsals in the IPvlan/VXLAN transport mode; H4-A..H4-G pass;
       four classified observations preserved.
-- [ ] ER-X `seg6_enabled` matrix and forwarding/`tunsrc` matrix.
+- [x] ER-X `seg6_enabled` matrix and forwarding/`tunsrc` matrix
+      (`manifests/h4/evidence/r2-sysctl-matrix.log`).
 - [ ] Normal teardown, abort drill, preserve-mode drill, partial-setup failure, route-removal
       failure with boundary retention.
 - [ ] Production-policy sentinel checks and host forwarding/default-route invariant checks.

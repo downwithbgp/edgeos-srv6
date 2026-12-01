@@ -1,6 +1,8 @@
 # H4-R1 transport reassessment (read-only)
 
-Status: **read-only reassessment; no VXLAN, SADR, FRR, interface or Unraid change was made.**
+Status: **read-only reassessment; no VXLAN, SADR, FRR, interface or Unraid change was
+made.** The attachment was superseded by the H4-R2 namespace-confined macvlan design
+(§2 below); the transport itself is unchanged.
 
 The selected H4 transport is the existing isolated lab VXLAN between the ER-X and Jayne.
 This reassessment was performed on Jayne with read-only commands; the private underlay
@@ -28,11 +30,13 @@ interface or forwarding sysctl. The rehearsal therefore cannot leak into the phy
 overlay.
 
 The physical H4 run would use the existing VXLAN **unmodified**: no VNI, remote, local
-address, port, MTU or interface is changed. The ER-X initial namespace is the experimental
-domain (the module and the selected VXLAN are there), so the physical run still needs the
-owner-authorized temporary ER-X boundary rules and the temporary Jayne host forwarding
-allowance for the hairpin to `h4j0`. Those are authorization prerequisites, not transport
-changes.
+address, port, MTU or interface is changed. Jayne attaches a temporary macvlan (`h4j0u`,
+mode `private`) to `vxlan900c` from inside the `h4j0` namespace; the attach has its own MAC
+and raises the parent promiscuity to 1 only while it exists. There is **no**
+initial-namespace forwarding, `accept_ra`, default-route or `H4_HOSTFWD` change on Jayne.
+The ER-X initial namespace is the experimental domain (the module and the selected VXLAN
+are there), so the physical run still needs the owner-authorized temporary ER-X boundary
+rules. These are authorization prerequisites, not transport changes.
 
 If the owner cannot confirm the overlay is a single-peer trusted segment, the minimum
 alternative is a temporary new VXLAN (new VNI and netdevs over the same private underlay,
@@ -43,6 +47,7 @@ switch state. No new physical VXLAN was created and no additional hardware is re
 
 Containment is established for the off-device rehearsal. The physical transport remains
 the existing isolated lab VXLAN, used unmodified, subject to the owner's single-peer
-confirmation and the temporary firewall/forwarding authorizations. No production route,
+confirmation, the temporary ER-X firewall authorization and the transient macvlan attach on
+Jayne. No production route,
 firewall, interface, forwarding sysctl, VXLAN/SADR, FRR, Kubernetes or Unraid state was
 changed by this reassessment.
