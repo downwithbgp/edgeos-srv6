@@ -519,6 +519,65 @@ recv() {
 	$IP netns exec "$ns" "$TOOLS/udp6" recv "$port" "$tmo"
 }
 
+recv_bg() {
+	# recv_bg ID NS PORT TIMEOUT
+	# Readiness-gated receiver.  READY is published only after the port
+	# appears in the target namespace's UDP6 socket table.  The child's exit
+	# status is recorded separately, and a watchdog bounds the lifetime.
+	id=$1
+	ns=$2
+	port=$3
+	tmo=$4
+	base=$LOGDIR/recv/$id
+	mkdir -p "$LOGDIR/recv" || return 1
+	# IDs are unique, so a receiver record is never reused.
+	$IP netns exec "$ns" "$TOOLS/udp6" recv "$port" "$tmo" \
+		>"$base.out" 2>&1 &
+	recv_child=$!
+	(
+		sleep $((tmo + 8))
+		echo "LIFETIME_EXCEEDED port=$port" >"$base.limit"
+		kill "$recv_child" 2>/dev/null
+	) &
+	watchdog=$!
+	hex=$(printf '%04X' "$port")
+	i=0
+	while [ "$i" -lt 12 ]; do
+		if $IP netns exec "$ns" /bin/grep -qi ":$hex " \
+			/proc/net/udp6 2>/dev/null; then
+			echo "READY port=$port" >"$base.ready"
+			break
+		fi
+		sleep 1
+		i=$((i + 1))
+	done
+	if [ ! -f "$base.ready" ]; then
+		echo "STARTUP_TIMEOUT port=$port" >"$base.ready"
+	fi
+	wait "$recv_child"
+	echo "EXIT $?" >"$base.status"
+	kill "$watchdog" 2>/dev/null
+	wait "$watchdog" 2>/dev/null
+}
+
+recv_state() {
+	# recv_state ID
+	# Emit the receiver records with explicit delimiters so the caller can
+	# distinguish an absent record from an empty one.
+	id=$1
+	base=$LOGDIR/recv/$id
+	echo "H4RECV_BEGIN $id"
+	for part in ready out status limit; do
+		echo "H4RECV_SECTION $part"
+		if [ -f "$base.$part" ]; then
+			cat "$base.$part"
+		else
+			echo "__ABSENT__"
+		fi
+	done
+	echo "H4RECV_END $id"
+}
+
 send_mtu() {
 	# send_mtu NS DEST PORT MARKER BYTES MTU
 	ns=$1
@@ -601,6 +660,8 @@ sniff) shift; start_sniff "$@" ;;
 show-cap) shift; show_cap "$@" ;;
 send) shift; send "$@" ;;
 recv) shift; recv "$@" ;;
+recv-bg) shift; recv_bg "$@" ;;
+recv-state) shift; recv_state "$@" ;;
 send-mtu) shift; send_mtu "$@" ;;
 tcp-server) shift; tcp_server "$@" ;;
 tcp-client) shift; tcp_client "$@" ;;
@@ -609,7 +670,7 @@ set-mtu) shift; set_mtu "$@" ;;
 unreach-on) add_unreachable_sid ;;
 unreach-off) del_unreachable_sid ;;
 *)
-	echo "usage: $0 {setup|cleanup|check|selftest-on|selftest-off|rules-hash|counter|sniff|show-cap|send|recv|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
+	echo "usage: $0 {setup|cleanup|check|selftest-on|selftest-off|rules-hash|counter|sniff|show-cap|send|recv|recv-bg|recv-state|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
 	exit 2
 	;;
 esac

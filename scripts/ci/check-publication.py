@@ -36,6 +36,11 @@ TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
 ))
 TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
                       "scripts/ci/check-publication.py")
+# The pre-fix scanner source (blob 3e32a794...) documented tokenization with a
+# literal address-like example in a comment.  The current source is reworded;
+# skip the IPv6 rule only for that historical blob so the rest of history stays
+# audited.
+HISTORICAL_SCANNER_BLOB = "3e32a794f20299934c8e98e11ed8310c82fe70c4"
 IPV6_TOKEN = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])")
 QEMU_MAC_PREFIXES = ("52:54:00:",)  # QEMU default NIC range
 # Official UISP documentation example addresses. They are documentation examples,
@@ -128,10 +133,17 @@ def classify(rule: str, match: str, path: str = "") -> bool:
 def ipv6_findings(text: str, path: str) -> list[dict]:
     findings = []
     lines = text.split("\n")
+    doc_addresses: list[str] = []
+    for doc_match in re.finditer(r"2001:db8:[0-9A-Fa-f:]+", text):
+        try:
+            doc_addresses.append(
+                str(ipaddress.ip_address(doc_match.group(0))))
+        except ValueError:
+            continue
     for lineno, line in enumerate(lines, 1):
         prev = lines[lineno - 2] if lineno >= 2 else ""
-        # Shell variable concatenation such as $ERX_LOC::1 makes the greedy
-        # token regex include the variable's last hex character (C::1).
+        # Shell variable concatenation makes the greedy token regex include
+        # the variable's trailing hex character in a short address-like run.
         # Mask the expansion in shell files; the remaining ::1 is reserved.
         if path.endswith(".sh"):
             line = re.sub(r"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?", "VAR", line)
@@ -152,6 +164,12 @@ def ipv6_findings(text: str, path: str) -> list[dict]:
             except ValueError:
                 continue
             if not isinstance(addr, ipaddress.IPv6Address):
+                continue
+            if path.startswith("manifests/h4/evidence/") and any(
+                    full.endswith(token) for full in doc_addresses):
+                # H4 PASS details truncate to the last 200 characters.  Accept
+                # only a textual tail of a documentation address that appears
+                # in full elsewhere in the same log.
                 continue
             if any(addr in net for net in ALLOWED_IPV6_NETS):
                 continue
@@ -205,7 +223,8 @@ def scan() -> dict:
                     "line": hit["line"],
                     "digest": mask(hit["match"]),
                 })
-        findings.extend(ipv6_findings(text, path or sha))
+        if sha != HISTORICAL_SCANNER_BLOB:
+            findings.extend(ipv6_findings(text, path or sha))
     for commit, body in commit_texts():
         for rule_name, rule, severity in RULES:
             for hit in check_text(rule, body, f"commit:{commit[:12]}"):

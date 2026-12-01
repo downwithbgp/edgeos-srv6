@@ -73,6 +73,8 @@ QEMU = None
 SERIAL = None
 SERIAL_BUF = b""
 SEQ = 0
+RECV_NONCE = time.strftime("%Y%m%d%H%M%S", time.gmtime()) + "-" + os.urandom(3).hex()
+RECV_SEQ = 0
 LOG_FILE = None
 DRILL_FAIL = ""
 ABORTED = False
@@ -152,6 +154,16 @@ def host_stop(proc, timeout: int = 10) -> str:
     except subprocess.TimeoutExpired:
         proc.kill()
         return proc.communicate()[0]
+
+
+def host_stop_rc(proc, timeout: int = 10) -> tuple[int | None, str]:
+    """Collect a host receiver's output and real exit status."""
+    try:
+        out = proc.communicate(timeout=timeout)[0]
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        out = proc.communicate()[0]
+    return proc.returncode, out
 
 
 def build_runtime() -> None:
@@ -626,6 +638,23 @@ def host_recv(ns: str, port: int, tmo: int = 6):
     return host_popen(ns, "udp6", ["recv", str(port), str(tmo)])
 
 
+def host_recv_ready(ns: str, port: int, tmo: int, timeout: float = 8.0):
+    """Start a host receiver and wait until its port is bound."""
+    proc = host_recv(ns, port, tmo)
+    want = f"{port:04X}"
+    end = time.time() + timeout
+    while time.time() < end:
+        r = host(f"ip netns exec {ns} grep -q ':{want} ' /proc/net/udp6")
+        if r.returncode == 0:
+            return proc
+        if proc.poll() is not None:
+            return None
+        time.sleep(0.2)
+    proc.kill()
+    proc.communicate()
+    return None
+
+
 def host_send(ns: str, dest: str, port: int, marker: str,
               size: int | None = None, mtu: int | None = None,
               df: int = 1, src: str | None = None) -> str:
@@ -660,6 +689,102 @@ def guest_recv_out(tag: str) -> str:
             return out
         time.sleep(1)
     return out
+
+
+def recv_start(tag: str, ns: str, port: int, tmo: int) -> str:
+    """Start a readiness-gated guest receiver with a unique identifier."""
+    global RECV_SEQ
+    RECV_SEQ += 1
+    rid = f"{RECV_NONCE}-{tag}-{RECV_SEQ}"
+    guest_bg(f"sh /test/h4-legacy.sh recv-bg {rid} {ns} {port} {tmo}",
+             f"/tmp/h4/recv-launch-{rid}.log")
+    return rid
+
+
+def recv_state(rid: str) -> tuple[bool, dict[str, str]]:
+    """Read the readiness, output, exit-status and lifetime records."""
+    rc, out = guest(f"sh /test/h4-legacy.sh recv-state {rid}", timeout=30)
+    begin = f"H4RECV_BEGIN {rid}"
+    end = f"H4RECV_END {rid}"
+    text = out.replace("\r", "")
+    if rc != 0 or begin not in text or end not in text:
+        return False, {"raw": out.strip()[-240:]}
+    body = text.split(begin, 1)[1].split(end, 1)[0]
+    parts: dict[str, str] = {}
+    current = None
+    for line in body.splitlines():
+        if line.startswith("H4RECV_SECTION "):
+            current = line.split(" ", 1)[1].strip()
+            parts[current] = ""
+        elif current is not None:
+            parts[current] += line + "\n"
+    return True, parts
+
+
+def recv_wait_ready(rid: str, timeout: float = 18.0) -> tuple[bool, str]:
+    """Wait for the explicit bind-readiness record."""
+    end = time.time() + timeout
+    last = ""
+    while time.time() < end:
+        ok, parts = recv_state(rid)
+        if ok:
+            ready = parts.get("ready", "").strip()
+            last = ready
+            if "READY" in ready:
+                return True, ready
+            if "STARTUP_FAILURE" in ready or "STARTUP_TIMEOUT" in ready:
+                return False, ready
+            if "EXIT" in parts.get("status", ""):
+                return False, (parts.get("out", "").strip() or
+                               parts.get("status", "").strip())[-160:]
+        time.sleep(0.5)
+    return False, last or "no readiness record"
+
+
+def recv_collect(rid: str, timeout: float) -> tuple[bool, dict[str, str]]:
+    """Wait for a terminal receiver record (result or lifetime bound)."""
+    end = time.time() + timeout
+    last: dict[str, str] = {}
+    while time.time() < end:
+        ok, parts = recv_state(rid)
+        if ok:
+            last = parts
+            if "EXIT" in parts.get("status", "") or \
+                    "LIFETIME_EXCEEDED" in parts.get("limit", ""):
+                return True, parts
+        time.sleep(0.5)
+    return False, last
+
+
+def recv_classify(ok: bool, parts: dict[str, str]) -> tuple[str, str]:
+    """Classify a receiver outcome.  Missing output is never a timeout."""
+    if not ok:
+        return "COLLECTOR_FAILURE", (parts.get("raw", "") or
+                                     "receiver state unreadable")[-200:]
+    ready = parts.get("ready", "")
+    out = parts.get("out", "")
+    status = parts.get("status", "")
+    limit = parts.get("limit", "")
+    match = re.search(r"EXIT\s+(-?\d+)", status)
+    code = int(match.group(1)) if match else None
+    if "READY" not in ready:
+        return "RECEIVER_STARTUP_FAILURE", (ready.strip() or "no READY")[-160:]
+    if "RECEIVED" in out:
+        if code == 0:
+            return "DELIVERED", out.strip()[-160:]
+        return "EXIT_STATUS_MISMATCH", f"delivered exit={code} {out.strip()[-80:]}"
+    if "TIMEOUT" in out:
+        if code == 1:
+            return "TIMEOUT", out.strip()[-120:]
+        return "EXIT_STATUS_MISMATCH", f"timeout exit={code} {out.strip()[-80:]}"
+    if "LIFETIME_EXCEEDED" in limit:
+        return "RECEIVER_LIFETIME_EXCEEDED", limit.strip()[-120:]
+    if not out.strip():
+        return "MISSING_OUTPUT", (f"empty output; status={status.strip()}; "
+                                  f"limit={limit.strip()}")[-200:]
+    if code is None:
+        return "EXIT_STATUS_MISSING", out.strip()[-160:]
+    return "RECEIVER_ERROR", out.strip()[-160:]
 
 
 def guest_counter(table: str, chain: str, comment: str) -> int:
@@ -938,55 +1063,102 @@ def test_e() -> None:
 
 
 def test_f() -> None:
+    # All receivers are readiness-gated.  A negative verdict requires an
+    # explicit receiver TIMEOUT with exit status 1; an absent or empty result
+    # is a collector failure, never a successful non-delivery.
+    host_ok("ip -n h4j1 -6 addr replace 2001:db8:4000::31/128 dev lo")
+
     # Withdrawal and recovery.
-    host_ok("ip -n h4j1 -6 addr add 2001:db8:4000::31/128 dev lo")
     guest("ip -6 route del 2001:db8:4000::21/128 proto 99", timeout=30)
-    recv = host_recv("h4j1", 5661, 5)
-    time.sleep(1)
+    recv = host_recv_ready("h4j1", 5661, 5)
+    if recv is None:
+        record("F: withdrawal receiver ready", False, "host receiver not bound")
+        raise RuntimeError("H4-F withdrawal receiver readiness failure")
+    record("F: withdrawal receiver ready", True, "port 5661 bound")
     guest(f"sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw",
           timeout=30)
-    out = host_stop(recv)
-    expect("TIMEOUT" in out, "F: withdrawal stops delivery", out.strip()[-120:])
+    code, out = host_stop_rc(recv)
+    expect(code == 1 and "TIMEOUT" in out,
+           "F: withdrawal stops delivery (explicit TIMEOUT/exit 1)",
+           f"exit={code} {out.strip()[-100:]}")
     guest("ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap "
           f"segs {JSID1} dev eth0 proto 99", timeout=30)
-    recv = host_recv("h4j1", 5662, 6)
-    time.sleep(1)
+    recv = host_recv_ready("h4j1", 5662, 6)
+    if recv is None:
+        record("F: recovery receiver ready", False, "host receiver not bound")
+        raise RuntimeError("H4-F recovery receiver readiness failure")
+    record("F: recovery receiver ready", True, "port 5662 bound")
     guest(f"sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover",
           timeout=30)
-    out = host_stop(recv)
-    expect("RECEIVED" in out, "F: restoration recovers delivery", out.strip()[-120:])
+    code, out = host_stop_rc(recv)
+    expect(code == 0 and "RECEIVED" in out and "h4-recover" in out,
+           "F: restoration recovers delivery",
+           f"exit={code} {out.strip()[-100:]}")
 
-    # PTB: 1300-byte datagram, 1280 service veth, socket MTU 1400.
+    # PTB: 1300-byte datagram, 1280 service veth, socket MTU 1400.  The
+    # 1300-byte packet plus 40-byte outer IPv6 and 24-byte SRH fits the
+    # 1430-byte VXLAN MTU; the PTB is generated at the service veth.
     guest("ip link set h4e1i mtu 1280", timeout=30)
-    guest_recv_bg("h4e1", 5663, 5, "f-ptb")
-    ptb = host_sniff("h4j1", "h4j1s", "h4-ptb", 8, 2)
+    rid = recv_start("ptb", "h4e1", 5663, 5)
+    ready, detail = recv_wait_ready(rid)
+    if not ready:
+        record("F: PTB receiver ready", False, detail)
+        raise RuntimeError("H4-F PTB receiver readiness failure")
+    record("F: PTB receiver ready", True, detail)
+    ptb = host_sniff("h4j1", "h4j1s", f"h4-{rid}", 10, 2)
     time.sleep(1)
-    out = host_send("h4j1", SVC1, 5663, "h4-ptb", size=1300, mtu=1400)
-    rout = guest_recv_out("f-ptb")
-    cap = host_stop(ptb)
+    out = host_send("h4j1", SVC1, 5663, f"h4-{rid}", size=1300, mtu=1400)
     expect("SENT" in out, "F: PTB sender transmitted", out.strip()[-120:])
-    expect("TIMEOUT" in rout, "F: overlarge datagram not delivered", rout.strip()[-120:])
-    expect("ICMPV6 type=2" in cap, "F: ICMPv6 Packet Too Big captured", cap.strip()[-200:])
+    collected, parts = recv_collect(rid, 24)
+    kind, detail = recv_classify(collected, parts)
+    cap = host_stop(ptb)
+    expect(kind == "TIMEOUT",
+           "F: overlarge datagram not delivered (explicit receiver "
+           "TIMEOUT/exit 1)", detail)
+    icmp = ("ICMPV6 type=2 code=0" in cap and f"dst={SVC1}" in cap and
+            re.search(r"SNIFF_RESULT matched=[1-9]", cap) is not None)
+    expect(icmp, "F: ICMPv6 Packet Too Big independently captured",
+           cap.strip()[-240:])
     guest("ip link set h4e1i mtu 1500", timeout=30)
-    guest_recv_bg("h4e1", 5664, 6, "f-pmtud")
-    time.sleep(1)
-    out = host_send("h4j1", SVC1, 5664, "h4-pmtud", size=1200)
-    rout = guest_recv_out("f-pmtud")
-    expect("RECEIVED" in rout, "F: PMTUD-sized delivery after restore", rout.strip()[-120:])
+
+    # PMTUD-sized delivery after restoring the service MTU.
+    rid = recv_start("pmtud", "h4e1", 5664, 6)
+    ready, detail = recv_wait_ready(rid)
+    if not ready:
+        record("F: PMTUD receiver ready", False, detail)
+        raise RuntimeError("H4-F PMTUD receiver readiness failure")
+    record("F: PMTUD receiver ready", True, detail)
+    out = host_send("h4j1", SVC1, 5664, f"h4-{rid}", size=1200)
+    expect("SENT" in out, "F: PMTUD sender transmitted", out.strip()[-120:])
+    collected, parts = recv_collect(rid, 24)
+    kind, detail = recv_classify(collected, parts)
+    expect(kind == "DELIVERED" and f"h4-{rid}" in parts.get("out", ""),
+           "F: PMTUD-sized delivery after restore", detail)
 
     # ICMPv6 unreachable from an unreachable service table.
     guest("sh /test/h4-legacy.sh unreach-on", timeout=30)
     host_ok(f"ip netns exec h4j0 ip -6 route replace {SVC1}/128 "
             f"encap seg6 mode encap segs {SID4} dev h4j0u proto 99")
-    guest_recv_bg("h4e1", 5665, 5, "f-unreach")
-    unreach = host_sniff("h4j1", "h4j1s", "h4-unreach", 8, 2)
+    rid = recv_start("unreach", "h4e1", 5665, 5)
+    ready, detail = recv_wait_ready(rid)
+    if not ready:
+        record("F: unreachable receiver ready", False, detail)
+        raise RuntimeError("H4-F unreachable receiver readiness failure")
+    record("F: unreachable receiver ready", True, detail)
+    unreach = host_sniff("h4j1", "h4j1s", f"h4-{rid}", 10, 2)
     time.sleep(1)
-    out = host_send("h4j1", SVC1, 5665, "h4-unreach")
-    rout = guest_recv_out("f-unreach")
-    cap = host_stop(unreach)
+    out = host_send("h4j1", SVC1, 5665, f"h4-{rid}")
     expect("SENT" in out, "F: unreachable sender transmitted")
-    expect("TIMEOUT" in rout, "F: unreachable destination not delivered")
-    expect("ICMPV6 type=1" in cap, "F: ICMPv6 unreachable captured", cap.strip()[-200:])
+    collected, parts = recv_collect(rid, 24)
+    kind, detail = recv_classify(collected, parts)
+    cap = host_stop(unreach)
+    expect(kind == "TIMEOUT",
+           "F: unreachable destination not delivered (explicit receiver "
+           "TIMEOUT/exit 1)", detail)
+    icmp = ("ICMPV6 type=1 code=0" in cap and f"dst={SVC1}" in cap and
+            re.search(r"SNIFF_RESULT matched=[1-9]", cap) is not None)
+    expect(icmp, "F: ICMPv6 unreachable independently captured",
+           cap.strip()[-240:])
     host_ok(f"ip netns exec h4j0 ip -6 route replace {SVC1}/128 "
             f"encap seg6 mode encap segs {SID1} dev h4j0u proto 99")
     guest("sh /test/h4-legacy.sh unreach-off", timeout=30)
@@ -1247,6 +1419,8 @@ def main() -> int:
     parser.add_argument("--skip-build", action="store_true")
     parser.add_argument("--only", default="")
     parser.add_argument("--skip-inner", action="store_true")
+    parser.add_argument("--repeat-f", type=int, default=1,
+                        help="repeat the H4-F checkpoint")
     args = parser.parse_args()
     DRILL_FAIL = args.drill_fail
     WORK.mkdir(parents=True, exist_ok=True)
@@ -1263,8 +1437,12 @@ def main() -> int:
                          ("G", test_g)):
             if args.only and name not in {x.strip() for x in args.only.split(",")}:
                 continue
+            repeat = max(1, args.repeat_f) if name == "F" else 1
             try:
-                fn()
+                for iteration in range(repeat):
+                    if repeat > 1:
+                        log(f"H4_F_ITERATION {iteration + 1}/{repeat}")
+                    fn()
             except Exception as exc:  # noqa: BLE001
                 ABORTED = True
                 log(f"H4_ABORTED checkpoint=H4-{name}: {exc}")

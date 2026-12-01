@@ -46,6 +46,20 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def check_evidence(label: str, entry: dict, marker: str | None = None) -> int:
+    path = ROOT / str(entry.get("evidence", ""))
+    if not path.is_file():
+        return fail(f"{label}: missing evidence {path}")
+    bad = 0
+    if sha256(path) != entry.get("evidence_sha256"):
+        bad += fail(f"{label}: evidence hash mismatch {path}")
+    if marker is not None:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if marker not in text:
+            bad += fail(f"{label}: missing marker {marker!r}")
+    return bad
+
+
 def load(name: str) -> dict:
     with open(MAN / name, encoding="utf-8") as fh:
         return json.load(fh)
@@ -108,6 +122,11 @@ def main() -> int:
         if auth.get(key) is not False:
             bad += fail(f"candidate.authorization.{key} must be false")
     g = gates.get("gates", {})
+    for gate_name, gate in g.items():
+        for rel in str(gate.get("evidence", "")).split(","):
+            rel = rel.strip()
+            if rel and not (ROOT / rel).exists():
+                bad += fail(f"gates: {gate_name} missing evidence {rel}")
     for name, status in REQUIRED_GATES.items():
         if g.get(name, {}).get("status") != status:
             bad += fail(f"gates: {name} must be {status}")
@@ -151,6 +170,60 @@ def main() -> int:
                   f"other={other_n}")
         if marker not in path.read_text(encoding="utf-8", errors="replace"):
             bad += fail(f"rehearsal: {path} missing marker {marker!r}")
+
+    pre = evidence.get("pre_hardening_runs", {})
+    for key in ("full_run", "repeat_run"):
+        entry = pre.get(key, {})
+        pass_n = entry.get("pass")
+        if not isinstance(pass_n, int) or entry.get("fail") != 0:
+            bad += fail(
+                f"rehearsal: pre_hardening_runs.{key} must pass with 0 fail")
+            continue
+        bad += check_evidence(
+            f"rehearsal: pre_hardening_runs.{key}", entry,
+            f"H4_REHEARSAL_RESULT pass={pass_n} fail=0 other=4")
+
+    stress = evidence.get("receiver_stress", {})
+    if stress.get("iterations") != 12:
+        bad += fail("rehearsal: receiver_stress.iterations must be 12")
+    if stress.get("checkpoint_records") != 180:
+        bad += fail("rehearsal: receiver_stress.checkpoint_records must be 180")
+    if stress.get("teardown_records") != 4:
+        bad += fail("rehearsal: receiver_stress.teardown_records must be 4")
+    pass_n = stress.get("pass")
+    if not isinstance(pass_n, int) or stress.get("fail") != 0:
+        bad += fail("rehearsal: receiver_stress must pass with 0 fail")
+    if pass_n != stress.get("checkpoint_records", 0) + \
+            stress.get("teardown_records", 0):
+        bad += fail("rehearsal: receiver_stress pass must equal "
+                    "checkpoint_records + teardown_records")
+    bad += check_evidence(
+        "rehearsal: receiver_stress", stress,
+        f"H4_REHEARSAL_RESULT pass={pass_n} fail=0 other=0")
+    stress_path = ROOT / str(stress.get("evidence", ""))
+    if stress_path.is_file():
+        text = stress_path.read_text(encoding="utf-8", errors="replace")
+        if text.count("H4_F_ITERATION") != 12:
+            bad += fail("rehearsal: receiver_stress must contain 12 "
+                        "H4_F_ITERATION markers")
+
+    repro = evidence.get("flake_reproduction", {})
+    if repro.get("delay_seconds") != 12:
+        bad += fail("rehearsal: flake_reproduction.delay_seconds must be 12")
+    driver = ROOT / str(repro.get("driver", ""))
+    if not driver.is_file():
+        bad += fail(f"rehearsal: flake_reproduction driver missing {driver}")
+    bad += check_evidence("rehearsal: flake_reproduction", repro,
+                          "H4F_DELAY_REPRO")
+    repro_path = ROOT / str(repro.get("evidence", ""))
+    if repro_path.is_file():
+        text = repro_path.read_text(encoding="utf-8", errors="replace")
+        if "timeout_in_poll=False" not in text:
+            bad += fail("rehearsal: flake_reproduction must record "
+                        "timeout_in_poll=False")
+        if "H4F_DELAY_REPRO reproduced=True" not in text:
+            bad += fail("rehearsal: flake_reproduction must record "
+                        "reproduced=True")
 
     minimal = evidence.get("minimal_reproduction", {})
     for stage in ("t0", "t1", "probe"):
