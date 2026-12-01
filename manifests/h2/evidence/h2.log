@@ -1,0 +1,13 @@
+H2 physical MT7621 temporary module qualification
+target: ER-e50; EdgeOS v3.0.1 build 5862409; running image v3.0.1.5862409.250924.1407; kernel 4.14.54-UBNT; U-Boot e50_002_4c817
+candidate: sha256 25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32; size 19452; vermagic 4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT
+owner: all six prerequisites confirmed; maintenance window open; independent observer available; no concurrent VXLAN/SADR/FRR work; recovery not rehearsed (accepted as documented)
+pre-baseline: raw sha256 b84729091802c6184ceb5ae10d4d8d85b75e080e3ee59796cfb4c4306d7aeb90; sysctl sha256 b71e92c3eb9e0b5105fccca041fd466887784ac420ee97a091c12fbd924abb87; config sha256 92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd; config content sha256 485dbda919564c4ad3aa284207968e4682e89f4bbf25bfe75e49d2bd38dcae21; srv6_core absent; no seg6 routes; RPDB 3 IPv4 / 7 IPv6; modules 79; MemAvailable 127504 kB; load 1.08
+staging: /tmp/srv6_core.ko sha256 25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32; mode 0600; size 19452
+insmod_rc=0; srv6_core initstate=live; refcnt=0; coresize=11387; no seg6 routes; no side effects; config/RPDB/iptables/BGP/VXLAN unchanged; no persistence
+observation: 02:28:51-02:34:09 UTC; refcnt 0; no seg6 routes; BGP 2 neighbors / 1 established; MemAvailable 118-128 MB; load 1.1-1.9; no kernel BUG/Oops/WARNING
+observer: production connectivity intact throughout
+rmmod_rc=0; srv6_core absent
+post-baseline: raw sha256 fe7fb5e776b6afe010605384e39450207491eeeaa949b0ab5083d07d0a7efa34; config sha256 92aaf640...; RPDB/modules/links identical; routes differ only by RA expires timers; firewall rules differ only by counters/timestamps; BGP 2/1 with only uptime/MsgRcv; VXLAN both present
+cleanup: /tmp/srv6_core.ko removed; no srv6 in /lib/modules, /etc/modules or /etc/modprobe.d; no seg6 routes; no persistence
+classification: PASS

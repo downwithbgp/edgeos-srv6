@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "phase": "H2",
+  "baseline_commit": "e8a34e2d61b0ff3da743260bdf6676924fc9d32b",
+  "branch": "sr-iv-b/h2-readiness",
+  "target": {
+    "model": "ER-e50",
+    "firmware": "EdgeOS v3.0.1 build 5862409",
+    "running_image": "v3.0.1.5862409.250924.1407",
+    "kernel": "4.14.54-UBNT",
+    "bootloader": "e50_002_4c817"
+  },
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "authorization": {
+    "owner_confirmed": true,
+    "maintenance_window": true,
+    "observer": true,
+    "no_concurrent_work": true,
+    "recovery_package_verified": true,
+    "recovery_rehearsed": false
+  },
+  "baseline": {
+    "raw_sha256": "b84729091802c6184ceb5ae10d4d8d85b75e080e3ee59796cfb4c4306d7aeb90",
+    "sysctl_sha256": "b71e92c3eb9e0b5105fccca041fd466887784ac420ee97a091c12fbd924abb87",
+    "config_sha256": "92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd",
+    "config_content_sha256": "485dbda919564c4ad3aa284207968e4682e89f4bbf25bfe75e49d2bd38dcae21",
+    "rpdb_v4": 3,
+    "rpdb_v6": 7,
+    "modules": 79,
+    "srv6_absent": true,
+    "seg6_routes": 0
+  },
+  "insertion": {
+    "rc": 0,
+    "module": "srv6_core",
+    "initstate": "live",
+    "refcnt": 0,
+    "coresize": 11387,
+    "seg6_routes": 0,
+    "side_effects": "none"
+  },
+  "observation": {
+    "seconds": 300,
+    "refcnt": 0,
+    "seg6_routes": 0,
+    "bgp": "2 neighbors, 1 established",
+    "observer": "intact",
+    "kernel_errors": 0
+  },
+  "removal": {
+    "rc": 0,
+    "module_absent": true
+  },
+  "post": {
+    "raw_sha256": "fe7fb5e776b6afe010605384e39450207491eeeaa949b0ab5083d07d0a7efa34",
+    "config_sha256": "92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd",
+    "invariants_match": true,
+    "dynamic_differences": [
+      "RA expires timers",
+      "BGP uptime/MsgRcv",
+      "firewall counters",
+      "pre-existing VXLAN -d garbage fields"
+    ]
+  },
+  "cleanup": {
+    "tmp_module_removed": true,
+    "no_persistence": true,
+    "no_seg6_routes": true
+  },
+  "classification": "PASS",
+  "h2_performed": true,
+  "recovery_rehearsed": false,
+  "security_waiver": false,
+  "stock_core_residual": "unwaived",
+  "h3_performed": false
+}
