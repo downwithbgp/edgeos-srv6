@@ -99,6 +99,7 @@ cp "$REPO/test/sr-iii/lib.sh" "$ROOT/test/lib.sh"
 for f in negative lifecycle functional isolation netfilter netfilter-raw regression g6-repro rtnl-probe; do
 	[ -f "$REPO/test/sr-iii/$f.sh" ] && cp "$REPO/test/sr-iii/$f.sh" "$ROOT/test/$f.sh"
 done
+[ -f "$REPO/test/sr-iv-b/allocation-fault.sh" ] && cp "$REPO/test/sr-iv-b/allocation-fault.sh" "$ROOT/test/allocation-fault.sh"
 printf '%s\n' "$PROFILE" > "$ROOT/test/profile"
 
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/udp6" "$REPO/test/sr-iii/tools/udp6.c"
@@ -106,7 +107,8 @@ gcc -static -O2 -Wall -Wextra -o "$ROOT/test/srv6sniff" "$REPO/test/sr-iii/tools
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/tcp6" "$REPO/test/sr-iii/tools/tcp6.c"
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/rtnlprobe" "$REPO/test/sr-iii/tools/rtnlprobe.c"
 gcc -static -O2 -Wall -Wextra -o "$ROOT/test/sr6inject" "$REPO/test/sr-iii/tools/sr6inject.c"
-chmod +x "$ROOT/init" "$ROOT/test/"*.sh
+gcc -static -O2 -Wall -Wextra -o "$ROOT/test/failnth" "$REPO/test/sr-iv-b/failnth.c"
+chmod +x "$ROOT/init" "$ROOT/test/"*.sh "$ROOT/test/failnth"
 
 INITRAMFS_OUT="$(realpath -m "$ROOT").cpio.gz"
 (

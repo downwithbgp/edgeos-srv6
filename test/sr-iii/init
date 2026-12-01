@@ -113,6 +113,15 @@ netfilter_raw)
 	ISOL_RC=2
 	REG_RC=2
 	;;
+allocation_fault)
+	/test/allocation-fault.sh
+	FAULT_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	NET_RC=2
+	PROBE_RC=2
+	;;
 full)
 	/test/functional.sh; FUNC_RC=$?
 	/test/isolation.sh; ISOL_RC=$?
@@ -129,6 +138,7 @@ echo "SRIII_FUNCTIONAL_RC=${FUNC_RC:-2}"
 echo "SRIII_ISOLATION_RC=${ISOL_RC:-2}"
 echo "SRIII_NETFILTER_RC=${NET_RC:-2}"
 echo "SRIII_REGRESSION_RC=${REG_RC:-2}"
+echo "SRIII_FAULT_RC=${FAULT_RC:-2}"
 
 # Kmemleak, when present.
 if [ -e /sys/kernel/debug/kmemleak ]; then
@@ -149,7 +159,7 @@ if [ -n "$ISSUES" ]; then
 fi
 
 TOTAL=0
-for rc in "$NEG_RC" "$LIFE_RC" "${FUNC_RC:-2}" "${ISOL_RC:-2}" "${NET_RC:-2}" "${REG_RC:-2}" "${PROBE_RC:-2}"; do
+for rc in "$NEG_RC" "$LIFE_RC" "${FUNC_RC:-2}" "${ISOL_RC:-2}" "${NET_RC:-2}" "${REG_RC:-2}" "${PROBE_RC:-2}" "${FAULT_RC:-2}"; do
 	[ "$rc" -eq 2 ] && continue
 	[ "$rc" -ne 0 ] && TOTAL=1
 done

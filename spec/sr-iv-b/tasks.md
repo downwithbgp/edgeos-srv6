@@ -19,10 +19,10 @@ Status is updated as work lands.
 | A1c | Prepare the complete seven-scenario recovery sequence | PASS | private runbook; `recovery.md` |
 | A1d | Prepare the portable offline recovery package | PASS — payload verified; TFTP transfer tested | private portable package |
 | A1e | Identify owner physical actions | AWAITING OWNER ACTION | `recovery.md` |
-| A2 | Investigate why FAILSLAB did not trigger; prove a positive control | pending | `docs/phase-sr-iv-b/allocation-fault.md` |
-| A2b | Exercise module-load allocation failures and partial-init rollback | pending | fresh QEMU evidence |
-| A2c | Exercise route-state construction, cleanup and retry | pending | fresh QEMU evidence |
-| A2d | Restore injector state and record normal teardown | pending | fresh QEMU evidence |
+| A2 | Investigate why FAILSLAB did not trigger; prove a positive control | PASS — `ignore-gfp-wait=N`; socketpair positive control | `docs/phase-sr-iv-b/allocation-fault.md` |
+| A2b | Exercise module-load allocation failures and partial-init rollback | PASS — injected `-ENOMEM`; cleanup/retry PASS; registration rollback separately covered | `manifests/sr-iv-b/evidence/allocation-fault.log` |
+| A2c | Exercise route-state construction, cleanup and retry | PASS — `seg6_local_build_state` faults; no route left; retry PASS | `manifests/sr-iv-b/evidence/allocation-fault.log` |
+| A2d | Restore injector state and record normal teardown | PASS — refcount zero; module unloads | `manifests/sr-iv-b/evidence/allocation-fault.log` |
 | A3 | Rebuild the exact vendor candidate and confirm `25488f45...` | pending | `manifests/sr-iv-b/candidate.json` |
 | A3b | Execute functional, isolation, interop, MIPS and lifecycle suites | pending | evidence logs |
 | A4 | Scope insertion-only H2 security precisely | pending | `docs/phase-sr-iv-b/h2-security-scope.md` |

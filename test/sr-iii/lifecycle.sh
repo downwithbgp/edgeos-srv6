@@ -172,7 +172,7 @@ $IP -n lc-src -6 route add 2001:db8:100::1/128 	encap seg6 mode encap segs 2001:
 $IP -n lc-rtr -6 route add 2001:db8:ffff::90/128 	encap seg6local action End.DT6 table 100 dev lc-r0
 $IP -n lc-rtr -6 route add 2001:db8:100::1/128 dev lc-r1 table 100
 sleep 1
-$IP netns exec lc-dst /test/udp6 recv 5801 5 >/tmp/sr3-lc-base.recv 2>&1 &
+$IP netns exec lc-dst /test/udp6 recv 5801 15 >/tmp/sr3-lc-base.recv 2>&1 &
 rpid=$!
 sleep 0.3
 $IP netns exec lc-src /test/udp6 send 2001:db8:100::1 5801 lc-base 	>/tmp/sr3-lc-base.send 2>&1

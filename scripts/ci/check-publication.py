@@ -34,7 +34,8 @@ QEMU_MAC_PREFIXES = ("52:54:00:",)  # QEMU default NIC range
 # Official UISP documentation example addresses. They are documentation examples,
 # not production addressing, and are accepted only in SR-IV-B records.
 DOC_EXAMPLE_IPV4 = {"192.168.1.1", "192.168.1.10", "192.168.1.20"}
-DOC_EXAMPLE_PREFIXES = ("spec/sr-iv-b/", "docs/phase-sr-iv-b/")
+DOC_EXAMPLE_PREFIXES = ("spec/sr-iv-b/", "docs/phase-sr-iv-b/",
+                        "scripts/ci/check-publication.py")
 
 RULES = [
     ("private-key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"), "high"),
