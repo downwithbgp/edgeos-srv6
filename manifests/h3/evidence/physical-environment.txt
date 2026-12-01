@@ -1,0 +1,18 @@
+ip: ip utility, iproute2-ss171113
+ip_sha256: a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15
+kernel: 4.14.54-UBNT
+firmware: EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407
+kernel_taint_after_removal: 4097
+veth: loaded (stock module; no additional kernel module loaded)
+srv6_core_after_removal: absent
+candidate_sha256: 25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32
+candidate_size: 19452
+candidate_vermagic: 4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT
+harness_sha256: 416b2738ed37527f498f58c6c46f7b1195cf49b3319d3f80a45e8f53fbfa8947
+runner_sha256: c185b2c930be40ed10cc591f3d8481e8bb14faddf46f59921e7f9877c2bef843
+capture_invariants_sha256: d518f9b00e2dd42c319c8ad4983ae32ab91aab3053c70f30fb3ef85f009a86f7
+udp6_sha256: 2d4abfacc32cf3a5aa706fad5a0fe846a40493879a75f62bdafda73a3a1c6801
+tcp6_sha256: 12e220b82b9b2b0f3774529dfd57f23869684cfabf1649d22ec909f074b26ac4
+srv6sniff_sha256: 4011e136c4be7f6f72140a57f31f96977194c687a7dab17d7d4c62eebce2681b
+rtnlprobe_sha256: 13d560a58ff437e5aa95ccdc043d33416f49b6c8f9bda4153fdf4aa86378c816
+timeout_dependency: static Malta BusyBox timeout applet, SHA-256 738509f96c0f95b5d495bf2bfb15d32233a35b6134399b231dbb3fd0b6ed121c; userspace only, no kernel module

@@ -1,0 +1,255 @@
+{
+  "schema_version": "1.0",
+  "phase": "H3",
+  "execution_head": "032f4899f96ccf628d3ca32b9dcf65f0c542219f",
+  "execution_branch": "sr-iv-b/h2-readiness",
+  "executed_at_utc": "2026-12-01T10:44Z/2026-12-01T10:47Z",
+  "authorization": {
+    "owner_confirmed": true,
+    "physical_presence": true,
+    "local_power": true,
+    "independent_wired_recovery": true,
+    "offline_recovery_package_verified": true,
+    "maintenance_window": true,
+    "observer": true,
+    "shared_kernel_risk_accepted": true,
+    "recovery_rehearsed": false,
+    "stock_core_residual": "unwaived"
+  },
+  "target": {
+    "model": "ER-e50",
+    "firmware": "EdgeOS v3.0.1 build 5862409",
+    "running_image": "v3.0.1.5862409.250924.1407",
+    "kernel": "4.14.54-UBNT",
+    "iproute2": "ss171113"
+  },
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+    "router_verified": true,
+    "changed": false
+  },
+  "runtime": {
+    "harness_sha256": "416b2738ed37527f498f58c6c46f7b1195cf49b3319d3f80a45e8f53fbfa8947",
+    "runner_sha256": "c185b2c930be40ed10cc591f3d8481e8bb14faddf46f59921e7f9877c2bef843",
+    "capture_invariants_sha256": "d518f9b00e2dd42c319c8ad4983ae32ab91aab3053c70f30fb3ef85f009a86f7",
+    "udp6_sha256": "2d4abfacc32cf3a5aa706fad5a0fe846a40493879a75f62bdafda73a3a1c6801",
+    "tcp6_sha256": "12e220b82b9b2b0f3774529dfd57f23869684cfabf1649d22ec909f074b26ac4",
+    "srv6sniff_sha256": "4011e136c4be7f6f72140a57f31f96977194c687a7dab17d7d4c62eebce2681b",
+    "rtnlprobe_sha256": "13d560a58ff437e5aa95ccdc043d33416f49b6c8f9bda4153fdf4aa86378c816",
+    "timeout_dependency": {
+      "path": "/tmp/h3/bin/timeout",
+      "sha256": "738509f96c0f95b5d495bf2bfb15d32233a35b6134399b231dbb3fd0b6ed121c",
+      "kind": "static Malta BusyBox timeout applet",
+      "kernel_module": false
+    }
+  },
+  "preflight": {
+    "p0": "PASS",
+    "p1": "PASS",
+    "baseline_invariant_repeat": "PASS",
+    "resources": {
+      "mem_available_kb_min": 113344,
+      "rootfs_free_kb": 127452,
+      "tmp_free_kb_min": 120192,
+      "load_max": 1.71
+    },
+    "veth": "loaded; no additional kernel module",
+    "existing_srv6_routes": 0,
+    "existing_h3_namespaces_or_interfaces": 0,
+    "candidate_router_verified": true,
+    "concurrency": "no concurrent qualification activity observed"
+  },
+  "checkpoints": {
+    "H3-A": {
+      "status": "PASS",
+      "pass": 9,
+      "fail": 0,
+      "invariants": "PASS"
+    },
+    "H3-B": {
+      "status": "PASS",
+      "pass": 23,
+      "fail": 0,
+      "invariants": "PASS"
+    },
+    "H3-C": {
+      "status": "PASS",
+      "pass": 38,
+      "fail": 0,
+      "invariants": "PASS"
+    },
+    "H3-D": {
+      "status": "PASS",
+      "pass": 43,
+      "fail": 0,
+      "invariants": "PASS"
+    },
+    "H3-E": {
+      "status": "PASS",
+      "pass": 19,
+      "fail": 0,
+      "invariants": "PASS"
+    },
+    "teardown": {
+      "status": "PASS",
+      "refs": 0,
+      "invariants": "PASS"
+    },
+    "removal": {
+      "status": "PASS",
+      "rmmod_rc": 0,
+      "module_absent": true
+    },
+    "post_invariants": "PASS",
+    "overall": {
+      "pass": 151,
+      "fail": 0,
+      "skip": 0
+    }
+  },
+  "evidence": {
+    "log": "manifests/h3/evidence/physical-h3.log",
+    "log_sha256": "784ddc952ec66af24cdf12d50414f26ddf7b1721ab4c13b4c6303217fae3df9d",
+    "observer": "manifests/h3/evidence/physical-observer.log",
+    "observer_sha256": "5ab5d62869ec1e7b81f8990008d4ec15493465ce21d5b81b60707ff3df4ab46d",
+    "environment": "manifests/h3/evidence/physical-environment.txt",
+    "environment_sha256": "5d7fa88c2b0b100a09858c1b75e6a1d8f42b71e91ebe71531dd1e21229de680f",
+    "packets_dir": "manifests/h3/evidence/physical-packets/",
+    "packets_manifest": "manifests/h3/evidence/physical-packets/SHA256SUMS",
+    "packets_manifest_sha256": "a56e5db7a9192478992650a1bfcb29ffd08bb730141185468c9f21a736d821e7",
+    "packets": [
+      {
+        "file": "manifests/h3/evidence/physical-packets/b-src.cap",
+        "sha256": "2d4e6e2623b7ce599744cc4cb834c49400a3088e8b44c9627bba34af6ec51146",
+        "proves": "H3-B ingress: outer SRH, DA=SID_DT6, SL=0, inner source/destination preserved"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/b-mid.cap",
+        "sha256": "a212b518104a4fe0e7f88f44a8411eeaf7dde52a8164d7721944b97f4292823b",
+        "proves": "H3-B mid ingress: outer SRH and inner IPv6/UDP"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/b-term1.cap",
+        "sha256": "5033dc8756523662558d836a445dbda3b2e183ff80667cdd3a5cff8a1844310b",
+        "proves": "H3-B service egress: decapsulated inner packet, no SRH"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/b-dst.cap",
+        "sha256": "ca0555551b788738059e2db150530ac8b27b2b36ca223f1d99e269f8ada35964",
+        "proves": "H3-B destination delivery: inner service UDP"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/c-end-mid0.cap",
+        "sha256": "30c333435a532815c045560bd92666d92090f12379a2bda340089fb25460c0aa",
+        "proves": "H3-C End ingress: DA=SID_END, SL=1, two segments"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/c-end-mid1.cap",
+        "sha256": "e1acf634e97b345bb713affc2bf86e78eba1c8a1c6f295e11ca5db8c69b87732",
+        "proves": "H3-C End transit: DA=SID_DT6, SL=0"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/c-end-term1.cap",
+        "sha256": "1fa68f40dec30150413b06386caf9e2c90c6743f083d24e0046f2337dbe54937",
+        "proves": "H3-C End terminal: decapsulated service packet"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/c-endx-mid0.cap",
+        "sha256": "ffc7209ed5001e4e875ae20fddbc51d44aa74dc3b8780d322b7c63e4f8b9e8ee",
+        "proves": "H3-C End.X ingress: DA=SID_ENDX, SL=1"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/c-endx-mid1.cap",
+        "sha256": "7043652565cc9a42419d8ae93f8bb62f8c900d354b884eb6fafda040d3faf8f0",
+        "proves": "H3-C End.X transit: DA=SID_DT6, SL=0 with the mid main route removed"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/c-endx-term1.cap",
+        "sha256": "c0e49b8f1bb0fe48babe17d5b2b792405cc198b020414e86a03b11c330eed075",
+        "proves": "H3-C End.X terminal: decapsulated service packet"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/c-tcp-term1.cap",
+        "sha256": "7a9e762faea7faf50b89134c3d2420123071e85072870a5eb76b949183fe6cbe",
+        "proves": "H3-C TCP terminal: decapsulated TCP flow"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/d-401-term1.cap",
+        "sha256": "937bec6bd2d964719c5f88f44fe5e29772fdcef2451262cdd7bc8f2b4cf1ee98",
+        "proves": "H3-D table 401: decapsulated service packet"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/d-empty-mid1.cap",
+        "sha256": "f6d0b0fa00836600bb5d69419ffec14ec057f17e884892b98942a37fe0d23138",
+        "proves": "H3-D empty table 400: terminal SID reached, SL=0"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/d-empty-term1.cap",
+        "sha256": "f0729eac0fc5fe71de371608a42b13828e5b127ff70652fdba55f5ddc3b1b809",
+        "proves": "H3-D empty table 400: no service UDP on the egress"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/d-src3-mid.cap",
+        "sha256": "d5692f1bb78885c3a6f296dc9a499346b0808301649fd51089aaa9d4ab2357f0",
+        "proves": "H3-D source-dependent: inner source ::3 preserved"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/d-src1-mid.cap",
+        "sha256": "5f02f2bf63c4d3ab79863266a302e89023a476adadbd5aa34d5c99c565037d4d",
+        "proves": "H3-D source-dependent: inner source ::1 preserved"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/e-overhead-mid.cap",
+        "sha256": "cb7d9119f4b3a9e8b2b7097df2745683494a730736045e0a2e9314663239be60",
+        "proves": "H3-E encapsulation overhead: one-segment outer plen=1372"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/e-ptb-src.cap",
+        "sha256": "9f4f6e29687144226aa2a45a92ace762bb6523069f324eeec4f9d06a31fa5917",
+        "proves": "H3-E PMTUD: ICMPv6 Packet Too Big"
+      },
+      {
+        "file": "manifests/h3/evidence/physical-packets/e-unreach-src.cap",
+        "sha256": "71304c0d98d248f6f3a82c585ee2efd2edb50f9afab04e81b6304fd79b14137a",
+        "proves": "H3-E unreachable: ICMPv6 destination unreachable"
+      }
+    ],
+    "private_evidence": "Jayne:/home/vadim/edgeos-srv6-private/h3 (not committed)"
+  },
+  "kernel_diagnostics": {
+    "severe": 0,
+    "taint_before": 4097,
+    "taint_after": 4097,
+    "module_taint": "O",
+    "module_load_line_preserved": false,
+    "note": "the module load line was not preserved by the continuous dmesg collector due to the production log rate; the taint was read from /sys/module/srv6_core/taint at insertion and /proc/sys/kernel/tainted"
+  },
+  "production_invariants": {
+    "p1": "PASS",
+    "checkpoints": "PASS",
+    "post": "PASS",
+    "observer_down_intervals": 0,
+    "bgp": "2 neighbors / 1 established",
+    "vxlan": "2 interfaces"
+  },
+  "decision": "PASS",
+  "decision_scope": "isolated temporary H3 experiment; not production readiness",
+  "production_ready": false,
+  "security_waiver": false,
+  "stock_core_residual": "unwaived",
+  "hardware_offload": "NOT TESTED",
+  "performance": "NOT TESTED",
+  "recovery_rehearsed": false,
+  "h4_started": false,
+  "limitations": [
+    "no hardware acceleration or offload qualification",
+    "no throughput, packet-rate or performance testing",
+    "no production security readiness or security waiver; stock-core validator residual unwaived",
+    "no general SRv6 standards-compliance claim",
+    "recovery was prepared and available but not rehearsed",
+    "the staged userspace BusyBox timeout applet was required because EdgeOS lacks timeout; it is not a kernel module",
+    "the physical run used the isolated documentation-prefix topology only"
+  ]
+}

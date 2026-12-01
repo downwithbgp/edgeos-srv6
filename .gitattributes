@@ -16,3 +16,5 @@ manifests/sr-iv-b/evidence/*.log -whitespace
 manifests/h3/evidence/*.log -whitespace
 
 manifests/h3/evidence/* -whitespace
+
+manifests/h3/evidence/physical-packets/* -whitespace

@@ -5,9 +5,10 @@ MT7621 (EdgeRouter X / ER-e50).
 
 > **Status: research and qualification only. Not production-ready.**
 > There are no installation instructions, packages, releases, firmware images or
-> hardware-qualified artifacts. Do not deploy this on a production router. The stock
-> IPv6 module is not replaced, no module has been loaded on the physical target, and
-> physical MT7621 execution has not been performed. The security residual is unwaived.
+> production-qualified artifacts. Do not deploy this on a production router. The stock
+> IPv6 module is not replaced. The exact standalone module was temporarily loaded for the
+> isolated H3 experiment on the ER-X and removed normally; production deployment remains
+> unqualified and the security residual is unwaived.
 
 This repository exists to answer a narrow question: can the missing SRv6 data plane be
 added to the vendor 4.14.54 kernel as an independent GPL module, without replacing
@@ -27,16 +28,21 @@ MT7621; a configuration parser accepting a command is not kernel forwarding.
 
 | Layer | Status | What it means |
 |---|---|---|
-| Exact vendor ABI build | **PASS (build only)** | Module built against the vendor `4.14.54-UBNT` tree with GCC 6.3.0, exact vermagic and validated imports. It has never been loaded on the target. |
+| Exact vendor ABI build | **PASS** | Module built against the vendor `4.14.54-UBNT` tree with GCC 6.3.0, exact vermagic and validated imports. The exact artifact was loaded once in the isolated H3 experiment. |
 | Generic x86-64 4.14.54 runtime | **PASS** | Functional, negative, lifecycle, netfilter and isolation suites under KASAN, lockdep, RCU-debug and kmemleak. |
 | Generic MIPS Malta 4.14.54 runtime | **PASS** | End.DT6/End.X forwarding, multi-segment, withdrawal/recovery, table isolation, PMTUD and modern interop on a little-endian MIPS32r2 Malta guest. |
-| Physical MT7621 / ER-X | **NOT PERFORMED** | No module load/unload, no H2 execution, no firmware or bootloader change. H3 physical execution is prepared but **NOT AUTHORIZED**; the off-device Malta rehearsal passes. |
+| Physical MT7621 / ER-X | **PASS — isolated H3 experiment** | One exact-candidate insertion/removal; H3-A to H3-E actual forwarding; packet evidence; production invariants and observer PASS; no persistent install. Production readiness remains false and the stock-core residual unwaived. |
 | Restricted firewall enforcement | **PASS for the restricted model** | Destination-locator prefix, ingress interface and inner-FORWARD policy are effective. SRH-presence negation is not expressible with the stock matcher; SRH-less End.DT6 is accepted; Hop-by-Hop forms are dropped by the native stack before the SID. The SR-IV gap tests (SRH-less locator DROP, fragments, counter-backed enforcement) were **NOT EXECUTED**; see [`docs/phase-sr-iv/firewall-gaps.md`](docs/phase-sr-iv/firewall-gaps.md). |
 | FRR 10.7.1 integration | **BLOCKED** | `mgmtd` is shipped (`bin/mgmtd`) but the SR-III-C probe started only zebra/staticd. No functional zebra+mgmtd+staticd runtime or SID route install has been demonstrated. |
 | Production readiness | **false** | The stock-core security residual is unwaived and no production security waiver exists. |
 
 Decision record: [`ADR-0005`](docs/architecture/ADR-0005-sr-iii-c-decision.md). Phase
-evidence: [`docs/phase-sr-iii-c/results.md`](docs/phase-sr-iii-c/results.md).
+evidence: [`docs/phase-sr-iii-c/results.md`](docs/phase-sr-iii-c/results.md) and
+[`docs/phase-h3/physical-results.md`](docs/phase-h3/physical-results.md).
+
+The physical H3 PASS is limited to the isolated, temporary experiment; it is not production
+readiness, a security waiver, hardware offload/performance qualification or a recovery
+rehearsal.
 
 ## What the stock firmware provides
 
@@ -141,6 +147,6 @@ vendor source archives are not redistributed.
 | SR-III-B | Gate-closure candidates and exact vendor build | Exact ABI artifact; main gates still blocked |
 | SR-III-C | Root causes, MIPS forwarding, interop, FRR trace, firewall boundary | G5/G6/G7/G10 PASS; G9 BLOCKED; G8 restricted-model PASS; H2 BLOCKED |
 | SR-IV | Repository publication, recovery preparation, exact candidate, FRR runtime and SID anchor | In progress; H2 not authorized |
-| H3 | Isolated four-namespace forwarding harness, EdgeOS compatibility and Malta rehearsal | Off-device PASS; physical **NOT AUTHORIZED**; decision gate **NOT REACHED** |
+| H3 | Isolated four-namespace forwarding harness, EdgeOS compatibility, Malta rehearsal and physical execution | **PASS (isolated experiment)**; production not ready; decision gate reached; H4 not started |
 
 No release, tag, package or binary distribution exists.

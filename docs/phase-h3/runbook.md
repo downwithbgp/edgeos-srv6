@@ -1,18 +1,16 @@
 # H3 physical execution runbook
 
-Status: **PREPARED — NOT AUTHORIZED — NOT EXECUTED.** This document is not an
-authorization. H3 physical execution requires a separate explicit owner decision, a renewed
-recovery-readiness confirmation and an appropriate maintenance window. The rehearsal in
-[`rehearsal.md`](rehearsal.md) is not physical qualification.
+Status: **EXECUTED — H3 PASS for the isolated physical experiment.** This runbook was
+followed on 2026-12-01; the execution record is [`physical-results.md`](physical-results.md).
+No production-readiness or security-waiver claim is made.
 
 ## Preflight status
 
-The off-device preflight has been executed: the preserve-mode drill is **PASS** in Malta,
-`make check`, the candidate identity manifest, the harness audit and the invariant-tooling
-self-test are **PASS**. The fresh read-only production baseline, router kernel/`veth`
-confirmation, concurrency, resources, storage and namespace/interface-name checks are
-**BLOCKED** because they require owner-authorized router access. The owner authorization
-gate is **AWAITING_OWNER_ACTION**. Do not start P0 mutation until those checks are complete.
+The off-device and production preflight completed: preserve-mode drill, `make check`,
+candidate identity, harness audit, invariant tooling, fresh production baseline, router
+kernel/`veth`, concurrency, resources, storage, names and owner gate are **PASS**. The only
+runtime tooling addition was the userspace Malta BusyBox `timeout` applet (no kernel module).
+The physical execution followed this runbook; see [`physical-results.md`](physical-results.md).
 
 ## 1. Scope and boundary
 
@@ -252,15 +250,16 @@ frames for ICMPv6 error cases); positive receive window eight seconds; negative 
 window four seconds; per-`ip` command bound ten seconds; module-reference drain bound thirty
 seconds. No throughput, packet-rate or performance benchmarking.
 
-## 11. Owner actions — awaiting owner action
+## 11. Owner actions — completed for H3
 
-- Explicit H3 authorization and a maintenance window, separate from H2.
-- Renewed recovery-readiness confirmation and the verified offline recovery package.
-- Owner presence, local power access and independent wired recovery access.
-- An independently connected production observer.
-- No concurrent VXLAN, SADR, FRR or other qualification experiment.
-- Private evidence storage on Jayne and agreement on the publication-safe subset.
+- Explicit H3 authorization, maintenance window and owner presence were confirmed.
+- Recovery-readiness confirmation and the verified offline recovery package were confirmed;
+  recovery was not rehearsed.
+- Local power access and independent wired recovery access were confirmed.
+- An independent automated production-connectivity observer ran throughout with zero DOWN
+  intervals.
+- No concurrent VXLAN, SADR, FRR or other qualification experiment was observed.
+- Private evidence is preserved on Jayne.
 
-A documented procedure and a Malta rehearsal are not physical qualification. The H3
-decision gate remains **NOT REACHED** until the physical execution and teardown evidence
-exist.
+The runbook was executed for the isolated experiment. H3 PASS does not establish production
+readiness; recovery was not rehearsed and the stock-core residual remains unwaived.

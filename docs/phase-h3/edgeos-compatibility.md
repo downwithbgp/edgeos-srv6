@@ -1,8 +1,9 @@
 # H3 EdgeOS compatibility record
 
-Status: **PASS — off-device.** The exact EdgeOS 3.0.1 `ip` binary was extracted from the
-official firmware archive, identified, and exercised by the full H3 harness in the Malta
-4.14.54 reference guest. No physical router was touched.
+Status: **PASS — physical and off-device.** The exact EdgeOS 3.0.1 `ip` binary was
+extracted from the official firmware archive, exercised in the Malta 4.14.54 reference, and
+then used for the physical H3 harness on the ER-X. The router's `/sbin/ip` matches the
+extracted binary: `a60e853d…`, `ip utility, iproute2-ss171113`.
 
 ## Exact userland
 
@@ -36,7 +37,7 @@ harness does not depend on the EdgeOS `tcpdump`, `nc` or Python.
 | `ip -6 route ... from ADDR table N` | exercised |
 | `ip sr tunsrc set/show` | exercised |
 | `ping6 -c -W` | exercised |
-| `timeout -t SECS PROG` | exercised by the Malta BusyBox; the harness detects the available form and fails closed if none exists. Physical EdgeOS `timeout` support is confirmed at P0. |
+| `timeout -t SECS PROG` | Malta BusyBox form exercised; physical EdgeOS lacks `timeout`, so the static Malta BusyBox applet was staged in `/tmp/h3/bin` as a userspace-only harness dependency. |
 | `df`, `stat`, `awk`, `sed`, `grep`, `sort`, `head`, `tail`, `wc`, `tr`, `cut`, `date`, `readlink`, `rm`, `sleep`, `kill`, `dmesg`, `rmmod` | required by the harness |
 | `cmp`/`cksum` | used for initial-namespace invariant comparison |
 | `env` | **not required**; the harness uses `sh -c` assignments |
@@ -65,11 +66,15 @@ does not unload it.
 The SID route anchor is the B2-qualified veth anchor. Loopback is disqualified by the 4.14
 route promotion; `dummy` is not loaded.
 
+Physical EdgeOS does not provide a `timeout` command and its BusyBox build lacks the
+applet. The harness used the static Malta BusyBox `timeout` applet staged under `/tmp/h3/bin`
+(SHA-256 `738509f9…`) as a **userspace-only** dependency; no kernel module was loaded.
+
 ## Limits
 
-- This record proves grammar and utility compatibility in the Malta 4.14.54 reference. It
-  does not prove MT7621 hardware behaviour, switch-driver interaction, hardware offload or
-  production service coexistence.
+- This record proves grammar and utility compatibility in the Malta reference and the
+  physical harness. It does not prove switch-driver interaction, hardware offload,
+  performance, general standards compliance or production service coexistence.
 - The Malta guest does not expose `df`; the harness skipped the storage-statistics check
   there. The physical run sets `H3_REQUIRE_STORAGE=1` and fails if storage statistics are
   unavailable.

@@ -1,0 +1,5 @@
+FRAME iface=h3m0 len=157 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::1 nexthdr=43 hlim=64 tc=0 flow=0xf1249 plen=103 SRH type=4 hdrlen=4 first=1 sl=1 tag=0 nseg=2 seg=2001:db8:ffff::41 seg=2001:db8:ffff::1
+INNER_IPV6 src=2001:db8:10::3 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0xf1249 plen=23
+ INNER_UDP sport=42260 dport=5310 len=23 csum=0x5cae
+SNIFF_RESULT matched=1 wanted=1

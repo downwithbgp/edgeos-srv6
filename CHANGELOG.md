@@ -3,22 +3,20 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
-## Unreleased — H3
+## H3 — 2026-12-01
 
-- Prepare the isolated four-namespace veth harness for physical MT7621 SRv6 forwarding
-  qualification; no physical execution.
-- Record the exact EdgeOS `ip` compatibility: iproute2 `ss171113`, primary veth grammar,
-  netns, seg6/seg6local/End/End.X/End.DT6 and tunsrc.
-- Rehearse H3-A to H3-E, the abort drill and the preserve-mode drill on the Malta 4.14.54
-  reference: 146 pass, 0 fail, 6 reference-guest storage skips; clean teardown and normal
-  removal. The preserve drill leaves namespaces/SID/logs in place, copies evidence, cleans
-  up and verifies reference drain.
-- Record the off-device preflight PASS and the router/owner-gated checks as **BLOCKED /
-  AWAITING_OWNER_ACTION**; physical H3 remains **NOT TESTED** and the decision gate
-  **NOT REACHED**.
-- Add the physical P0/P1 runbook, read-only invariant capture/comparison, candidate and
-  gate manifests. Every physical checkpoint is **NOT TESTED**; the decision gate is
-  **NOT REACHED**; physical execution is **NOT AUTHORIZED**.
+- Execute the isolated physical H3 qualification on the production ER-X with the exact
+  H2-qualified candidate: one insertion and one normal removal; H3-A to H3-E 151 pass /
+  0 fail / 0 skip; actual SRH, End.DT6, End.X, TCP/UDP, isolation, PMTUD and ICMPv6
+  evidence.
+- Every checkpoint and post-removal production invariant comparison PASS; independent
+  observer zero DOWN intervals; no severe kernel diagnostics; BGP 2/1 and both VXLAN
+  interfaces intact; no persistent module or autoload; `/tmp/h3` staging removed.
+- **H3 PASS for the isolated experiment.** Production readiness is false; the stock-core
+  validator residual remains unwaived; recovery was not rehearsed; H4 was not started.
+- The off-device harness, exact EdgeOS `ip` compatibility, Malta rehearsal, preserve-mode
+  drill, invariant tooling and publication-safe evidence are recorded in `docs/phase-h3/`
+  and `manifests/h3/`.
 
 ## Unreleased — SR-IV
 

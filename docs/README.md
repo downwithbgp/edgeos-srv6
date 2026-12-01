@@ -24,7 +24,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | SR-III-B | [`phase-sr-iii-b/`](phase-sr-iii-b/) — exact vendor build and gate-closure candidates |
 | SR-III-C | [`phase-sr-iii-c/`](phase-sr-iii-c/) — root causes, MIPS forwarding, interop, FRR trace, firewall boundary, Strategy B |
 | SR-IV | [`phase-sr-iv/`](phase-sr-iv/) — publication, recovery, candidate, FRR runtime, SID anchor, firewall gaps |
-| H3 | [`phase-h3/`](phase-h3/) — off-device four-namespace harness, Malta rehearsal, physical runbook; physical **NOT AUTHORIZED** |
+| H3 | [`phase-h3/`](phase-h3/) — isolated four-namespace harness; H3 PASS physical experiment; production not ready; H4 not started |
 
 ## Architecture
 
@@ -60,7 +60,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | [`../manifests/srv6-fix-inventory.csv`](../manifests/srv6-fix-inventory.csv) | Post-4.14.54 fix inventory |
 | [`../manifests/frr-interop.csv`](../manifests/frr-interop.csv) | FRR behaviour / kernel encoding matrix |
 | `../manifests/sr-ii` … `sr-iv` | Per-phase gates, artifacts, traceability and evidence |
-| [`../manifests/h3`](../manifests/h3) | H3 candidate, gates, rehearsal evidence and per-checkpoint statuses |
+| [`../manifests/h3`](../manifests/h3) | H3 candidate, gates, physical results and publication-safe evidence |
 
 ## Repository policy
 
