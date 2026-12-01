@@ -1,0 +1,50 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# SR-IV-B B4 firewall-gap guest init.  Loads the legacy netfilter kernel
+# modules and the frozen srv6_core candidate, runs the gap suite, and reports
+# a single test status.  This is a disposable reference guest only.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /tmp /var/run /sys/kernel/debug
+mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null || true
+
+echo "SRIVB_FIREWALL_GAPS_BOOT $(uname -a)"
+
+boot_fail() {
+	echo "SRIVB_FIREWALL_GAPS_BOOT_FAIL $*"
+	dmesg
+	poweroff -f
+}
+
+insmod /lib/modules/ipv6.ko 2>/tmp/fwg-ipv6.err || \
+	boot_fail "ipv6: $(cat /tmp/fwg-ipv6.err)"
+echo "SRIVB_FIREWALL_GAPS_IPV6"
+KREL="$(uname -r)"
+for m in nf_reject_ipv6 ip6_tables ip6table_filter ip6table_mangle \
+	ip6table_raw ip6t_REJECT ip6t_rt nf_tables_ipv6 nf_tables_inet; do
+	if [ -f "/lib/modules/$KREL/$m.ko" ]; then
+		insmod "/lib/modules/$KREL/$m.ko" 2>/tmp/fwg-nf-$m.err || \
+			echo "SRIVB_FIREWALL_GAPS_NF_LOAD_FAIL $m: $(cat /tmp/fwg-nf-$m.err)"
+	fi
+done
+insmod /lib/modules/srv6_core.ko 2>/tmp/fwg-srv6.err || \
+	boot_fail "srv6_core: $(cat /tmp/fwg-srv6.err)"
+echo "SRIVB_FIREWALL_GAPS_MODULES"
+cat /proc/modules
+
+/test/firewall-gaps.sh
+RC=$?
+echo "SRIVB_FIREWALL_GAPS_RC=$RC"
+
+ISSUES="$(dmesg | grep -E 'BUG:|Oops|WARNING:|general protection|refcount_t|possible circular locking|list_del corruption|use-after-free' | grep -v 'debug enabled' || true)"
+if [ -n "$ISSUES" ]; then
+	echo "SRIVB_FIREWALL_GAPS_DMESG_ISSUES"
+	echo "$ISSUES"
+fi
+TOTAL=$RC
+[ -n "$ISSUES" ] && TOTAL=1
+echo "SRIII_TEST_RC=$TOTAL"
+dmesg > /tmp/final-dmesg.txt
+poweroff -f

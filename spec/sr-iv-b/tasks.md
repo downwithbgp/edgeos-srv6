@@ -35,7 +35,7 @@ Status is updated as work lands.
 | B1 | Establish zebra+mgmtd+staticd+vtysh and an ordinary static route | PASS — clients 1/2; vtysh route in running config, `show ip route` and kernel RIB | `docs/phase-sr-iv-b/frr-runtime.md` |
 | B2 | Qualify the dummy SID anchor and refresh the anchor matrix | PASS — dummy/veth/eth0 unicast + End.DT6 forwarding; admin/removal/namespace transitions clean; lo unreachable | `docs/phase-sr-iv-b/sid-anchor.md` |
 | B3 | FRR SID programming and active-forwarding evidence | PASS — explicit SID function 16; kernel `action End.DT6 table main dev sr0`; 128-byte forwarding and withdrawal PASS; no kernel VRF | `docs/phase-sr-iv-b/frr-sid.md` |
-| B4 | Execute the active-forwarding firewall gap tests | pending | `docs/phase-sr-iv-b/firewall-gaps.md` |
+| B4 | Execute the active-forwarding firewall gap tests | PASS — 29/0/1; SRH-less locator DROP, 2-fragment allow/drop and unauthorized-SID/ingress controls counter-verified; EdgeOS PREROUTING not native | `docs/phase-sr-iv-b/firewall-gaps.md` |
 
 ## Gate and closeout
 

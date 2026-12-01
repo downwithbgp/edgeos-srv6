@@ -17,7 +17,7 @@ Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
 | [`frr-runtime.md`](frr-runtime.md) | PASS — ordinary static route through vtysh/mgmtd/staticd/zebra | zebra + mgmtd + staticd + vtysh and ordinary static route |
 | [`sid-anchor.md`](sid-anchor.md) | PASS — dummy/veth/eth0 unicast + End.DT6 forwarding; lo unreachable; transitions and teardown clean | dummy/Ethernet/veth/loopback anchor matrix |
 | [`frr-sid.md`](frr-sid.md) | PASS — classic table-based End.DT6 through vtysh/mgmtd/zebra/staticd with `sr0`; forwarding and withdrawal verified | FRR SID programming and active-forwarding evidence |
-| `firewall-gaps.md` | pending | SRH-less locator DROP, fragments and unauthorized SID |
+| [`firewall-gaps.md`](firewall-gaps.md) | PASS — SRH-less locator DROP, 2-fragment policy and unauthorized-SID controls with counters; EdgeOS PREROUTING non-native | SRH-less locator DROP, fragments and unauthorized SID |
 | `results.md` | pending | Decision gate, remaining prerequisites and owner actions |
 
 Specification: [`../../spec/sr-iv-b/requirements.md`](../../spec/sr-iv-b/requirements.md),
