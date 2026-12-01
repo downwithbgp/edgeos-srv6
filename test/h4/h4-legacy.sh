@@ -180,10 +180,13 @@ create_topology() {
 	route h4e1 "" $SERVICE via 2001:db8:4e01::1 || return 1
 	route h4e2 "" $SERVICE via 2001:db8:4e02::1 || return 1
 	route h4u "" $ERX_LOC::/64 via 2001:db8:bad::1 || return 1
+	# Respect the requested matrix values: the experiment interfaces follow
+	# the global setting and the ingress interface follows H4_UL_SEG6.
 	for f in /proc/sys/net/ipv6/conf/h4*/seg6_enabled; do
-		[ -e "$f" ] && echo 1 >"$f" 2>/dev/null || true
+		[ -e "$f" ] && echo "${H4_ALL_SEG6:-1}" >"$f" 2>/dev/null || true
 	done
-	echo 1 >"/proc/sys/net/ipv6/conf/$UL/seg6_enabled" 2>/dev/null || true
+	echo "${H4_UL_SEG6:-1}" >"/proc/sys/net/ipv6/conf/$UL/seg6_enabled" \
+		2>/dev/null || true
 }
 
 install_routes() {

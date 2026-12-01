@@ -65,6 +65,122 @@ def load(name: str) -> dict:
         return json.load(fh)
 
 
+REQUIRED_MUTATION_FIELDS = (
+    "id", "target", "namespace", "object", "identity", "before", "intended",
+    "ownership", "security", "cleanup", "failure", "authorization",
+    "rehearsal", "evidence",
+)
+REQUIRED_OBJECT_CLASSES = (
+    "kernel-module", "sysctl", "tunnel-source", "interface", "namespaces+veths",
+    "address", "route", "firewall", "link-mtu",
+)
+REQUIRED_DRILLS = (
+    "route_removal_failure", "sysctl_restoration_failure",
+    "boundary_set_mismatch", "module_reference_not_drained", "partial_setup",
+    "abort_mode", "preserve_mode", "drain_failure",
+)
+
+
+def check_mutations(bad: int) -> int:
+    """Validate the machine-readable physical mutation manifest."""
+    try:
+        man = load("mutations.json")
+    except (OSError, json.JSONDecodeError) as exc:
+        return bad + fail(f"mutations: load: {exc}")
+    if man.get("schema_version") != "1.0" or man.get("phase") != "H4":
+        bad += fail("mutations: unexpected schema/phase")
+    if man.get("physical_executed") is not False:
+        bad += fail("mutations: physical_executed must be false")
+    if man.get("candidate", {}).get("sha256") != CANDIDATE:
+        bad += fail("mutations: candidate mismatch")
+
+    transport = man.get("transport", {})
+    if transport.get("vxlan_configuration_changed") is not False:
+        bad += fail("mutations: the VXLAN configuration must be unchanged")
+    for key in ("initial_ns_forwarding_changed", "initial_ns_default_route_changed",
+                "initial_ns_accept_ra_changed", "initial_ns_sid_or_locator_routes",
+                "h4_hostfwd_chain"):
+        if transport.get(key) is not False:
+            bad += fail(f"mutations: transport.{key} must be false")
+    if "macvlan" not in str(transport.get("selected", "")):
+        bad += fail("mutations: the selected transport must be the macvlan attach")
+
+    mutations = man.get("mutations", [])
+    if not isinstance(mutations, list) or not mutations:
+        return bad + fail("mutations: no entries")
+    seen = set()
+    classes = set()
+    for entry in mutations:
+        mid = entry.get("id", "<unnamed>")
+        if mid in seen:
+            bad += fail(f"mutations: duplicate id {mid}")
+        seen.add(mid)
+        classes.add(entry.get("object", ""))
+        for field in REQUIRED_MUTATION_FIELDS:
+            if not entry.get(field):
+                bad += fail(f"mutations: {mid} missing {field}")
+        evidence = ROOT / str(entry.get("evidence", ""))
+        if not evidence.is_file():
+            bad += fail(f"mutations: {mid} evidence missing {evidence}")
+        if entry.get("target") not in ("erx", "jayne"):
+            bad += fail(f"mutations: {mid} target must be erx or jayne")
+    for klass in REQUIRED_OBJECT_CLASSES:
+        if klass not in classes:
+            bad += fail(f"mutations: no entry covers {klass}")
+
+    # Every firewall entry must carry its exact rule set, and each rule's
+    # comment must appear in the executable harness so the manifest cannot
+    # drift from the implementation.
+    harness = ""
+    for name in ("test/h4/h4-legacy.sh", "scripts/h4/run-rehearsal.py"):
+        path = ROOT / name
+        if path.is_file():
+            harness += path.read_text(encoding="utf-8", errors="replace")
+    rule_entries = [e for e in mutations if e.get("object") == "firewall"]
+    if not rule_entries:
+        bad += fail("mutations: no firewall rule set recorded")
+    for entry in rule_entries:
+        rules = entry.get("rules", [])
+        if not rules:
+            bad += fail(f"mutations: {entry.get('id')} has no rules")
+            continue
+        for jump in entry.get("jumps", []):
+            chain = jump.rsplit("-j ", 1)[-1].strip()
+            if chain not in harness:
+                bad += fail(f"mutations: {entry.get('id')} jump to {chain} "
+                            "absent from the harness")
+        for rule in rules:
+            if "--comment" not in rule:
+                bad += fail(f"mutations: {entry.get('id')} rule without comment")
+                continue
+            comment = rule.split("--comment", 1)[1].strip().split()[0].strip('"')
+            family = comment.rsplit("-", 1)[0] if comment.count("-") > 1 else comment
+            if comment not in harness and family not in harness:
+                bad += fail(f"mutations: {entry.get('id')} rule {comment} "
+                            "absent from the harness")
+
+    assertions = man.get("assertions", [])
+    if len(assertions) < 5:
+        bad += fail("mutations: expected at least five assertions")
+    for entry in assertions:
+        for field in ("id", "target", "object", "identity", "claim", "evidence"):
+            if not entry.get(field):
+                bad += fail(f"mutations: assertion {entry.get('id')} missing {field}")
+
+    behavior = man.get("failure_behaviour", {})
+    for drill in REQUIRED_DRILLS:
+        if not behavior.get(drill):
+            bad += fail(f"mutations: failure_behaviour missing {drill}")
+
+    order = man.get("cleanup_order", [])
+    if len(order) < 10:
+        bad += fail("mutations: cleanup_order must have the full ordered sequence")
+    if not any("never forced" in str(step) or "normal module removal" in str(step)
+               for step in order):
+        bad += fail("mutations: cleanup_order must state normal module removal")
+    return bad
+
+
 def main() -> int:
     bad = 0
     try:
@@ -73,6 +189,8 @@ def main() -> int:
         rehearsal = load("rehearsal.json")
     except (OSError, json.JSONDecodeError) as exc:
         return fail(f"manifest load: {exc}")
+
+    bad += check_mutations(0)
 
     for name, obj in (("candidate", cand), ("gates", gates),
                       ("rehearsal", rehearsal)):
