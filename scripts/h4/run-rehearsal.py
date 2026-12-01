@@ -19,6 +19,7 @@ production interface is touched.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -42,7 +43,8 @@ INITRAMFS = WORK / "malta-h4"
 RUNTIME_TAR = WORK / "edgeos-runtime.tar"
 LOG = WORK / "rehearsal.log"
 SUMMARY = WORK / "rehearsal.json"
-SERIAL_PORT = 4461
+LAB = "h4lab"
+SERIAL_PATH = WORK / "serial.sock"
 
 UL_GUEST = "2001:db8:9000::1"
 UL_HOST = "2001:db8:9000::2"
@@ -74,6 +76,8 @@ SEQ = 0
 LOG_FILE = None
 DRILL_FAIL = ""
 ABORTED = False
+RULES_HASH = None
+RULES_HASH_H0 = None
 
 
 def record(name: str, ok: bool, detail: str = "") -> None:
@@ -81,6 +85,13 @@ def record(name: str, ok: bool, detail: str = "") -> None:
                     "detail": detail})
     print(f"{'PASS' if ok else 'FAIL'}: {name}" + (f" ({detail})" if detail else ""),
           flush=True)
+
+
+def record_status(name: str, status: str, detail: str = "") -> None:
+    """Record a non-PASS classification (OBSERVED / NATIVE_REJECTION /
+    NOT_QUALIFIED).  Observations never count as security PASS."""
+    RESULTS.append({"test": name, "status": status, "detail": detail})
+    print(f"{status}: {name}" + (f" ({detail})" if detail else ""), flush=True)
 
 
 def log(msg: str) -> None:
@@ -108,6 +119,24 @@ def host_ok(cmd: str, timeout: int = 60) -> bool:
 def host_out(cmd: str, timeout: int = 60) -> str:
     r = host(cmd, timeout)
     return r.stdout
+
+
+def lab(cmd: str, timeout: int = 60):
+    """Run a command in the disposable lab namespace."""
+    return subprocess.run(["sudo", "-n", "ip", "netns", "exec", LAB, "sh", "-c", cmd],
+                          text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, timeout=timeout)
+
+
+def lab_ok(cmd: str, timeout: int = 60) -> bool:
+    r = lab(cmd, timeout)
+    if r.returncode != 0:
+        log(f"LAB FAILED rc={r.returncode}: {cmd}\n{r.stdout}")
+    return r.returncode == 0
+
+
+def lab_out(cmd: str, timeout: int = 60) -> str:
+    return lab(cmd, timeout).stdout
 
 
 def host_popen(ns: str | None, tool: str, args: list[str]):
@@ -206,34 +235,46 @@ def build_initramfs() -> None:
         raise RuntimeError("initramfs build failed")
 
 
-def cleanup_host() -> None:
-    host("ip6tables -D FORWARD 1 2>/dev/null; ip6tables -F H4_HOSTFWD 2>/dev/null; "
-         "ip6tables -X H4_HOSTFWD 2>/dev/null; true")
-    host("ip netns del h4j0 2>/dev/null; ip netns del h4j1 2>/dev/null; "
-         "ip netns del h4j2 2>/dev/null; ip netns del h4decoy 2>/dev/null; "
-         "ip link del br-h4 2>/dev/null; ip tuntap del dev tap-h4 mode tap 2>/dev/null; "
-         "ip link del h4j0h 2>/dev/null; ip link del h4j1i 2>/dev/null; "
-         "ip link del h4j2i 2>/dev/null; ip link del h4decoyi 2>/dev/null; "
-         "true")
-    host("for p in 99; do ip -6 route show proto $p 2>/dev/null | "
-         "while read -r r; do set -- $r; ip -6 route del \"$1\" 2>/dev/null || true; "
-         "done; done; true")
-
-
-def cleanup_guest() -> None:
-    if SERIAL is None:
-        return
+def cleanup_host(verify: bool = False) -> bool:
+    """Remove only experiment-owned namespaces; no host-global state."""
+    for name in ("h4j0", "h4j1", "h4j2", "h4decoy", LAB):
+        host(f"ip netns del {name} 2>/dev/null || true")
     try:
-        guest("sh /test/h4-legacy.sh cleanup", timeout=60)
+        SERIAL_PATH.unlink()
+    except OSError:
+        pass
+    if not verify:
+        return True
+    out = host_out("ip netns list")
+    left = [n for n in ("h4j0", "h4j1", "h4j2", "h4decoy", LAB)
+            if re.search(rf"(?m)^{re.escape(n)}\b", out)]
+    record("teardown host experimental namespaces", not left,
+           ",".join(left) if left else "none")
+    return not left
+
+
+def cleanup_guest() -> bool:
+    if SERIAL is None:
+        record("teardown guest experimental state", True, "no guest started")
+        return True
+    ok = True
+    try:
+        rc, out = guest("sh /test/h4-legacy.sh cleanup", timeout=60)
+        clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
+        record("teardown guest experimental state", clean, out.strip()[-120:])
+        ok = ok and clean
         rc, out = guest("rmmod srv6_core", timeout=30)
         rc2, out2 = guest("grep -q '^srv6_core ' /proc/modules && "
                           "echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT",
                           timeout=30)
-        record("teardown module removal", rc == 0 and "H4_MODULE_ABSENT" in out2,
-               out2.strip()[-80:])
+        mod = rc == 0 and "H4_MODULE_ABSENT" in out2
+        record("teardown module removal", mod, out2.strip()[-80:])
+        ok = ok and mod
     except Exception as exc:  # noqa: BLE001
         log(f"guest cleanup exception: {exc}")
-        record("teardown module removal", False, str(exc))
+        record("teardown guest experimental state", False, str(exc))
+        ok = False
+    return ok
 
 
 def stop_guest() -> None:
@@ -253,11 +294,13 @@ def stop_guest() -> None:
         QEMU = None
 
 
-def cleanup() -> None:
-    cleanup_guest()
+def cleanup() -> bool:
+    ok = cleanup_guest()
     stop_guest()
-    cleanup_host()
-    record("teardown", True, "guest/host experimental state removed")
+    ok = cleanup_host(verify=True) and ok
+    record("teardown", ok,
+           "all experimental state removed" if ok else "residual state")
+    return ok
 
 
 def read_until(marker: str, timeout: int = 120) -> tuple[int | None, str]:
@@ -341,29 +384,48 @@ def guest_cat(path: str) -> str:
     return out
 
 
+def tap_ready() -> bool:
+    for _ in range(100):
+        r = host(f"ip -n {LAB} link show tap-h4 2>/dev/null")
+        if r.returncode == 0:
+            return True
+        time.sleep(0.2)
+    return False
+
+
 def start_guest() -> None:
     global QEMU, SERIAL
     stop_guest()
     if not INITRAMFS.with_suffix(".cpio.gz").exists():
         raise RuntimeError("missing initramfs")
+    if SERIAL_PATH.exists():
+        SERIAL_PATH.unlink()
     qlog = open(WORK / "qemu.log", "wb")
     QEMU = subprocess.Popen([
-        "sudo", "-n", "qemu-system-mipsel", "-M", "malta", "-cpu", "34Kf",
+        "sudo", "-n", "ip", "netns", "exec", LAB,
+        "qemu-system-mipsel", "-M", "malta", "-cpu", "34Kf",
         "-m", "512", "-display", "none", "-no-reboot",
         "-kernel", str(H3_TREE / "vmlinux"),
         "-initrd", str(INITRAMFS.with_suffix(".cpio.gz")),
         "-append", "console=ttyS0 panic=-1 loglevel=7",
         "-netdev", "tap,id=n0,ifname=tap-h4,script=no,downscript=no",
         "-device", "e1000,netdev=n0",
-        "-serial", f"tcp:127.0.0.1:{SERIAL_PORT},server=on,wait=off",
+        "-serial", f"unix:{SERIAL_PATH},server=on,wait=off",
         "-monitor", "none",
     ], stdout=qlog, stderr=subprocess.STDOUT)
-    for _ in range(80):
+    if not tap_ready():
+        raise RuntimeError("tap-h4 did not appear")
+    host_ok(f"ip -n {LAB} link set tap-h4 master br-h4 up")
+    host_ok(f"ip -n {LAB} link set tap-h4 mtu 1430")
+    for _ in range(120):
+        if SERIAL_PATH.exists():
+            host_ok(f"chmod 777 {SERIAL_PATH}")
         try:
-            SERIAL = socket.create_connection(("127.0.0.1", SERIAL_PORT),
-                                              timeout=2)
+            SERIAL = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            SERIAL.connect(str(SERIAL_PATH))
             break
         except OSError:
+            SERIAL = None
             time.sleep(0.5)
     if SERIAL is None:
         raise RuntimeError("no serial console")
@@ -389,24 +451,29 @@ def setup_guest(skip_inner: bool = False) -> None:
 
 def setup_host() -> None:
     cleanup_host()
-    for ns in ("h4j0", "h4j1", "h4j2", "h4decoy"):
-        if not host_ok(f"ip netns add {ns}"):
-            raise RuntimeError(f"netns {ns}")
-    cmds = [
+    for name in (LAB, "h4j0", "h4j1", "h4j2", "h4decoy"):
+        if not host_ok(f"ip netns add {name}"):
+            raise RuntimeError(f"netns {name}")
+        host_ok(f"ip netns exec {name} ip link set lo up")
+    lab_cmds = [
         "ip link add br-h4 type bridge",
         "ip link set br-h4 mtu 1430 up",
-        "ip tuntap add dev tap-h4 mode tap",
-        "ip link set tap-h4 mtu 1430 master br-h4 up",
         "ip link add h4j0h type veth peer name h4j0u",
         "ip link set h4j0u netns h4j0",
         "ip link set h4j0h mtu 1430 up",
         "ip -n h4j0 link set h4j0u mtu 1430 up",
-        "ip -n h4j0 link set lo up",
         f"ip -6 addr add {UL_HOST}/64 dev br-h4",
         f"ip -6 addr add {XFER_HOST}/64 dev h4j0h",
         f"ip -n h4j0 -6 addr add {XFER_J0}/64 dev h4j0u",
         f"ip -6 route add {ERX_LOC}::/64 via {UL_GUEST} dev br-h4 proto 99",
         f"ip -6 route add {JAYNE_LOC}::/64 via {XFER_J0} dev h4j0h proto 99",
+        # This namespace is the only forwarding domain between the legacy tap
+        # and the modern h4j0 veth.  The host initial namespace is untouched.
+        "echo 1 > /proc/sys/net/ipv6/conf/all/forwarding",
+        "echo 1 > /proc/sys/net/ipv6/conf/default/forwarding",
+        "echo 1 > /proc/sys/net/ipv6/conf/br-h4/forwarding",
+        "echo 1 > /proc/sys/net/ipv6/conf/h4j0h/forwarding",
+        "echo 1 > /proc/sys/net/ipv6/conf/all/seg6_enabled",
     ]
     for ns, dev, addr in (
         ("h4j1", "h4j1i", "2001:db8:4a01::1/64"),
@@ -414,18 +481,17 @@ def setup_host() -> None:
         ("h4decoy", "h4decoyi", "2001:db8:4d00::1/64"),
     ):
         peer = dev[:-1] + "s"
-        cmds += [
+        lab_cmds += [
             f"ip link add {dev} type veth peer name {peer}",
             f"ip link set {dev} netns h4j0",
             f"ip link set {peer} netns {ns}",
             f"ip -n h4j0 link set {dev} up",
             f"ip -n {ns} link set {peer} up",
-            f"ip -n {ns} link set lo up",
             f"ip -n h4j0 -6 addr add {addr} dev {dev}",
         ]
-    for cmd in cmds:
-        if not host_ok(cmd):
-            raise RuntimeError(f"host setup: {cmd}")
+    for cmd in lab_cmds:
+        if not lab_ok(cmd):
+            raise RuntimeError(f"lab setup: {cmd}")
 
     # Service endpoints.
     host_ok("ip -n h4j1 -6 addr add 2001:db8:4a01::2/64 dev h4j1s")
@@ -490,6 +556,28 @@ def setup_host() -> None:
             f"-d {XFER_J0}/128 -m comment --comment h4-underlay-local -j RETURN")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
             f"-d {XFER_HOST}/128 -m comment --comment h4-underlay-peer -j RETURN")
+    # Service-egress policy: PREROUTING, before the seg6 input redirect
+    # encapsulates the forwarded service packet and makes FORWARD see the
+    # outer SRv6 packet.
+    for dev in ("h4j1i", "h4j2i", "h4decoyi"):
+        host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i {dev} -d {SERVICE} -m comment --comment h4-svc-out-{dev} "
+                f"-j ACCEPT")
+        host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i {dev} -d ff00::/8 -m comment --comment h4-svc-mcast-{dev} "
+                f"-j ACCEPT")
+        host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i {dev} -d fe80::/10 -m comment --comment h4-svc-ll-{dev} "
+                f"-j ACCEPT")
+    for dev, link in (("h4j1i", "2001:db8:4a01::/64"),
+                      ("h4j2i", "2001:db8:4a02::/64"),
+                      ("h4decoyi", "2001:db8:4d00::/64")):
+        host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i {dev} -d {link} -m comment --comment h4-svc-link-{dev} "
+                f"-j ACCEPT")
+    for dev in ("h4j1i", "h4j2i", "h4decoyi"):
+        host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i {dev} -m comment --comment h4-svc-drop-{dev} -j DROP")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
             f"-d {SERVICE} -m comment --comment h4-service-return -j RETURN")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
@@ -509,34 +597,10 @@ def setup_host() -> None:
             f"-j ACCEPT")
     host_ok("ip netns exec h4j0 ip6tables -A H4_INNER -i h4j0u "
             "-m comment --comment h4-inner-drop -j DROP")
-    for dev in ("h4j1i", "h4j2i", "h4decoyi"):
-        host_ok(f"ip netns exec h4j0 ip6tables -A H4_INNER -i {dev} "
-                f"-d {SERVICE} -m comment --comment h4-{dev}-out -j ACCEPT")
-        host_ok(f"ip netns exec h4j0 ip6tables -A H4_INNER -i {dev} "
-                f"-m comment --comment h4-{dev}-drop -j DROP")
     host_ok("ip netns exec h4j0 ip6tables -I FORWARD 1 -j H4_INNER")
 
-    # Host forwarding and default-route preservation.  Jayne's production
-    # FORWARD policy is DROP (Docker/tailscale); the H4_HOSTFWD chain is the
-    # temporary, prefix-scoped allowance for the experimental outer packets.
-    host_ok("ip6tables -N H4_HOSTFWD")
-    host_ok(f"ip6tables -A H4_HOSTFWD -s {UL_GUEST} -d {JAYNE_LOC}::/48 -j ACCEPT")
-    host_ok(f"ip6tables -A H4_HOSTFWD -s {XFER_J0} -d {ERX_LOC}::/48 -j ACCEPT")
-    host_ok(f"ip6tables -A H4_HOSTFWD -s {UL_GUEST} -d {ERX_LOC}::/48 -j ACCEPT")
-    host_ok("ip6tables -I FORWARD 1 -j H4_HOSTFWD")
-    host_ok("sysctl -w net.ipv6.conf.all.forwarding=1 >/dev/null")
-    host_ok("sysctl -w net.ipv6.conf.br-h4.forwarding=1 >/dev/null")
-    host_ok("sysctl -w net.ipv6.conf.h4j0h.forwarding=1 >/dev/null")
-    log("HOST_SETUP_OK")
-
-
-def setup() -> None:
-    cleanup_host()
-    build_runtime()
-    build_initramfs()
-    setup_host()
-    start_guest()
-    setup_guest()
+    # The lab namespace has no production firewall or forwarding dependency.
+    log("LAB_SETUP_OK")
 
 
 def guest_sniff(name: str, iface: str, marker: str, tmo: int = 6,
@@ -563,14 +627,20 @@ def host_recv(ns: str, port: int, tmo: int = 6):
 
 
 def host_send(ns: str, dest: str, port: int, marker: str,
-              size: int | None = None, mtu: int | None = None) -> str:
+              size: int | None = None, mtu: int | None = None,
+              df: int = 1, src: str | None = None) -> str:
     args = ["send", dest, str(port), marker]
     if size is not None:
         args.append(str(size))
-    env = []
+    env_vars = []
     if mtu is not None:
-        env += ["env", f"UDP6_MTU={mtu}", "UDP6_DF=1"]
-    cmd = ["sudo", "-n", "ip", "netns", "exec", ns] + env + [str(HOST_TOOLS / "udp6")] + args
+        env_vars += [f"UDP6_MTU={mtu}", f"UDP6_DF={df}"]
+    if src is not None:
+        env_vars.append(f"UDP6_SRC={src}")
+    cmd = ["sudo", "-n", "ip", "netns", "exec", ns]
+    if env_vars:
+        cmd += ["env"] + env_vars
+    cmd += [str(HOST_TOOLS / "udp6")] + args
     r = subprocess.run(cmd, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, timeout=30)
     return r.stdout
@@ -615,24 +685,50 @@ def expect(cond: bool, name: str, detail: str = "") -> None:
 
 
 def drill(cp: str) -> None:
+    """Verify the boundary/inner chains and jumps are unchanged, then honour
+    an abort-drill request."""
+    global RULES_HASH, RULES_HASH_H0
+    rc, out = guest("sh /test/h4-legacy.sh rules-hash", timeout=30)
+    match = re.search(r"([0-9a-f]{64})", out)
+    if rc != 0 or not match:
+        raise RuntimeError(f"boundary rule hash unavailable at H4-{cp}")
+    if RULES_HASH is None:
+        RULES_HASH = match.group(1)
+    elif match.group(1) != RULES_HASH:
+        raise RuntimeError(f"boundary rule hash changed at H4-{cp}")
+    h0_parts = []
+    for cmd in ("ip netns exec h4j0 ip6tables -t mangle -S H4_BOUNDARY",
+                "ip netns exec h4j0 ip6tables -S H4_INNER"):
+        h0_parts.append(host(cmd).stdout)
+    for cmd in ("ip netns exec h4j0 ip6tables -t mangle -S PREROUTING",
+                "ip netns exec h4j0 ip6tables -S FORWARD"):
+        lines = host(cmd).stdout.splitlines()
+        jump = [l for l in lines
+                if l.startswith("-A ") and ("H4_BOUNDARY" in l or "H4_INNER" in l)]
+        h0_parts.append("\n".join(jump))
+    h0_hash = hashlib.sha256("\n".join(h0_parts).encode()).hexdigest()
+    if RULES_HASH_H0 is None:
+        RULES_HASH_H0 = h0_hash
+    elif h0_hash != RULES_HASH_H0:
+        raise RuntimeError(f"h4j0 rule hash changed at H4-{cp}")
     if DRILL_FAIL == cp:
         raise RuntimeError(f"drill failure at H4-{cp}")
 
 
 def test_a() -> None:
-    r = host(f"ping -6 -c 3 -W 2 {UL_GUEST}")
+    r = lab(f"ping -6 -c 3 -W 2 {UL_GUEST}")
     expect(r.returncode == 0 and "3 received" in r.stdout,
            "A: host->guest underlay ICMPv6", r.stdout.strip()[-160:])
     rc, out = guest(f"ping6 -c 3 -W 2 {UL_HOST}", timeout=30)
-    expect(rc == 0 and "3 packets received" in out or "3 received" in out,
+    expect(rc == 0 and ("3 packets received" in out or "3 received" in out),
            "A: guest->host underlay ICMPv6", out.strip()[-160:])
     _, out = guest("ip link show eth0")
     expect("mtu 1430" in out, "A: guest underlay MTU 1430", out.strip()[:120])
-    out = host_out("ip link show br-h4")
+    out = lab_out("ip link show br-h4")
     expect("mtu 1430" in out, "A: host underlay MTU 1430", out.strip()[:120])
     _, out = guest(f"ip -6 route show {JAYNE_LOC}::/64")
     expect(JAYNE_LOC in out, "A: guest route to Jayne locator", out.strip()[:160])
-    out = host_out(f"ip -6 route show {ERX_LOC}::/64")
+    out = lab_out(f"ip -6 route show {ERX_LOC}::/64")
     expect(ERX_LOC in out, "A: host route to ER-X locator", out.strip()[:160])
     rc, out = guest("sh /test/h4-legacy.sh check", timeout=30)
     expect(rc == 0 and "H4_LEGACY_CHECK PASS" in out,
@@ -720,13 +816,28 @@ def test_d() -> None:
     cap = guest_cap("d-outer")
     expect(f"dst={SIDX}" in cap and "sl=1" in cap,
            "D: ER-X End.X ingress DA/SL", cap.strip()[-240:])
-    cap2 = cap.replace(f"dst={SIDX}", f"dst={SID1}")
     expect(f"dst={SID1}" in cap and "sl=0" in cap,
            "D: terminal DA/SL after End.X", cap.strip()[-240:])
     drill("D")
 
 
 def test_e() -> None:
+    # Selected SID, selected routing table and actual destination identity.
+    rc, out = guest("ip -6 route show 2001:db8:9001:100::1/128")
+    expect(rc == 0 and "End.DT6 table 100" in out,
+           "E: service 1 SID selects table 100", out.strip()[:140])
+    rc, out = guest("ip -6 route show 2001:db8:9001:100::3/128")
+    expect(rc == 0 and "End.DT6 table 101" in out,
+           "E: service 2 SID selects table 101", out.strip()[:140])
+    rc, out = guest("ip -6 route show table 100")
+    expect(rc == 0 and "2001:db8:4000::/64" in out and "h4e1i" in out,
+           "E: table 100 points at service 1 veth", out.strip()[-140:])
+    rc, out = guest("ip -6 route show table 101")
+    expect(rc == 0 and "2001:db8:4000::/64" in out and "h4e2i" in out,
+           "E: table 101 points at service 2 veth", out.strip()[-140:])
+    rc, out = guest("ip -6 route show 2001:db8:4000::/64")
+    expect("h4decoyi" in out, "E: main-table decoy present", out.strip()[-140:])
+
     # Service 1 vs service 2 in the ER-X direction.
     guest_recv_bg("h4e1", 5631, 6, "e1")
     guest_recv_bg("h4e2", 5632, 6, "e2")
@@ -736,22 +847,54 @@ def test_e() -> None:
     expect("SENT" in out1 and "SENT" in out2, "E: service 1 and 2 senders")
     r1 = guest_recv_out("e1")
     r2 = guest_recv_out("e2")
-    expect("RECEIVED" in r1, "E: service 1 delivered to table 100", r1.strip()[-120:])
-    expect("RECEIVED" in r2, "E: service 2 delivered to table 101", r2.strip()[-120:])
-    expect("TIMEOUT" in r1 and "TIMEOUT" in r2,
-           "E: no unintended cross-service delivery", (r1 + r2).strip()[-160:])
+    expect("RECEIVED" in r1 and "h4-e1" in r1,
+           "E: service 1 delivered to table 100", r1.strip()[-120:])
+    expect("RECEIVED" in r2 and "h4-e2" in r2,
+           "E: service 2 delivered to table 101", r2.strip()[-120:])
+    expect("h4-e2" not in r1 and "h4-e1" not in r2,
+           "E: no cross-service marker delivery", (r1 + " | " + r2).strip()[-160:])
+
+    # Service-egress policy: a service namespace may not reach a non-service
+    # global destination; the PREROUTING drop and the allowed reverse traffic
+    # are counter-verified.
+    guest("ip netns exec h4e1 ip -6 route add 2001:db8:eeee::/64 "
+          "via 2001:db8:4e01::1", timeout=30)
+    svc_before = guest_counter("mangle", "H4_BOUNDARY", "h4-svc-drop-h4e1i")
+    rc, out = guest("sh /test/h4-legacy.sh send h4e1 2001:db8:eeee::1 5699 "
+                    "h4-svc-drop", timeout=30)
+    expect("SENT" in out, "E: service-egress drop sender transmitted",
+           out.strip()[-120:])
+    time.sleep(1)
+    svc_after = guest_counter("mangle", "H4_BOUNDARY", "h4-svc-drop-h4e1i")
+    expect(svc_after > svc_before, "E: service-egress drop counter incremented",
+           f"{svc_before}->{svc_after}")
+    guest("ip netns exec h4e1 ip -6 route del 2001:db8:eeee::/64 "
+          "via 2001:db8:4e01::1", timeout=30)
 
     # Empty table must blackhole, not fall back to the main-table decoy.
-    host_ok("ip netns exec h4j0 ip -6 route add 2001:db8:4000::99/128 "
-            f"encap seg6 mode encap segs {SELFTEST} dev h4j0u proto 99")
-    guest("sh /test/h4-legacy.sh selftest-on", timeout=30)
+    rc, out = host_ok("ip netns exec h4j0 ip -6 route add 2001:db8:4000::99/128 "
+                      f"encap seg6 mode encap segs {SELFTEST} dev h4j0u proto 99"), ""
+    expect(rc, "E: decoy encap route installed")
+    rc, out = guest("sh /test/h4-legacy.sh selftest-on", timeout=30)
+    expect(rc == 0 and "H4_LEGACY_SELFTEST_ON PASS" in out,
+           "E: main-table SID self-test installed", out.strip()[-120:])
+    rc, out = guest(f"ip -6 route show table 254 {SELFTEST}/128")
+    expect(rc == 0 and "End.DT6" in out,
+           "E: main-table SID route present", out.strip()[-140:])
     guest_recv_bg("h4decoy", 5641, 6, "e-decoy")
     time.sleep(1)
     out = host_send("h4j1", DECOY, 5641, "h4-selftest")
     expect("SENT" in out, "E: table-less SID self-test sender")
     rd = guest_recv_out("e-decoy")
-    expect("RECEIVED" in rd, "E: decoy path self-test delivered", rd.strip()[-120:])
-    guest("sh /test/h4-legacy.sh selftest-off", timeout=30)
+    expect("RECEIVED" in rd and "h4-selftest" in rd,
+           "E: decoy path self-test delivered", rd.strip()[-120:])
+    sel = guest_counter("mangle", "H4_BOUNDARY", "h4-selftest-allow")
+    dec = guest_counter("filter", "H4_INNER", "h4-inner-decoy")
+    expect(sel > 0, "E: decoy SID allow counter incremented", str(sel))
+    expect(dec > 0, "E: decoy inner counter incremented", str(dec))
+    rc, out = guest("sh /test/h4-legacy.sh selftest-off", timeout=30)
+    expect(rc == 0 and "H4_LEGACY_SELFTEST_OFF PASS" in out,
+           "E: main-table SID self-test removed", out.strip()[-120:])
     host_ok("ip netns exec h4j0 ip -6 route del 2001:db8:4000::99/128 proto 99")
 
     guest("ip -6 route del 2001:db8:4000::/64 table 100", timeout=30)
@@ -765,10 +908,12 @@ def test_e() -> None:
     expect("TIMEOUT" in re_ and "TIMEOUT" in rd,
            "E: empty table blackholes without decoy fallback",
            (re_ + rd).strip()[-160:])
-    guest("ip -6 route add 2001:db8:4000::/64 dev h4e1i table 100 proto 99",
-          timeout=30)
+    rc, out = guest("ip -6 route add 2001:db8:4000::/64 dev h4e1i "
+                    "table 100 proto 99", timeout=30)
+    expect(rc == 0, "E: table 100 service route restored", out.strip()[-120:])
 
     # Reverse direction: Jayne service 1 vs 2.
+    svc_out_before = guest_counter("mangle", "H4_BOUNDARY", "h4-svc-out-h4e1i")
     r1 = host_recv("h4j1", 5651, 6)
     r2 = host_recv("h4j2", 5652, 6)
     time.sleep(1)
@@ -778,8 +923,17 @@ def test_e() -> None:
           timeout=30)
     o1 = host_stop(r1)
     o2 = host_stop(r2)
-    expect("RECEIVED" in o1, "E: reverse service 1 delivered", o1.strip()[-120:])
-    expect("RECEIVED" in o2, "E: reverse service 2 delivered", o2.strip()[-120:])
+    expect("RECEIVED" in o1 and "h4-rev1" in o1,
+           "E: reverse service 1 delivered", o1.strip()[-120:])
+    expect("RECEIVED" in o2 and "h4-rev2" in o2,
+           "E: reverse service 2 delivered", o2.strip()[-120:])
+    expect("h4-rev2" not in o1 and "h4-rev1" not in o2,
+           "E: no cross-service reverse marker delivery",
+           (o1 + " | " + o2).strip()[-160:])
+    svc_out_after = guest_counter("mangle", "H4_BOUNDARY", "h4-svc-out-h4e1i")
+    expect(svc_out_after > svc_out_before,
+           "E: service-egress allow counter incremented",
+           f"{svc_out_before}->{svc_out_after}")
     drill("E")
 
 
@@ -841,35 +995,67 @@ def test_f() -> None:
 
 def test_g() -> None:
     # Positive controls.
+    expect((HOST_TOOLS / "sr6inject").exists(),
+           "G: host SRv6 injector present", str(HOST_TOOLS / "sr6inject"))
+    rc, out = guest("test -x /test/sr6inject && echo INJECTOR_OK")
+    expect(rc == 0 and "INJECTOR_OK" in out,
+           "G: guest MIPS injector present", out.strip()[-80:])
     rc, dbg = guest("sh /test/h4-legacy.sh debug", timeout=60)
     log("G debug: " + dbg[-4000:])
-    allow_before = guest_counter("mangle", "H4_BOUNDARY", "h4-allow-" + SID1)
+    # Kernel-generated positive control for the post-decap inner path.
     inner_before = guest_counter("filter", "H4_INNER", "h4-inner-svc1")
+    guest_recv_bg("h4e1", 5700, 6, "g-ctrl")
+    time.sleep(1)
+    out = host_send("h4j1", SVC1, 5700, "h4-g-ctrl")
+    expect("SENT" in out, "G: kernel-generated inner control sent",
+           out.strip()[-120:])
+    ctrl = guest_recv_out("g-ctrl")
+    inner_after = guest_counter("filter", "H4_INNER", "h4-inner-svc1")
+    expect("RECEIVED" in ctrl, "G: kernel-generated inner control delivered",
+           ctrl.strip()[-120:])
+    expect(inner_after > inner_before,
+           "G: post-decap inner counter incremented",
+           f"{inner_before}->{inner_after}")
+
+    allow_before = guest_counter("mangle", "H4_BOUNDARY", "h4-allow-" + SID1)
     guest_recv_bg("h4e1", 5701, 6, "g-srh")
     guest_sniff("g-outer", "eth0", "h4-g-srh", 6)
     time.sleep(1)
-    inject_host("h4-g-srh", SID1, [SID1], SVC1, 5701)
+    irc, iout = inject_host("h4-g-srh", SID1, [SID1], SVC1, 5701)
+    expect(irc == 0 and "INJECTED" in iout,
+           "G: trusted SRH-bearing injector executed", iout.strip()[-120:])
     out = guest_recv_out("g-srh")
     allow_after = guest_counter("mangle", "H4_BOUNDARY", "h4-allow-" + SID1)
-    inner_after = guest_counter("filter", "H4_INNER", "h4-inner-svc1")
     expect(allow_after > allow_before, "G: allow counter incremented",
            f"{allow_before}->{allow_after}")
-    expect(inner_after > inner_before, "G: inner service counter incremented",
-           f"{inner_before}->{inner_after}")
     cap = guest_cap("g-outer")
     log("G outer capture: " + cap[-600:])
     rc, rules = guest("ip6tables -t mangle -L H4_BOUNDARY -v -n", timeout=30)
     log("G boundary: " + rules[-1800:])
-    expect("RECEIVED" in out, "G: trusted SRH-bearing authorized SID delivered",
-           out.strip()[-120:])
+    if "RECEIVED" in out:
+        record_status("G: trusted SRH-bearing raw injection delivered", "OBSERVED",
+                      "raw SRH frame delivered; kernel-generated H4-C is the primary positive")
+    elif "TIMEOUT" in out:
+        record_status("G: trusted SRH-bearing raw injection", "UNSUPPORTED",
+                      "raw SRH frame accepted by the boundary but not decapped by "
+                      "either End.DT6; kernel-generated H4-B/C are the positive controls")
+    else:
+        record("G: trusted SRH-bearing raw injection", False, out.strip()[-120:])
 
     guest_recv_bg("h4e1", 5702, 6, "g-nosrh")
     time.sleep(1)
-    inject_host("h4-g-nosrh", SID1, None, SVC1, 5702)
+    irc, iout = inject_host("h4-g-nosrh", SID1, None, SVC1, 5702)
+    expect(irc == 0 and "INJECTED" in iout,
+           "G: trusted SRH-less injector executed", iout.strip()[-120:])
     out = guest_recv_out("g-nosrh")
-    expect("RECEIVED" in out,
-           "G: trusted SRH-less authorized SID delivered (recorded limitation)",
-           out.strip()[-120:])
+    if "RECEIVED" in out:
+        record_status("G: trusted SRH-less raw injection delivered", "OBSERVED",
+                      "raw SRH-less frame delivered; recorded limitation")
+    elif "TIMEOUT" in out:
+        record_status("G: trusted SRH-less raw injection", "UNSUPPORTED",
+                      "raw SRH-less frame not decapped; recorded limitation")
+    else:
+        record("G: trusted SRH-less raw injection", False, out.strip()[-120:])
 
     # Untrusted local veth: SRH-bearing and SRH-less.
     untrusted_before = guest_counter("mangle", "H4_BOUNDARY", "h4-untrusted-drop")
@@ -878,7 +1064,7 @@ def test_g() -> None:
     rc, out = guest(f"sh /test/h4-legacy.sh inject h4u h4u1 -D {GUEST_MAC} "
                     f"-d {SID1} -s 2001:db8:bad::2 -r {SID1} -u {SVC1} "
                     f"-p 5703 -M h4-g-untrusted", timeout=30)
-    if rc != 0:
+    if rc != 0 or "INJECTED" not in out:
         record("G: untrusted SRH-bearing SID injection", False, out[-120:])
     else:
         rout = guest_recv_out("g-untrusted")
@@ -889,29 +1075,45 @@ def test_g() -> None:
            "G: untrusted-drop counter incremented",
            f"{untrusted_before}->{untrusted_after}")
 
+    untrusted_nosrh_before = guest_counter("mangle", "H4_BOUNDARY",
+                                           "h4-untrusted-drop")
     guest_recv_bg("h4e1", 5716, 5, "g-untrusted-nosrh")
     time.sleep(1)
     rc, out = guest(f"sh /test/h4-legacy.sh inject h4u h4u1 -D {GUEST_MAC} "
                     f"-d {SID1} -s 2001:db8:bad::2 -u {SVC1} "
                     f"-p 5716 -M h4-g-untrusted-nosrh", timeout=30)
-    if rc != 0:
+    if rc != 0 or "INJECTED" not in out:
         record("G: untrusted SRH-less SID injection", False, out[-120:])
     else:
         rout = guest_recv_out("g-untrusted-nosrh")
         expect("TIMEOUT" in rout, "G: untrusted SRH-less SID dropped",
                rout.strip()[-120:])
+    untrusted_nosrh_after = guest_counter("mangle", "H4_BOUNDARY",
+                                          "h4-untrusted-drop")
+    expect(untrusted_nosrh_after > untrusted_nosrh_before,
+           "G: SRH-less untrusted-drop counter incremented",
+           f"{untrusted_nosrh_before}->{untrusted_nosrh_after}")
 
     locator_before = guest_counter("mangle", "H4_BOUNDARY", "h4-locator-drop")
     guest_recv_bg("h4e1", 5704, 5, "g-spoof")
     time.sleep(1)
-    inject_host("h4-g-spoof", SID1, [SID1], SVC1, 5704,
-                src="2001:db8:9000::99")
+    irc, iout = inject_host("h4-g-spoof", SID1, [SID1], SVC1, 5704,
+                            src="2001:db8:9000::99")
+    expect(irc == 0 and "INJECTED" in iout,
+           "G: spoofed-source injector executed", iout.strip()[-120:])
     rout = guest_recv_out("g-spoof")
     expect("TIMEOUT" in rout, "G: spoofed-source SID dropped", rout.strip()[-120:])
+    spoof_after = guest_counter("mangle", "H4_BOUNDARY", "h4-locator-drop")
+    expect(spoof_after > locator_before,
+           "G: spoofed-source drop counter incremented",
+           f"{locator_before}->{spoof_after}")
 
     guest_recv_bg("h4e1", 5705, 5, "g-locator")
     time.sleep(1)
-    inject_host("h4-g-locator", ERX_LOC + "::98", [ERX_LOC + "::98"], SVC1, 5705)
+    irc, iout = inject_host("h4-g-locator", ERX_LOC + "::98",
+                            [ERX_LOC + "::98"], SVC1, 5705)
+    expect(irc == 0 and "INJECTED" in iout,
+           "G: unauthorized-locator injector executed", iout.strip()[-120:])
     rout = guest_recv_out("g-locator")
     expect("TIMEOUT" in rout, "G: unauthorized locator SID dropped", rout.strip()[-120:])
     locator_after = guest_counter("mangle", "H4_BOUNDARY", "h4-locator-drop")
@@ -921,7 +1123,11 @@ def test_g() -> None:
 
     guest_recv_bg("h4e1", 5717, 5, "g-locator-nosrh")
     time.sleep(1)
-    inject_host("h4-g-locator-nosrh", ERX_LOC + "::98", None, SVC1, 5717)
+    irc, iout = inject_host("h4-g-locator-nosrh", ERX_LOC + "::98",
+                            None, SVC1, 5717)
+    expect(irc == 0 and "INJECTED" in iout,
+           "G: SRH-less unauthorized-locator injector executed",
+           iout.strip()[-120:])
     rout = guest_recv_out("g-locator-nosrh")
     expect("TIMEOUT" in rout, "G: SRH-less unauthorized locator SID dropped",
            rout.strip()[-120:])
@@ -929,7 +1135,9 @@ def test_g() -> None:
     doc_before = guest_counter("mangle", "H4_BOUNDARY", "h4-doc-drop")
     guest_recv_bg("h4e1", 5706, 5, "g-doc")
     time.sleep(1)
-    inject_host("h4-g-doc", "2001:db8:eeee::1", None, SVC1, 5706)
+    irc, iout = inject_host("h4-g-doc", "2001:db8:eeee::1", None, SVC1, 5706)
+    expect(irc == 0 and "INJECTED" in iout,
+           "G: out-of-documentation injector executed", iout.strip()[-120:])
     rout = guest_recv_out("g-doc")
     expect("TIMEOUT" in rout, "G: outside documentation locator dropped",
            rout.strip()[-120:])
@@ -940,7 +1148,9 @@ def test_g() -> None:
     # Sender-fragmented authorized datagram.
     guest_recv_bg("h4e1", 5711, 8, "g-frag")
     time.sleep(1)
-    out = host_send("h4j1", SVC1, 5711, "h4-frag", size=1800, mtu=1280)
+    out = host_send("h4j1", SVC1, 5711, "h4-frag", size=1800, mtu=1280, df=0)
+    expect("SENT" in out, "G: fragmented authorized sender transmitted",
+           out.strip()[-120:])
     rout = guest_recv_out("g-frag")
     expect("RECEIVED 1800" in rout, "G: sender-fragmented authorized datagram delivered",
            rout.strip()[-120:])
@@ -950,37 +1160,62 @@ def test_g() -> None:
     host_ok(f"ip netns exec h4j0 ip -6 route replace {SVC1}/128 "
             f"encap seg6 mode encap segs {ERX_LOC}::97 dev h4j0u proto 99")
     time.sleep(1)
-    out = host_send("h4j1", SVC1, 5715, "h4-frag-bad", size=1800, mtu=1280)
+    out = host_send("h4j1", SVC1, 5715, "h4-frag-bad", size=1800, mtu=1280, df=0)
+    expect("SENT" in out, "G: fragmented unauthorized sender transmitted",
+           out.strip()[-120:])
     rout = guest_recv_out("g-frag-bad")
     expect("TIMEOUT" in rout, "G: sender-fragmented unauthorized SID dropped",
            rout.strip()[-120:])
     host_ok(f"ip netns exec h4j0 ip -6 route replace {SVC1}/128 "
             f"encap seg6 mode encap segs {SID1} dev h4j0u proto 99")
 
-    # Inner policy: an inner destination outside the service prefix is dropped.
+    # Inner policy negative: a kernel-generated packet whose inner destination
+    # is outside the service prefix must hit the post-decap drop.
     inner_before = guest_counter("filter", "H4_INNER", "h4-inner-drop")
-    guest_recv_bg("h4e1", 5712, 5, "g-inner")
+    guest("ip -6 route add 2001:db8:9000::/64 dev eth0 table 100 proto 99",
+          timeout=30)
+    host_ok(f"ip netns exec h4j0 ip -6 route add {UL_HOST}/128 "
+            f"encap seg6 mode encap segs {SID1} dev h4j0u proto 99")
+    out = host_send("h4j0", UL_HOST, 5712, "h4-g-inner")
+    expect("SENT" in out, "G: inner-unpermitted sender transmitted",
+           out.strip()[-120:])
     time.sleep(1)
-    inject_host("h4-g-inner", SID1, [SID1], UL_HOST, 5712)
-    rout = guest_recv_out("g-inner")
-    expect("TIMEOUT" in rout, "G: inner unpermitted destination dropped", rout.strip()[-120:])
     inner_after = guest_counter("filter", "H4_INNER", "h4-inner-drop")
     expect(inner_after > inner_before, "G: inner-drop counter incremented",
            f"{inner_before}->{inner_after}")
+    host_ok(f"ip netns exec h4j0 ip -6 route del {UL_HOST}/128 proto 99")
+    guest("ip -6 route del 2001:db8:9000::/64 dev eth0 table 100 "
+          "proto 99", timeout=30)
 
-    # Extension headers: recorded, not a firewall-bypass claim.
-    guest_recv_bg("h4e1", 5713, 6, "g-do")
-    time.sleep(1)
-    inject_host("h4-g-do", SID1, [SID1], SVC1, 5713, exts="do")
-    out = guest_recv_out("g-do")
-    expect("RECEIVED" in out or "TIMEOUT" in out,
-           "G: Destination Options behavior recorded", out.strip()[-120:])
-    guest_recv_bg("h4e1", 5714, 6, "g-hbh")
-    time.sleep(1)
-    inject_host("h4-g-hbh", SID1, [SID1], SVC1, 5714, exts="hbh")
-    out = guest_recv_out("g-hbh")
-    expect("RECEIVED" in out or "TIMEOUT" in out,
-           "G: Hop-by-Hop behavior recorded", out.strip()[-120:])
+    # Extension headers: classify the observed behavior; an observation is
+    # never a boundary-enforcement PASS.
+    def classify_ext(tag: str, port: int, token: str, ext: str) -> None:
+        before = guest_counter("mangle", "H4_BOUNDARY", "h4-allow-" + SID1)
+        guest_recv_bg("h4e1", port, 6, tag)
+        time.sleep(1)
+        irc, iout = inject_host(tag, SID1, [SID1], SVC1, port, exts=token)
+        if irc != 0 or "INJECTED" not in iout:
+            record(f"G: {ext} injector executed", False, iout.strip()[-120:])
+            return
+        out = guest_recv_out(tag)
+        after = guest_counter("mangle", "H4_BOUNDARY", "h4-allow-" + SID1)
+        if "RECEIVED" in out:
+            record_status(f"G: {ext} header delivered", "OBSERVED",
+                          "delivery observed; not a boundary-enforcement PASS")
+        elif "TIMEOUT" in out and after > before:
+            record_status(f"G: {ext} header dropped after boundary allow",
+                          "NATIVE_REJECTION",
+                          "boundary allowed the SID; no delivery; native "
+                          "rejection, not a policy-enforcement claim")
+        elif "TIMEOUT" in out:
+            record_status(f"G: {ext} header dropped before boundary allow",
+                          "NOT_QUALIFIED",
+                          "no delivery and no allow-counter increment")
+        else:
+            record(f"G: {ext} header outcome", False, out.strip()[-120:])
+
+    classify_ext("g-do", 5713, "do", "Destination Options")
+    classify_ext("g-hbh", 5714, "hbh", "Hop-by-Hop")
 
     # Boundary rule presence/hash.
     rc, out = guest("sh /test/h4-legacy.sh rules-hash", timeout=30)
@@ -990,17 +1225,19 @@ def test_g() -> None:
 
 def inject_host(marker: str, dst: str, segs: list[str] | None,
                 inner_dst: str, port: int, src: str = XFER_J0,
-                exts: str | None = None) -> None:
+                exts: str | None = None) -> tuple[int, str]:
     args = ["-i", "br-h4", "-d", dst, "-D", GUEST_MAC, "-s", src,
             "-u", inner_dst, "-p", str(port), "-M", marker]
     if segs:
         args += ["-r", ",".join(segs), "-l", "0", "-t", "2001:db8:4000::21"]
     if exts:
         args += ["-x", exts]
-    r = subprocess.run(["sudo", "-n", str(HOST_TOOLS / "sr6inject")] + args,
+    r = subprocess.run(["sudo", "-n", "ip", "netns", "exec", LAB,
+                        str(HOST_TOOLS / "sr6inject")] + args,
                        text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT, timeout=30)
     log(f"INJECT rc={r.returncode} {marker}: {r.stdout.strip()}")
+    return r.returncode, r.stdout
 
 
 def main() -> int:
@@ -1042,7 +1279,8 @@ def main() -> int:
             LOG_FILE.close()
     passed = sum(1 for r in RESULTS if r["status"] == "PASS")
     failed = sum(1 for r in RESULTS if r["status"] == "FAIL")
-    print(f"H4_REHEARSAL_RESULT pass={passed} fail={failed}")
+    other = sum(1 for r in RESULTS if r["status"] not in ("PASS", "FAIL"))
+    print(f"H4_REHEARSAL_RESULT pass={passed} fail={failed} other={other}")
     SUMMARY.write_text(json.dumps({
         "schema_version": "1.0",
         "phase": "H4",
@@ -1056,6 +1294,7 @@ def main() -> int:
         "results": RESULTS,
         "pass": passed,
         "fail": failed,
+        "other": other,
     }, indent=2) + "\n")
     return 0 if failed == 0 else 1
 

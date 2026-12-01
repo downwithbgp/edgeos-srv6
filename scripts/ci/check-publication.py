@@ -130,6 +130,12 @@ def ipv6_findings(text: str, path: str) -> list[dict]:
     lines = text.split("\n")
     for lineno, line in enumerate(lines, 1):
         prev = lines[lineno - 2] if lineno >= 2 else ""
+        # Shell variable concatenation such as $ERX_LOC::1 makes the greedy
+        # token regex include the variable's last hex character (C::1).
+        # Mask the expansion in shell files; the remaining ::1 is reserved.
+        if path.endswith(".sh"):
+            line = re.sub(r"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?", "VAR", line)
+            prev = re.sub(r"\$\{?[A-Za-z_][A-Za-z0-9_]*\}?", "VAR", prev)
         wrapped_tail = re.search(r"[0-9A-Fa-f:]+:$", prev.rstrip())
         for match in IPV6_TOKEN.finditer(line):
             token = match.group(0)

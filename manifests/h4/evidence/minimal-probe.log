@@ -1,0 +1,46 @@
+GUEST READY
+GUEST[0]> ip link set eth0 up
+GUEST[0]> ip link set eth1 up
+GUEST[0]> echo P0 default=$(cat /proc/sys/net/ipv6/conf/default/forwarding) all=$(cat /proc/sys/net/ipv6/conf/all/forwarding)
+PASS: PROBE default/all before ($(cat /proc/sys/net/ipv6/conf/default/forwarding) all=$(cat 
+/proc/sys/net/ipv6/conf/all/forwarding)
+P0 default=0 all=0
+/ # echo QZ3372002X3$?
+QZ3372002X30)
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/all/forwarding
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/eth0/forwarding
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/all/seg6_enabled
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/eth0/seg6_enabled
+GUEST[0]> echo P1 default=$(cat /proc/sys/net/ipv6/conf/default/forwarding) all=$(cat /proc/sys/net/ipv6/conf/all/forwarding) eth0=$(cat /proc/sys/net/ipv6/conf/eth0/forwarding)
+PASS: PROBE after all=1: default is 1 (
+/proc/sys/net/ipv6/conf/all/forwarding) eth0=$(cat /proc/sys/net/ipv6/conf/eth0/
+forwarding)
+P1 default=1 all=1 eth0=1
+/ # echo QZ3372002X8$?
+QZ3372002X80)
+PASS: PROBE after all=1: eth0 is 1 (
+/proc/sys/net/ipv6/conf/all/forwarding) eth0=$(cat /proc/sys/net/ipv6/conf/eth0/
+forwarding)
+P1 default=1 all=1 eth0=1
+/ # echo QZ3372002X8$?
+QZ3372002X80)
+GUEST[0]> ip link add h4p0 type veth peer name h4p1
+PASS: PROBE guest veth creation
+GUEST[0]> ip link set h4p0 up
+GUEST[0]> ip link set h4p1 up
+GUEST[0]> echo P2 fwd=$(cat /proc/sys/net/ipv6/conf/h4p0/forwarding) seg6=$(cat /proc/sys/net/ipv6/conf/h4p0/seg6_enabled)
+PASS: PROBE new veth forwarding is 1 (cat /proc/sys/net/ipv6/conf/h4p0/forwarding) seg6=$(cat /proc/
+sys/net/ipv6/conf/h4p0/seg6_enabled)
+P2 fwd=1 seg6=0
+/ # echo QZ3372002X12$?
+QZ3372002X120
+)
+PASS: PROBE new veth seg6_enabled is 0 (cat /proc/sys/net/ipv6/conf/h4p0/forwarding) seg6=$(cat /proc/
+sys/net/ipv6/conf/h4p0/seg6_enabled)
+P2 fwd=1 seg6=0
+/ # echo QZ3372002X12$?
+QZ3372002X120
+)
+GUEST[0]> ip link del h4p0
+
+MINIMAL_RESULT stage=probe pass=6 fail=0

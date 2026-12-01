@@ -33,6 +33,7 @@ JAYNE_LOC=2001:db8:9001:200
 SID1=$ERX_LOC::1
 SIDX=$ERX_LOC::2
 SID3=$ERX_LOC::3
+SID4=$ERX_LOC::4
 SELFTEST_SID=$ERX_LOC::99
 SERVICE=2001:db8:4000::/64
 SVC1=2001:db8:4000::11
@@ -63,7 +64,10 @@ restore_prior() {
 	# restore_prior PATH NAME
 	[ -r "$PRIOR/$2" ] || return 0
 	val=$(cat "$PRIOR/$2")
-	printf '%s\n' "$val" >"$1" || fail "restore $1"
+	printf '%s\n' "$val" >"$1" || { fail "restore $1"; return 1; }
+	now=$(cat "$1" 2>/dev/null)
+	[ "$now" = "$val" ] || { fail "restore $1 mismatch"; return 1; }
+	return 0
 }
 
 veth_pair() {
@@ -112,7 +116,7 @@ setup_sysctls() {
 	$IP -6 addr replace "$LOCAL/64" dev "$UL" 2>/dev/null || \
 		$IP -6 addr add "$LOCAL/64" dev "$UL" 2>/dev/null || true
 	$IP link set "$UL" mtu 1430 2>/dev/null || fail "$UL mtu 1430"
-	prior_tunsrc=$($IP sr tunsrc show 2>/dev/null | awk '{print $2}' | head -1)
+	prior_tunsrc=$($IP sr tunsrc show 2>/dev/null | awk '{print $NF}' | head -1)
 	[ -n "$prior_tunsrc" ] && echo "$prior_tunsrc" >"$PRIOR/tunsrc"
 	$IP sr tunsrc set "$LOCAL" || fail "tunsrc $LOCAL"
 	echo 1 >/proc/sys/net/ipv6/conf/all/forwarding || fail "all.forwarding"
@@ -210,7 +214,7 @@ install_boundary() {
 	# Outer boundary: mangle PREROUTING.  The source allowlist is the peer
 	# transfer address; the underlay endpoints are exempt from the catch-all.
 	$IPT -t mangle -N H4_BOUNDARY || fail "H4_BOUNDARY create"
-	for sid in "$SID1" "$SID3" "$SIDX"; do
+	for sid in "$SID1" "$SID3" "$SIDX" "$SID4"; do
 		$IPT -t mangle -A H4_BOUNDARY -i "$UL" -s "$PEER_XFER" \
 			-d "$sid/128" -m comment \
 			--comment "h4-allow-$sid" -j ACCEPT || \
@@ -231,6 +235,35 @@ install_boundary() {
 	$IPT -t mangle -A H4_BOUNDARY -d "$PEER/128" \
 		-m comment --comment h4-underlay-peer -j RETURN || \
 		fail "boundary underlay peer"
+	# Service-egress policy.  The kernel's seg6 input redirect ($IP route
+	# with encap seg6) encapsulates a forwarded service packet in place and
+	# re-injects it, so netfilter FORWARD sees the outer SRv6 packet, not the
+	# inner service packet.  The only point that sees the inner packet on the
+	# service-egress path is PREROUTING, before the input redirect.
+	for dev in h4e1i h4e2i h4decoyi; do
+		$IPT -t mangle -A H4_BOUNDARY -i "$dev" -d "$SERVICE" -m comment \
+			--comment "h4-svc-out-$dev" -j ACCEPT || \
+			fail "svc egress allow $dev"
+		$IPT -t mangle -A H4_BOUNDARY -i "$dev" -d ff00::/8 -m comment \
+			--comment "h4-svc-mcast-$dev" -j ACCEPT || \
+			fail "svc egress multicast $dev"
+		$IPT -t mangle -A H4_BOUNDARY -i "$dev" -d fe80::/10 -m comment \
+			--comment "h4-svc-ll-$dev" -j ACCEPT || \
+			fail "svc egress link-local $dev"
+		case "$dev" in
+		h4e1i) link=2001:db8:4e01::/64 ;;
+		h4e2i) link=2001:db8:4e02::/64 ;;
+		h4decoyi) link=2001:db8:4d00::/64 ;;
+		esac
+		$IPT -t mangle -A H4_BOUNDARY -i "$dev" -d "$link" -m comment \
+			--comment "h4-svc-link-$dev" -j ACCEPT || \
+			fail "svc egress on-link $dev"
+	done
+	for dev in h4e1i h4e2i h4decoyi; do
+		$IPT -t mangle -A H4_BOUNDARY -i "$dev" -m comment \
+			--comment "h4-svc-drop-$dev" -j DROP || \
+			fail "svc egress drop $dev"
+	done
 	$IPT -t mangle -A H4_BOUNDARY -d "$SERVICE" \
 		-m comment --comment h4-service-return -j RETURN || \
 		fail "boundary service return"
@@ -248,40 +281,30 @@ install_boundary() {
 		return 0
 	fi
 	$IPT -N H4_INNER || fail "H4_INNER create"
-	$IPT -A H4_INNER -i h4a0 -d "$SERVICE" -o h4e1i -m comment \
+	$IPT -A H4_INNER -i "$UL" -d "$SERVICE" -o h4e1i -m comment \
 		--comment h4-inner-svc1 -j ACCEPT || fail "inner svc1"
-	$IPT -A H4_INNER -i h4a0 -d "$SERVICE" -o h4e2i -m comment \
+	$IPT -A H4_INNER -i "$UL" -d "$SERVICE" -o h4e2i -m comment \
 		--comment h4-inner-svc2 -j ACCEPT || fail "inner svc2"
-	$IPT -A H4_INNER -i h4a0 -d "$SERVICE" -o h4decoyi -m comment \
+	$IPT -A H4_INNER -i "$UL" -d "$SERVICE" -o h4decoyi -m comment \
 		--comment h4-inner-decoy -j ACCEPT || fail "inner decoy"
-	$IPT -A H4_INNER -i h4a0 -d "$ERX_LOC::/64" -m comment \
+	$IPT -A H4_INNER -i "$UL" -d "$ERX_LOC::/64" -m comment \
 		--comment h4-inner-outer -j ACCEPT || fail "inner outer"
-	$IPT -A H4_INNER -i h4a0 -d "$JAYNE_LOC::/64" -m comment \
+	$IPT -A H4_INNER -i "$UL" -d "$JAYNE_LOC::/64" -m comment \
 		--comment h4-inner-outer-remote -j ACCEPT || fail "inner outer remote"
-	$IPT -A H4_INNER -i h4a0 -m comment --comment h4-inner-drop -j DROP || \
+	$IPT -A H4_INNER -i "$UL" -m comment --comment h4-inner-drop -j DROP || \
 		fail "inner drop"
-	$IPT -A H4_INNER -i h4e1i -d "$SERVICE" -m comment \
-		--comment h4-svc1-out -j ACCEPT || fail "svc1 out"
-	$IPT -A H4_INNER -i h4e2i -d "$SERVICE" -m comment \
-		--comment h4-svc2-out -j ACCEPT || fail "svc2 out"
-	$IPT -A H4_INNER -i h4decoyi -d "$SERVICE" -m comment \
-		--comment h4-decoy-out -j ACCEPT || fail "decoy out"
+	# Service-egress policy lives in mangle PREROUTING above; FORWARD only
+	# carries the post-decap inbound policy and the untrusted local inject.
 	$IPT -A H4_INNER -i h4u0 -m comment --comment h4-untrusted-fwd -j DROP || \
 		fail "untrusted fwd"
-	$IPT -A H4_INNER -i h4e1i -m comment --comment h4-svc1-drop -j DROP || \
-		fail "svc1 drop"
-	$IPT -A H4_INNER -i h4e2i -m comment --comment h4-svc2-drop -j DROP || \
-		fail "svc2 drop"
-	$IPT -A H4_INNER -i h4decoyi -m comment --comment h4-decoy-drop -j DROP || \
-		fail "decoy drop"
 	$IPT -I FORWARD 1 -j H4_INNER || fail "inner jump"
 }
 
 remove_boundary() {
-	$IPT -t mangle -D PREROUTING 1 2>/dev/null || true
+	$IPT -t mangle -D PREROUTING -j H4_BOUNDARY 2>/dev/null || true
 	$IPT -t mangle -F H4_BOUNDARY 2>/dev/null || true
 	$IPT -t mangle -X H4_BOUNDARY 2>/dev/null || true
-	$IPT -D FORWARD 1 2>/dev/null || true
+	$IPT -D FORWARD -j H4_INNER 2>/dev/null || true
 	$IPT -F H4_INNER 2>/dev/null || true
 	$IPT -X H4_INNER 2>/dev/null || true
 }
@@ -293,10 +316,12 @@ remove_routes() {
 		"$SVC1/128" "$SVC2/128" \
 		"2001:db8:4000::21/128" "2001:db8:4000::22/128" \
 		"$JAYNE_LOC::/64" "2001:db8:9002:2ff::/64" \
-		"$SERVICE"; do
+		"2001:db8:9001:100::4/128" "$SERVICE"; do
 		$IP -6 route del "$spec" proto 99 2>/dev/null || true
 	done
+	$IP -6 route del unreachable "$SERVICE" table 102 2>/dev/null || true
 	$IP -6 route del "$SERVICE" dev h4e1i table 100 proto 99 2>/dev/null || true
+	$IP -6 route del 2001:db8:9000::/64 dev eth0 table 100 2>/dev/null || true
 	$IP -6 route del "$SERVICE" dev h4e2i table 101 proto 99 2>/dev/null || true
 }
 
@@ -319,27 +344,64 @@ setup() {
 }
 
 cleanup() {
-	remove_boundary
-	remove_routes
-	cleanup_topology
-	restore_prior /proc/sys/net/ipv6/conf/all/forwarding all_forwarding
-	restore_prior /proc/sys/net/ipv6/conf/all/seg6_enabled all_seg6
-	restore_prior "/proc/sys/net/ipv6/conf/$UL/forwarding" ul_forwarding
-	restore_prior "/proc/sys/net/ipv6/conf/$UL/seg6_enabled" ul_seg6
+	rc=0
+	remove_boundary || rc=1
+	remove_routes || rc=1
+	cleanup_topology || rc=1
+	restore_prior /proc/sys/net/ipv6/conf/all/forwarding all_forwarding || rc=1
+	restore_prior /proc/sys/net/ipv6/conf/all/seg6_enabled all_seg6 || rc=1
+	restore_prior "/proc/sys/net/ipv6/conf/$UL/forwarding" ul_forwarding || rc=1
+	restore_prior "/proc/sys/net/ipv6/conf/$UL/seg6_enabled" ul_seg6 || rc=1
 	if [ -r "$PRIOR/tunsrc" ]; then
 		prior=$(cat "$PRIOR/tunsrc")
-		$IP sr tunsrc set "$prior" 2>/dev/null || true
+		if $IP sr tunsrc set "$prior" 2>/dev/null; then
+			now=$($IP sr tunsrc show 2>/dev/null | awk '{print $NF}' | head -1)
+			[ "$now" = "$prior" ] || { fail "tunsrc mismatch"; rc=1; }
+		else
+			fail "tunsrc restore failed (prior=$prior)"
+			rc=1
+		fi
 	else
 		$IP sr tunsrc set :: 2>/dev/null || true
 	fi
 	if $IP netns list 2>/dev/null | grep -q '^h4'; then
 		fail "namespaces remain"
+		rc=1
 	fi
 	if $IP -6 route show table all 2>/dev/null | grep -q '2001:db8:9001'; then
 		fail "experimental routes remain"
+		rc=1
 	fi
-	echo "H4_LEGACY_CLEANUP PASS"
-	return 0
+	if $IP link show 2>/dev/null | grep -qE 'h4(e1i|e2i|decoyi|u0|a0)'; then
+		fail "experimental links remain"
+		rc=1
+	fi
+	if $IPT -t mangle -S H4_BOUNDARY >/dev/null 2>&1; then
+		fail "H4_BOUNDARY remains"
+		rc=1
+	fi
+	if $IPT -S H4_INNER >/dev/null 2>&1; then
+		fail "H4_INNER remains"
+		rc=1
+	fi
+	if $IPT -t mangle -S PREROUTING 2>/dev/null | grep -q 'H4_BOUNDARY'; then
+		fail "boundary jump remains"
+		rc=1
+	fi
+	if $IPT -S FORWARD 2>/dev/null | grep -q 'H4_INNER'; then
+		fail "inner jump remains"
+		rc=1
+	fi
+	if $IP -6 route show table 100 2>/dev/null | grep -q '2001:db8:9000::/64'; then
+		fail "test route remains in table 100"
+		rc=1
+	fi
+	if [ "$rc" -eq 0 ]; then
+		echo "H4_LEGACY_CLEANUP PASS"
+	else
+		echo "H4_LEGACY_CLEANUP FAIL"
+	fi
+	return "$rc"
 }
 
 selftest_on() {
@@ -347,13 +409,27 @@ selftest_on() {
 		-d "$SELFTEST_SID/128" -m comment --comment h4-selftest-allow \
 		-j ACCEPT || fail "selftest allow"
 	$IP -6 route add "$SELFTEST_SID/128" encap seg6local action End.DT6 \
-		dev h4a0 proto 99 || fail "selftest SID"
+		table 254 dev h4a0 proto 99 || fail "selftest SID"
+	$IPT -t mangle -S H4_BOUNDARY 2>/dev/null | grep -q 'h4-selftest-allow' || {
+		fail "selftest rule missing"; return 1;
+	}
+	$IP -6 route show table 254 2>/dev/null | grep -q "$SELFTEST_SID" || {
+		fail "selftest route missing"; return 1;
+	}
 	echo "H4_LEGACY_SELFTEST_ON PASS"
 }
 
 selftest_off() {
 	$IP -6 route del "$SELFTEST_SID/128" proto 99 2>/dev/null || true
-	$IPT -t mangle -D H4_BOUNDARY 1 2>/dev/null || true
+	$IPT -t mangle -D H4_BOUNDARY -i "$UL" -s "$PEER_XFER" \
+		-d "$SELFTEST_SID/128" -m comment --comment h4-selftest-allow \
+		-j ACCEPT 2>/dev/null || true
+	if $IPT -t mangle -S H4_BOUNDARY 2>/dev/null | grep -q 'h4-selftest-allow'; then
+		fail "selftest rule remains"; return 1
+	fi
+	if $IP -6 route show table 254 2>/dev/null | grep -q "$SELFTEST_SID"; then
+		fail "selftest route remains"; return 1
+	fi
 	echo "H4_LEGACY_SELFTEST_OFF PASS"
 }
 
@@ -384,8 +460,8 @@ rules_hash() {
 	{
 		$IPT -t mangle -S H4_BOUNDARY 2>/dev/null
 		$IPT -S H4_INNER 2>/dev/null
-		$IPT -t mangle -S PREROUTING 2>/dev/null | head -1
-		$IPT -S FORWARD 2>/dev/null | head -1
+		$IPT -t mangle -S PREROUTING 2>/dev/null | grep -E '^-A PREROUTING .*H4_BOUNDARY' | head -1
+		$IPT -S FORWARD 2>/dev/null | grep -E '^-A FORWARD .*H4_INNER' | head -1
 	} | sha256sum | awk '{print $1}'
 }
 
@@ -479,7 +555,7 @@ set_mtu() {
 }
 
 add_unreachable_sid() {
-	$IP -6 route add "2001:db8:9001:100::4/128" encap seg6local \
+	$IP -6 route add "$SID4/128" encap seg6local \
 		action End.DT6 table 102 dev h4a0 proto 99 || \
 		fail "unreachable SID"
 	$IP -6 route add unreachable "$SERVICE" table 102 proto 99 || \
@@ -488,7 +564,7 @@ add_unreachable_sid() {
 }
 
 del_unreachable_sid() {
-	$IP -6 route del "2001:db8:9001:100::4/128" proto 99 2>/dev/null || true
+	$IP -6 route del "$SID4/128" proto 99 2>/dev/null || true
 	$IP -6 route del unreachable "$SERVICE" table 102 2>/dev/null || true
 	echo "H4_LEGACY_UNREACH_OFF PASS"
 }
@@ -508,6 +584,8 @@ debug)
 	$IPT -t mangle -S H4_BOUNDARY 2>&1
 	echo H4_DEBUG_FILTER
 	$IPT -S H4_INNER 2>&1
+	echo H4_DEBUG_TUNSRC
+	$IP sr tunsrc show 2>/dev/null
 	echo H4_DEBUG_SYSCTL
 	cat /proc/sys/net/ipv6/conf/all/seg6_enabled 2>/dev/null
 	cat "/proc/sys/net/ipv6/conf/$UL/seg6_enabled" 2>/dev/null
