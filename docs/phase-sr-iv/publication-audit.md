@@ -42,6 +42,7 @@ and the tracked tree.
 | Third-party personal information | **0** | upstream Linux copyright contact addresses appear in copied headers and kernel logs; they are public copyright notices, not private data |
 | Project-owner identity | accepted | Git author identity is the copyright holder publishing their own history |
 | Machine identifiers | accepted | the non-unique build-host label `jayne` and build user token `vadim@jayne` appear in kernel/compiler evidence logs; no access path or production information |
+| Official documentation example addresses | accepted (path-scoped) | Three UISP e50 recovery example addresses are accepted only in `spec/sr-iv-b/` and `docs/phase-sr-iv-b/`; they are documentation examples, not production addressing. The exact values are not repeated here. |
 | Packet captures / raw production logs | **0** | no capture files are tracked |
 | Configuration backups / recovery material | **0** | none tracked |
 

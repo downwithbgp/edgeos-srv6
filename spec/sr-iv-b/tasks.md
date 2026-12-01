@@ -14,11 +14,11 @@ Status is updated as work lands.
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
-| A1 | Verify official e50 TFTP/bootloader documentation against the target | pending | `docs/phase-sr-iv-b/recovery.md` |
-| A1b | Obtain and hash the authentic e50 recovery images | pending | private recovery manifest |
-| A1c | Prepare the complete seven-scenario recovery sequence | pending | private runbook; public procedure |
-| A1d | Prepare the portable offline recovery package | pending | private portable package |
-| A1e | Identify owner physical actions | pending | public checklist |
+| A1 | Verify official e50 TFTP/bootloader documentation against the target | PASS | `docs/phase-sr-iv-b/recovery.md` |
+| A1b | Obtain and hash the authentic e50 recovery images | PASS | private recovery manifest; hashes in `recovery.md` |
+| A1c | Prepare the complete seven-scenario recovery sequence | PASS | private runbook; `recovery.md` |
+| A1d | Prepare the portable offline recovery package | PASS — payload verified; TFTP transfer tested | private portable package |
+| A1e | Identify owner physical actions | AWAITING OWNER ACTION | `recovery.md` |
 | A2 | Investigate why FAILSLAB did not trigger; prove a positive control | pending | `docs/phase-sr-iv-b/allocation-fault.md` |
 | A2b | Exercise module-load allocation failures and partial-init rollback | pending | fresh QEMU evidence |
 | A2c | Exercise route-state construction, cleanup and retry | pending | fresh QEMU evidence |

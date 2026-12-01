@@ -17,6 +17,7 @@ TARGETS = [
     ROOT / "docs" / "README.md",
     ROOT / "docs" / "architecture" / "ADR-0006-single-device-deployment-strategy.md",
     *sorted((ROOT / "docs" / "phase-sr-iv").glob("*.md")),
+    *sorted((ROOT / "docs" / "phase-sr-iv-b").glob("*.md")),
 ]
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"```.*?```", re.S)

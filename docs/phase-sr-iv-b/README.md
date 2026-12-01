@@ -1,0 +1,23 @@
+# Phase SR-IV-B records
+
+Phase SR-IV-B completes the final H2 prerequisites and independently qualifies the FRR and
+active-forwarding path. H2 remains **unauthorized**; no physical module insertion/removal,
+production mutation, reboot, recovery-mode entry, firmware/bootloader change or security
+waiver is performed.
+
+Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
+
+| Document | Status | Purpose |
+|---|---|---|
+| [`recovery.md`](recovery.md) | PREPARED — not executed | Verified official recovery procedure, image identities, offline package and owner actions |
+| `allocation-fault.md` | pending | FAILSLAB root cause, positive control and fail-nth evidence |
+| `h2-security-scope.md` | pending | Insertion-only exposure and experimental no-side-effect confirmation |
+| `h2-runbook.md` | pending | Hardened one-insertion H2 runbook |
+| `frr-runtime.md` | pending | zebra + mgmtd + staticd + vtysh and ordinary static route |
+| `sid-anchor.md` | pending | dummy/Ethernet/veth/loopback anchor matrix |
+| `frr-sid.md` | pending | FRR SID programming and active-forwarding evidence |
+| `firewall-gaps.md` | pending | SRH-less locator DROP, fragments and unauthorized SID |
+| `results.md` | pending | Decision gate, remaining prerequisites and owner actions |
+
+Specification: [`../../spec/sr-iv-b/requirements.md`](../../spec/sr-iv-b/requirements.md),
+[`design.md`](../../spec/sr-iv-b/design.md), [`tasks.md`](../../spec/sr-iv-b/tasks.md).

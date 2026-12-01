@@ -31,6 +31,10 @@ ALLOWED_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
 ))
 IPV6_TOKEN = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])")
 QEMU_MAC_PREFIXES = ("52:54:00:",)  # QEMU default NIC range
+# Official UISP documentation example addresses. They are documentation examples,
+# not production addressing, and are accepted only in SR-IV-B records.
+DOC_EXAMPLE_IPV4 = {"192.168.1.1", "192.168.1.10", "192.168.1.20"}
+DOC_EXAMPLE_PREFIXES = ("spec/sr-iv-b/", "docs/phase-sr-iv-b/")
 
 RULES = [
     ("private-key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"), "high"),
@@ -82,7 +86,7 @@ def check_text(rule: re.Pattern[str], text: str, path: str) -> list[dict]:
     return findings
 
 
-def classify(rule: str, match: str) -> bool:
+def classify(rule: str, match: str, path: str = "") -> bool:
     """True when the match is allowed."""
     if rule == "email":
         local, _, domain = match.partition("@")
@@ -91,6 +95,8 @@ def classify(rule: str, match: str) -> bool:
         try:
             addr = ipaddress.ip_address(match)
         except ValueError:
+            return True
+        if str(addr) in DOC_EXAMPLE_IPV4 and path.startswith(DOC_EXAMPLE_PREFIXES):
             return True
         return bool(ALLOWED_IPV4.match(match))
     if rule == "mac":
@@ -167,7 +173,7 @@ def scan() -> dict:
         text = data.decode("utf-8", "replace")
         for rule_name, rule, severity in RULES:
             for hit in check_text(rule, text, path or sha):
-                if classify(rule_name, hit["match"]):
+                if classify(rule_name, hit["match"], hit["path"]):
                     continue
                 findings.append({
                     "rule": rule_name,
@@ -180,7 +186,7 @@ def scan() -> dict:
     for commit, body in commit_texts():
         for rule_name, rule, severity in RULES:
             for hit in check_text(rule, body, f"commit:{commit[:12]}"):
-                if classify(rule_name, hit["match"]):
+                if classify(rule_name, hit["match"], hit["path"]):
                     continue
                 findings.append({
                     "rule": rule_name,

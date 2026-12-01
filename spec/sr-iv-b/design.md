@@ -10,9 +10,9 @@ outside Git.
 ## 2. Recovery preparation
 
 The official UISP/HubSpot article API is the documentation source of record. The manual
-TFTP procedure uses console access, `eth0`, 57600 8N1 for e50, a workstation at
-`192.168.1.10/24`, a router recovery address of `192.168.1.20`, bootloader option 1, and
-the exact e50 recovery image. The installed bootloader is U-Boot 1.1.3
+TFTP procedure uses console access, `eth0`, 57600 8N1 for e50, the article's documented
+example workstation/router addresses (recorded in the private runbook), bootloader option 1,
+and the exact e50 recovery image. The installed bootloader is U-Boot 1.1.3
 `e50_002_4c817`; the official changelog says bootloader 002 added TFTP recovery support.
 
 The offline package is a private directory on Jayne, copyable to removable media, with:
