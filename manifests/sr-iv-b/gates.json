@@ -56,12 +56,12 @@
     },
     "B4_firewall_gaps": {
       "status": "PASS",
-      "scope": "29/0/1; SRH-less locator DROP, two-fragment allow/drop and unauthorized-SID/ingress controls counter-verified; EdgeOS PREROUTING not native; SRH-presence limitation",
+      "scope": "29/0/1; SRH-less locator DROP, sender-fragmented two-packet allow/drop and unauthorized-SID/ingress controls counter-verified; outer non-first-fragment limitation; EdgeOS PREROUTING not native; SRH-presence limitation",
       "evidence": "docs/phase-sr-iv-b/firewall-gaps.md"
     },
     "G_review": {
-      "status": "PENDING",
-      "scope": "independent review of the SR-IV-B diff",
+      "status": "PASS",
+      "scope": "independent review: no hard-constraint violation; gate classification supported; five should-fix items and the nits addressed",
       "evidence": "docs/phase-sr-iv-b/results.md"
     }
   },

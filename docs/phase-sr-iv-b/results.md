@@ -17,7 +17,7 @@ Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
 | 5 | Outstanding owner-dependent recovery actions | **AWAITING OWNER ACTION** — independent wired access, local power access, optional UART console preparation; confirm target, bootloader and recovery image; recovery rehearsal | [`recovery.md`](recovery.md) |
 | 6 | H2 runbook readiness | **PREPARED** — one insertion, one normal removal, no routes/traffic/FRR/persistent state/autoload; observer; invariant/dynamic baseline; abort and cleanup; not authorized | [`h2-runbook.md`](h2-runbook.md) |
 | 7 | FRR management and SID programming | **PASS** — mgmtd/zebra/staticd/vtysh; ordinary static route; explicit SID function 16; kernel `End.DT6 table main dev sr0`; real forwarding and withdrawal; no kernel VRF | [`frr-runtime.md`](frr-runtime.md), [`frr-sid.md`](frr-sid.md) |
-| 8 | Active-forwarding security | **PASS for the tested restricted model** — 29/0/1; SRH-less locator DROP, two-fragment allow/drop and unauthorized-SID/ingress controls counter-verified; EdgeOS PREROUTING not native; SRH-presence limitation | [`firewall-gaps.md`](firewall-gaps.md) |
+| 8 | Active-forwarding security | **PASS for the tested restricted model** — 29/0/1; SRH-less locator DROP, sender-fragmented two-packet allow/drop and unauthorized-SID/ingress controls counter-verified; outer non-first-fragment limitation; EdgeOS PREROUTING not native; SRH-presence limitation | [`firewall-gaps.md`](firewall-gaps.md) |
 
 ## Classification
 
@@ -50,8 +50,28 @@ modification. H2 was not performed.
 
 ## Independent review
 
-See the gate manifest [`manifests/sr-iv-b/gates.json`](../../manifests/sr-iv-b/gates.json)
-for the review record and status.
+The SR-IV-B diff was reviewed independently in an isolated subagent. Verdict: no hard
+constraint was violated and the gate classification is supported. Five should-fix items
+were raised and addressed:
+
+1. The A2 failure-site table was corrected: the single module-specific failure is N=4 in
+   `seg6_local_build_state`; the other construction failures are generic netlink, IPv6 route
+   allocation and FIB paths; `fib6_new_table` was removed.
+2. The fragment claim was corrected: the test fragments before the SRv6 encap at 1280
+   bytes, so both outer packets carry the SRH. A true outer non-first-fragment variant was
+   attempted and did not deliver; it is preserved as a limitation in
+   [`firewall-gaps-outer-frag.log`](../../manifests/sr-iv-b/evidence/firewall-gaps-outer-frag.log).
+3. The lifecycle flake is disclosed in both refreshed guests, and the unsupported
+   timeout-widening causal claim was removed.
+4. The silent-skip paths now exit non-zero.
+5. SR-IV-B CI coverage was added: `bash -n` for the new scripts, a machine-readable
+   manifest checker, and a reproducible B1 FRR runtime builder/runner.
+
+The review nits (fail-nth `--route 0` label, publication-checker `<` scope, S1/S2 statuses,
+sid-anchor/FRR-SID claim softening, the B3 workdir guard, and the script mode) were also
+addressed. Reviewer limits: the sandbox could not execute `python3`/`sha256sum` and could
+not verify the private recovery package or the byte-identical rebuild from the repository
+alone; those remain private and owner-dependent.
 
 ## Repository state
 

@@ -7,8 +7,8 @@ Status is updated as work lands.
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
-| S1 | Create `sr-iv-b/h2-readiness` and draft PR against main | pending | branch; PR URL |
-| S2 | Publish the phase specification and task ledger | pending | `spec/sr-iv-b/` |
+| S1 | Create `sr-iv-b/h2-readiness` and draft PR against main | PASS — branch published; draft PR #1 | branch; PR URL |
+| S2 | Publish the phase specification and task ledger | PASS — `spec/sr-iv-b/` published | `spec/sr-iv-b/` |
 
 ## Track A — H2-critical prerequisites
 
@@ -35,15 +35,15 @@ Status is updated as work lands.
 | B1 | Establish zebra+mgmtd+staticd+vtysh and an ordinary static route | PASS — clients 1/2; vtysh route in running config, `show ip route` and kernel RIB | `docs/phase-sr-iv-b/frr-runtime.md` |
 | B2 | Qualify the dummy SID anchor and refresh the anchor matrix | PASS — dummy/veth/eth0 unicast + End.DT6 forwarding; admin/removal/namespace transitions clean; lo unreachable | `docs/phase-sr-iv-b/sid-anchor.md` |
 | B3 | FRR SID programming and active-forwarding evidence | PASS — explicit SID function 16; kernel `action End.DT6 table main dev sr0`; 128-byte forwarding and withdrawal PASS; no kernel VRF | `docs/phase-sr-iv-b/frr-sid.md` |
-| B4 | Execute the active-forwarding firewall gap tests | PASS — 29/0/1; SRH-less locator DROP, 2-fragment allow/drop and unauthorized-SID/ingress controls counter-verified; EdgeOS PREROUTING not native | `docs/phase-sr-iv-b/firewall-gaps.md` |
+| B4 | Execute the active-forwarding firewall gap tests | PASS — 29/0/1; SRH-less locator DROP, sender-fragmented two-packet allow/drop and unauthorized-SID/ingress controls counter-verified; EdgeOS PREROUTING not native | `docs/phase-sr-iv-b/firewall-gaps.md` |
 
 ## Gate and closeout
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
 | G1 | Update gate manifest, traceability and results | PASS — `manifests/sr-iv-b/gates.json` and `docs/phase-sr-iv-b/results.md` | `manifests/sr-iv-b/` |
-| G2 | Independent review of the SR-IV-B diff | pending | review record |
-| G3 | Final report: HEAD, remote, PR URL, executed results, prerequisites and owner actions | pending | final message |
+| G2 | Independent review of the SR-IV-B diff | PASS — no hard-constraint violation; five should-fix items addressed; gate classification supported | `docs/phase-sr-iv-b/results.md` |
+| G3 | Final report: HEAD, remote, PR URL, executed results, prerequisites and owner actions | PASS — final report delivered | final message |
 
 Hard constraints: no H2, no physical module insertion/removal, no production configuration
 mutation, no reboot/reset/recovery-mode entry, no firmware/bootloader change, no forced
