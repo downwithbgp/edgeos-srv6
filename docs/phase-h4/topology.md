@@ -80,7 +80,8 @@ at a different service veth. The ER-X initial namespace and Jayne `h4j0` also ho
 service table must blackhole, not fall back.
 
 Jayne keeps SRv6 state in `h4j0`. The physical run's initial namespace carries two
-experimental locator routes, the `h4j0` veth and the temporary `H4_HOSTFWD` chain; the
+temporary macvlan attach that is moved into `h4j0`; there is no initial-namespace locator
+route, no `H4_HOSTFWD` chain and no forwarding change. The
 off-device harness is namespace-confined in `h4lab`. The H4-R1 transport reassessment is
 in [`transport-reassessment.md`](transport-reassessment.md). The ER-X SIDs and the
 selected overlay are in the initial namespace, so the ER-X boundary rules touch the

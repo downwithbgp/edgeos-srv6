@@ -75,22 +75,25 @@ transport:
 - `h4lab` holds `br-h4`, the QEMU tap, an underlay veth and a VXLAN `vx900e` (VNI 900, MTU
   1430) attached to `br-h4`.
 - `h4host` holds the other underlay veth and a VXLAN `vx900j` (VNI 900, MTU 1430) with a
-  documentation-prefix lab address; the IPvlan `h4j0u` is created on `vx900j` in `h4host`
-  and moved to `h4j0` with a documentation-prefix underlay address and `nodad`.
+  documentation-prefix lab address; the macvlan `private` `h4j0u` is created on `vx900j` in
+  `h4host` and moved to `h4j0` with a documentation-prefix underlay address, `nodad` and
+  the link-local suppressed (`addr_gen_mode=1` in the target namespace before `up`,
+  `addrgenmode none` after the move). The parent `promiscuity` is 1 while present and the
+  rehearsal asserts it returns to 0.
 - `h4host` simulates the production initial namespace: `all.forwarding=0`, no host locator
   routes, no `H4_HOSTFWD`, and a `FORWARD` policy DROP with a sentinel rule. The rehearsal
   asserts that the H4 traffic never increments the host sentinel.
 - The ER-X guest, service namespaces, SIDs, tables, boundary chains and checkpoints remain
-  the reviewed H4 harness. The guest underlay peer and source allowlist are the IPvlan
+  the reviewed H4 harness. The guest underlay peer and source allowlist are the macvlan
   underlay address; the transfer route is disabled.
 
-The lab VXLAN and IPvlan are disposable and use documentation prefixes; the physical
+The lab VXLAN and macvlan are disposable and use documentation prefixes; the physical
 `vxlan900c` is not touched by the rehearsal.
 
 ### 2.4 Malta/physical differences
 
 Malta uses the H3 reference kernel/module and an emulated Ethernet underlay; the physical
-ER-X uses the exact vendor artifact, the existing `vxlan900c`, and the IPvlan. The lab
+ER-X uses the exact vendor artifact, the existing `vxlan900c`, and the macvlan. The lab
 VXLAN is a disposable stand-in with the same VNI/MTU/VXLAN semantics. The final rehearsal
 executes the same logical mutation and teardown sequence; the underlay driver difference is
 recorded, not hidden.
@@ -116,7 +119,8 @@ The harness and all documents use this order for each endpoint:
 
 The boundary is never removed before the protected routes. Exact route deletion and a
 saved rule set replace positional deletion or blanket production-table flushes. The Jayne
-IPvlan is removed after the `h4j0` forwarding state; the VXLAN remains. If route removal or
+macvlan is removed after the `h4j0` forwarding state and the parent promiscuity is
+verified restored to 0; the VXLAN remains. If route removal or
 sysctl restoration fails, the protective boundary is retained and cleanup stops; the
 harness reports `TEARDOWN_RETAINED` and does not `rmmod`.
 
@@ -139,14 +143,46 @@ wrapper captures the guest `seg6_enabled`/forwarding values.
 
 A second focused matrix covers `all.forwarding`/ingress forwarding (0/1 combinations) and
 `tunsrc` set/unset. The result table records which paths (encapsulation, End, End.X,
-End.DT6, multi-segment, SRH-less) require each setting. If S3 is required, the owner package
-documents the exact global mutation, exposure and restoration; if a lower setting suffices,
-the physical run uses it. The production `default.seg6_enabled`/`default.forwarding` are
-recorded and never changed; new production interfaces inherit their existing defaults.
+End.DT6, multi-segment, SRH-less) require each setting. The production
+`default.seg6_enabled`/`default.forwarding` are recorded and never changed; new production
+interfaces inherit their existing defaults.
+
+### 4.1 Measured result — the minimum is smaller than the plan assumed
+
+Executed on the macvlan transport with the H3 Malta reference build; every case records the
+values actually in effect, read back from the guest rather than trusting the command issued
+(`manifests/h4/evidence/r2-sysctl-matrix.log`).
+
+| Case | seg6 all/ingress | forwarding all/ingress | tunsrc | Result |
+|---|---|---|---|---:|
+| S0 | 0 / 0 | 1 / 1 | set | 46 / 0 |
+| S1 | 1 / 0 | 1 / 1 | set | 46 / 0 |
+| S2 | 0 / 1 | 1 / 1 | set | 46 / 0 |
+| S3 | 1 / 1 | 1 / 1 | set | 46 / 0 |
+| F00-T1 | 1 / 1 | 0 / 0 | set | 33 / **8** |
+| F11-T1 | 1 / 1 | 1 / 1 | set | 41 / 0 |
+| F11-T0 | 1 / 1 | 1 / 1 | **unset (::)** | 41 / 0 |
+
+1. **`seg6_enabled` is not required, globally or per interface.** S0 (`all=0`,
+   `ingress=0`) passes encapsulation, End.DT6 and End.X + multi-segment exactly as S3 does.
+   The standalone implementation installs its SIDs as `seg6local` LWT routes, so the packet
+   is delivered through the `lwtunnel_input_redirect` and never traverses the stock
+   `ipv6_srh_rcv()` gate that reads `seg6_enabled`. This is the route-driven implementation
+   the requirements preferred: **no global SRH-reception exposure and no global
+   `seg6_enabled` mutation is needed at all.**
+2. **IPv6 forwarding is required.** F00-T1 fails 8 assertions: encapsulation/End.DT6 on
+   Jayne and End.DT6 on the ER-X do not deliver. The decapsulated inner packet needs
+   forwarding to reach the service veths.
+3. **Tunnel-source state is not required.** F11-T0 leaves `tunsrc` unset (`::`) and passes
+   every path; the encapsulation route selects the outgoing interface address as the outer
+   source. No shared tunnel-source state has to be changed or restored.
+
+The residual is that this is reference-build evidence; the physical ER-X runs the exact
+vendor artifact and the preflight must confirm the same behaviour there. The owner package
+carries that residual.
 
 The source evidence is the stock `ipv6_srh_rcv()` check and the absence of
-`seg6_enabled` references in the standalone LWT code. The matrix is empirical evidence for
-the exact build.
+`seg6_enabled` references in the standalone LWT code, which the measurement now confirms.
 
 ## 5. Firewall integration
 
@@ -180,12 +216,12 @@ the exact build.
 `target`, `namespace`, `object`, `identity`, `before`, `intended`, `ownership`,
 `cleanup`, `authorization`, `rehearsal_evidence`. Objects include the ER-X module, sysctls,
 `tunsrc`, namespaces/veths/anchor, service addresses, routes, SIDs, boundary/inner chains
-and jumps; the Jayne IPvlan, `h4j0`/service state, SIDs/routes/chains and the unchanged
+and jumps; the Jayne macvlan, `h4j0`/service state, SIDs/routes/chains and the unchanged
 VXLAN. The final rehearsal and the manifest are generated/checked together.
 
 ## 7. Qualification plan
 
-1. Two clean full H4 rehearsals in the IPvlan transport mode; H4-A..H4-G mandatory; four
+1. Two clean full H4 rehearsals in the macvlan transport mode; H4-A..H4-G mandatory; four
    classified observations preserved.
 2. The ER-X global-setting matrix and forwarding/tunsrc matrix.
 3. Normal teardown, abort-mode drill, preserve-mode drill, partial-setup failure,
@@ -200,14 +236,14 @@ VXLAN. The final rehearsal and the manifest are generated/checked together.
 
 - IPvlan shares the parent VXLAN MAC; the experimental namespace can see existing lab L2
   frames. The boundary must drop/return them and the owner package must state the residual.
-- The physical VXLAN's existing lab ULA address must remain on `vxlan900c`; the IPvlan uses
+- The physical VXLAN's existing lab ULA address must remain on `vxlan900c`; the macvlan uses
   a new address. The ER-X route to the Jayne locator changes to that new address
   (experiment-owned).
 - The stock `seg6_enabled` behavior may require a global setting; the matrix decides. If it
   does, the owner package must explicitly scope and restore it.
 - The broad documentation-prefix drop removal changes the H4-G negative expectations; the
   sentinel/parent-policy tests replace those expectations.
-- The full IPvlan-mode rehearsal must be executed before the owner gate; the lab attachment
+- The full macvlan-mode rehearsal must be executed before the owner gate; the lab attachment
   test alone is not complete physical-plan qualification.
 
 ## 11. Independent review resolution
@@ -224,19 +260,21 @@ amendments are normative and supersede conflicting earlier text.
 2. **Setup ordering (blocking).** Sysctls → topology/interfaces → boundary/inner chains and
    jumps → rule-set verification/capture → SID/service routes. No SID/service route before
    the boundary is verified. Drill setup failure before and after the boundary install.
-3. **Shared-MAC egress.** The IPvlan shares the parent MAC; the experimental namespace can
+3. **Attach egress.** The IPvlan plan shared the parent MAC; the selected macvlan has a
+   distinct MAC, but the experimental namespace can still
    inject arbitrary L2/L3 frames (spoofed source, broadcast, MLD/RA) into the lab segment,
    and the ipvlan path is below the parent netfilter, so the host firewall does not see it.
    The residual is bounded by the single-peer lab trust, the experimental namespace and the
    exact H4 boundary; the owner package states it.
-4. **IPvlan link-local.** Set `addrgenmode none` (or an explicit distinct LL); preflight
-   grep the initial ns routes/neighbors/FRR for the shared EUI-64 LL and stop if used.
-5. **ipvlan module.** Record prior state, temporary load decision and unload/retain rule in
-   the mutation manifest.
-6. **macvlan fallback.** Not qualified under current constraints: a distinct MAC may need
-   an owner-authorized self-FDB entry on the physical VXLAN and the learning/FDB flags are
-   not established. Do not select it; no qualification path without separate VXLAN
-   authorization.
+4. **Link-local (superseded by the re-selection).** IPvlan would have shared the parent
+   EUI-64 LL. The selected macvlan has its own MAC, so no shared-LL collision exists; the
+   link-local is still suppressed on the attach for hygiene and the suppression is applied
+   in the target namespace before `up`.
+5. **ipvlan module (superseded).** The selected transport uses the `macvlan` driver; its
+   prior state and the attach lifecycle are recorded in the mutation manifest instead.
+6. **macvlan selection.** Selected on runtime evidence after IPvlan failed the transit
+   test: macvlan delivers SID-addressed frames, IPvlan does not. The transient parent
+   promiscuity and the distinct MAC are recorded as manifest mutations and residuals.
 7. **Per-interface seg6.** If S1/S2 is required, document the production overlay
    `seg6_enabled=1` mutation, SRH-reception exposure and restoration in addition to the
    global case.

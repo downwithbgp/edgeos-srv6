@@ -60,13 +60,27 @@ A temporary `H4_BOUNDARY` chain is inserted first in mangle `PREROUTING`:
 -A H4_BOUNDARY -i h4e2i -j DROP
 -A H4_BOUNDARY -i h4decoyi -j DROP
 -A H4_BOUNDARY -d 2001:db8:4000::/64 -j RETURN
--A H4_BOUNDARY -d 2001:db8::/32 -j DROP
+-A H4_BOUNDARY -i <overlay> -p ipv6-icmp --icmpv6-type 135 \
+    -m comment --comment h4-nd-solicit -j RETURN
+-A H4_BOUNDARY -i <overlay> -s <jayne-transfer>/128 \
+    -m comment --comment h4-source-contain -j DROP
 ```
 
 The specific `ACCEPT` terminates the H4 chain for authorized experimental SIDs; the vendor
 `PREROUTING` hooks are intentionally not invoked for that tuple. The underlay `RETURN`s are
 defense in depth and require a pre-install check that the experimental catch-all contains no
 underlay or production address.
+
+Two rules were added by the R2 review and are counted for the negative tests:
+
+- `h4-nd-solicit` returns ICMPv6 Neighbor Solicitation on the overlay interface only. A
+  solicitation is sent to the solicited-node multicast group, not to the unicast underlay
+  address, so the underlay `RETURN`s cannot exempt it; without this rule the transport's own
+  neighbor discovery is dropped by the source containment.
+- `h4-source-contain` is the **final** containment: traffic from the trusted experimental
+  source that matches no exact allow is dropped and counted. Traffic from outside that
+  source returns to the parent production policy instead of being dropped by a broad
+  documentation-prefix rule. The earlier `-d 2001:db8::/32 -j DROP` is removed.
 
 A temporary `H4_INNER` chain is inserted first in filter `FORWARD`:
 
@@ -92,26 +106,35 @@ The exact rule text, order, interfaces, sources, counters and removal sequence a
 runbook. The rules are added with `ip6tables` directly; no EdgeOS configuration is committed
 and no commit hook or persistence is installed.
 
-## 4. Jayne boundary
+## 4. Jayne boundary — namespace-confined macvlan attach
 
 SRv6 state, service tables, inner policy and the untrusted test are confined to `h4j0` and
-the service namespaces. The host initial namespace carries two experimental locator routes,
-the `h4j0` veth and a temporary `H4_HOSTFWD` filter chain. **The host production FORWARD
-policy is DROP (Docker/tailscale); forwarding the experimental outer packets requires
-temporary, prefix-scoped accepts. This is a physical-run prerequisite; the off-device
-harness is namespace-confined and does not touch the host initial namespace.** The
-physical chain is:
+the service namespaces. **There is no initial-namespace forwarding change, no
+`accept_ra` change, no production default-route change, no initial-namespace locator route
+and no `H4_HOSTFWD` chain.** The `H4_HOSTFWD` plan of the earlier design is eliminated.
+
+The only initial-namespace mutations are the attach itself and its move:
 
 ```
--A H4_HOSTFWD -s <erx-overlay>/128 -d <jayne-locator>/48 -j ACCEPT
--A H4_HOSTFWD -s <jayne-transfer>/128 -d <erx-locator>/48 -j ACCEPT
--A H4_HOSTFWD -s <erx-overlay>/128 -d <erx-locator>/48 -j ACCEPT   # End.X hairpin
+ip link add link vxlan900c name h4j0u type macvlan mode private
+ip link set h4j0u netns h4j0
 ```
 
-This is a production-firewall change on Jayne and is part of the authorization package.
-Enabling host forwarding (`all.forwarding=1`) is host-wide and can purge RA-learned default
-routes; the runbook records the default route and `accept_ra`, verifies the default after
-enabling and restores both. If Jayne's production default cannot be preserved, H4 must stop.
+The macvlan has a **distinct MAC**; it does not share the parent's address or link-local.
+While it exists the parent reports `promiscuity 1`; the flag returns to 0 when the attach is
+deleted and the rehearsal asserts both states. The VXLAN VNI, remote, local, port, MTU,
+addresses and permanent FDB entry are never changed.
+
+The experimental namespace can inject arbitrary L2/L3 frames into the lab segment with the
+attach MAC, and the macvlan path runs below the parent netfilter, so the host firewall does
+not inspect it in either direction. This is bounded by the single-peer lab trust, the
+experimental namespace and the exact `h4j0` boundary; it is recorded as a residual and is
+not claimed to be bounded by the host policy.
+
+IPvlan was rejected for this transport on runtime evidence: it dispatches ingress by
+destination L3 address, so SID-addressed transit frames are passed to the parent stack. The
+selection is recorded in `spec/h4-r2/design.md` §2.1–§2.2 with the measurement in
+`manifests/h4/evidence/r2-transport-selection.log`.
 
 ## 5. SRH-less, fragments and extension headers
 
@@ -148,10 +171,10 @@ tooling limitations; the kernel-generated H4-B/H4-C/H4-D paths are the positive 
 
 ## 6. Namespace containment and production-firewall authorization
 
-- **Jayne:** off-device, SRv6 state and inner policy are namespace-confined. The physical
-  run's host initial-ns forwarding requires the temporary `H4_HOSTFWD`
-  production-firewall chain and host-wide forwarding changes. Separate authorization is
-  required.
+- **Jayne:** off-device and physical, SRv6 state and inner policy are namespace-confined to
+  `h4j0`. The physical run needs only the temporary macvlan attach and its transient parent
+  promiscuity. No initial-ns forwarding, `accept_ra`, default-route or `H4_HOSTFWD` change
+  is required.
 - **ER-X:** SIDs, the existing lab VXLAN and the SID routes are in the initial namespace;
   moving the VXLAN would change existing state. The temporary `H4_BOUNDARY`/`H4_INNER`
   rules touch the production firewall tables. The `all.seg6_enabled` value is the global

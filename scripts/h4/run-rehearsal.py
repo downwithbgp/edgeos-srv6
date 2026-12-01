@@ -776,6 +776,19 @@ def setup_guest(skip_inner: bool = False) -> None:
     if rc != 0:
         log(out[-3000:])
         raise RuntimeError("guest check failed")
+    # Record the values actually in effect, so a matrix run is
+    # self-documenting rather than trusting the command that was issued.
+    _, state = guest(
+        "{ echo -n 'SEG6_ALL='; cat /proc/sys/net/ipv6/conf/all/seg6_enabled; "
+        "echo -n 'SEG6_UL='; cat /proc/sys/net/ipv6/conf/eth0/seg6_enabled; "
+        "echo -n 'FWD_ALL='; cat /proc/sys/net/ipv6/conf/all/forwarding; "
+        "echo -n 'FWD_UL='; cat /proc/sys/net/ipv6/conf/eth0/forwarding; "
+        "echo -n 'TUNSRC='; /sbin/ip sr tunsrc show 2>/dev/null | awk "
+        "'{print $NF}'; }", timeout=60)
+    for line in state.replace("\r", "").splitlines():
+        line = line.strip()
+        if line.startswith(("SEG6_", "FWD_", "TUNSRC=")):
+            log("H4_GUEST_SETTINGS " + line)
 
 
 def transport_cmds() -> tuple[list[str], list[str]]:

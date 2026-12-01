@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0
 """ER-X `seg6_enabled` / forwarding / tunnel-source matrix.
 
-Runs the IPvlan-transport rehearsal once per combination and records which
+Runs the macvlan-transport rehearsal once per combination and records which
 SRv6 paths work under each setting.  The matrix answers one question with
 evidence: what is the minimum ER-X forwarding/tunnel-source configuration the
 qualified implementation actually needs?
@@ -44,15 +44,22 @@ FWD_COMBOS = (
 )
 
 # Checkpoints that exercise each path.  B: encapsulation and Jayne End.DT6,
-# C: ER-X End.DT6, D: ER-X End.X and multi-segment, G: SRH-bearing and
-# SRH-less raw termination plus the boundary negatives.
-CHECKPOINTS = {"seg6": "B,C,D,G", "forwarding": "B,C"}
+# C: ER-X End.DT6 receive, D: ER-X End.X and multi-segment.
+#
+# H4-G's raw SRH-bearing and SRH-less injections are already classified
+# UNSUPPORTED in the full run at the maximum setting S3 (all and ingress
+# seg6_enabled both 1): the standalone implementation does not decap a raw
+# SRH frame from the wire.  A lower setting therefore cannot improve that
+# path, and the matrix omits it rather than spending a run per combination to
+# re-measure the same non-result.  The G boundary negatives are covered by the
+# full rehearsals, not by the matrix.
+CHECKPOINTS = {"seg6": "B,C,D", "forwarding": "B,C"}
 
 
 def run_case(name: str, guest_env: str, only: str, skip_build: bool,
              log: Path) -> dict:
     summary = OUT / f"{name}.json"
-    cmd = [sys.executable, str(DRIVER), "--transport", "ipvlan",
+    cmd = [sys.executable, str(DRIVER), "--transport", "macvlan",
            "--only", only, "--guest-env", guest_env,
            "--summary-out", str(summary)]
     if skip_build:

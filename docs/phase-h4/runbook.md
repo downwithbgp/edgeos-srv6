@@ -19,8 +19,10 @@ The owner must confirm all of the following in writing:
       tables.
 - [ ] `all.seg6_enabled` is the global gate; every ER-X interface's value is captured and
       all are 0 except the overlay; the value is restored.
-- [ ] The temporary Jayne `H4_HOSTFWD` chain and host-wide forwarding change, with default
-      route/`accept_ra` preservation.
+- [ ] The temporary Jayne macvlan attach on `vxlan900c` and its move into `h4j0`. **No**
+      initial-namespace forwarding, `accept_ra`, default-route or `H4_HOSTFWD` change is
+      required; the attach raises the parent `promiscuity` to 1 while present and the flag
+      returns to 0 when it is deleted.
 - [ ] Active SRv6 service with the unwaived stock-core validator residual; no security
       waiver is granted.
 - [ ] Maximum duration, packet limits and abort authority.
@@ -35,9 +37,10 @@ ER-X and Jayne production-firewall approvals.
 - Stage `/tmp/h4` on the ER-X with the candidate, `test/h4/h4-legacy.sh`, the static MIPS
   tools and the EdgeOS-compatible `ip`/`ip6tables`.
 - Stage the Jayne side from `scripts/h4/run-rehearsal.py` for the namespace-confined
-  `h4j0`/service state. The physical run additionally needs the temporary host
-  `H4_HOSTFWD` chain described in `security-boundary.md` §4; the off-device harness does
-  not modify the host initial namespace.
+  `h4j0`/service state and the temporary macvlan attach described in
+  `security-boundary.md` §4. The physical run needs no initial-namespace forwarding change
+  and no `H4_HOSTFWD` chain; the off-device harness exercises the same attach in a
+  disposable stand-in of the initial namespace.
 - Verify every staged hash; abort on mismatch.
 - The harness is the same reviewed script used in the rehearsal. Do not edit it on the
   target.
@@ -69,7 +72,7 @@ filter/raw accessibility and numeric `proto 99` parsing. Stop on any prerequisit
 
 | Object | Mutation |
 |---|---|
-| Host initial ns | two experimental locator routes; `h4j0h` veth; `H4_HOSTFWD` chain; forwarding sysctls recorded/set; default route/`accept_ra` recorded and verified |
+| Host initial ns | one temporary macvlan attach (`h4j0u`, moved into `h4j0`); no locator route, no forwarding/`accept_ra`/default-route change, no `H4_HOSTFWD` chain; parent promiscuity 1 while present and restored to 0 |
 | `h4j0` | underlay veth `h4j0u`; locator routes; SIDs/tables 200/201; decoy; `End.DT6`/`End.X`; `tunsrc`; `seg6_enabled`; boundary/inner chains |
 | Service namespaces | `h4j1`, `h4j2`, `h4decoy`; service veths; `::21`, `::22`, `::99`; no default route |
 
@@ -109,7 +112,7 @@ sustained throughput. Reuse the H3 resource floors (MemAvailable 96 MB, rootfs 1
 
 ## 7. Teardown
 
-Remove the experimental userspace processes, `H4_BOUNDARY`/`H4_INNER`/`H4_HOSTFWD` chains
+Remove the experimental userspace processes, `H4_BOUNDARY`/`H4_INNER` chains
 and jumps, exact `proto 99` routes, SIDs, namespaces, veths and the anchor. Restore
 `all.seg6_enabled`, the overlay `seg6_enabled`, the per-interface values, `tunsrc`, the host
 forwarding sysctls, the default route/`accept_ra` and any authorized temporary test-link
