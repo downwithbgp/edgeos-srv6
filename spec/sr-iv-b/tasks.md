@@ -41,7 +41,7 @@ Status is updated as work lands.
 
 | # | Task | Status | Evidence |
 |---|---|---|---|
-| G1 | Update gate manifest, traceability and results | pending | `manifests/sr-iv-b/` |
+| G1 | Update gate manifest, traceability and results | PASS — `manifests/sr-iv-b/gates.json` and `docs/phase-sr-iv-b/results.md` | `manifests/sr-iv-b/` |
 | G2 | Independent review of the SR-IV-B diff | pending | review record |
 | G3 | Final report: HEAD, remote, PR URL, executed results, prerequisites and owner actions | pending | final message |
 
