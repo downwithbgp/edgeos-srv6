@@ -77,7 +77,7 @@ BUSYBOX="$BUSYBOX" \
 IPROUTE2_IP="$EDGEOS_ROOT/sbin/ip" \
 MIPS_TOOLS_DIR="$MIPS_TOOLS_DIR" \
 INIT_SCRIPT="$REPO/test/h3/h3-init" \
-EXTRA_TEST_FILES="$REPO/test/h3/h3-forwarding.sh $REPO/test/h3/abort-drill.sh $WORK/edgeos-runtime.tar" \
+EXTRA_TEST_FILES="$REPO/test/h3/h3-forwarding.sh $REPO/test/h3/abort-drill.sh $REPO/test/h3/preserve-drill.sh $WORK/edgeos-runtime.tar" \
 OUT="$OUT" \
 	"$REPO/scripts/sr-iii/build-malta-initramfs.sh"
 
@@ -92,7 +92,7 @@ rc=$?
 set -e
 
 echo "qemu rc=$rc; log=$LOG"
-grep -E 'H3_(BOOT|IP_VERSION|EDGEOS_RUNTIME|MAIN_RC|DRILL_RC|ABORT_DRILL|INIT_RMMOD|INIT_DONE)|^H3-[A-E]_RESULT|^H3_TEARDOWN_RESULT|^H3_(ABORTED|COMPLETE|OVERALL_RESULT|ABORT_MODE)' "$LOG" || true
+grep -E 'H3_(BOOT|IP_VERSION|EDGEOS_RUNTIME|MAIN_RC|DRILL_RC|ABORT_DRILL|PRESERVE_RC|PRESERVE_DRILL|INIT_RMMOD|INIT_DONE)|^H3-[A-E]_RESULT|^H3_TEARDOWN_RESULT|^H3_(ABORTED|COMPLETE|OVERALL_RESULT|ABORT_MODE)' "$LOG" || true
 
 fail=0
 grep -q 'H3_IP_VERSION ip utility, iproute2-ss171113' "$LOG" || {
@@ -105,6 +105,14 @@ grep -q 'H3_MAIN_RC=0' "$LOG" || {
 }
 grep -q 'H3_ABORT_DRILL PASS' "$LOG" || {
 	echo "FAIL: abort drill did not pass" >&2
+	fail=1
+}
+grep -q 'H3_PRESERVE_DRILL PASS' "$LOG" || {
+	echo "FAIL: preserve-mode drill did not pass" >&2
+	fail=1
+}
+grep -q 'H3_PRESERVE_RC=0' "$LOG" || {
+	echo "FAIL: preserve-mode drill did not report rc 0" >&2
 	fail=1
 }
 grep -q 'H3_INIT_RMMOD PASS' "$LOG" || {

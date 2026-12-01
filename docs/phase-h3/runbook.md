@@ -5,6 +5,15 @@ authorization. H3 physical execution requires a separate explicit owner decision
 recovery-readiness confirmation and an appropriate maintenance window. The rehearsal in
 [`rehearsal.md`](rehearsal.md) is not physical qualification.
 
+## Preflight status
+
+The off-device preflight has been executed: the preserve-mode drill is **PASS** in Malta,
+`make check`, the candidate identity manifest, the harness audit and the invariant-tooling
+self-test are **PASS**. The fresh read-only production baseline, router kernel/`veth`
+confirmation, concurrency, resources, storage and namespace/interface-name checks are
+**BLOCKED** because they require owner-authorized router access. The owner authorization
+gate is **AWAITING_OWNER_ACTION**. Do not start P0 mutation until those checks are complete.
+
 ## 1. Scope and boundary
 
 One qualified insertion of the exact candidate, one harness run through H3-A to H3-E, one

@@ -10,6 +10,7 @@ decision gate is **NOT REACHED**.
 | [`gates.json`](gates.json) | Per-gate status, decision and physical-execution flags |
 | [`evidence/malta-h3.log`](evidence/malta-h3.log) | Publication-safe Malta rehearsal console (main harness, abort drill, normal removal) |
 | [`evidence/abort-drill.log`](evidence/abort-drill.log) | Extracted abort-drill section of the rehearsal console |
+| [`evidence/preserve-drill.log`](evidence/preserve-drill.log) | Extracted preserve-mode drill section of the rehearsal console |
 
 The physical checkpoint statuses are `NOT TESTED`. A successful Malta rehearsal, module
 insertion or route installation alone does not establish H3 PASS. Physical PASS requires

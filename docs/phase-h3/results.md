@@ -21,7 +21,23 @@ Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
 | Normal teardown | **PASS** | **NOT TESTED** |
 | One normal removal | **PASS** | **NOT TESTED** |
 | Abort drill / failure handling | **PASS** | **NOT TESTED** |
+| Preserve-mode drill (controlled trigger) | **PASS** | **NOT TESTED** |
 | H3 decision gate | — | **NOT REACHED** |
+
+## Preflight status
+
+| Preflight item | Status |
+|---|---|
+| Preserve-mode drill (Malta) | **PASS** |
+| Candidate identity manifest and local artifact | **PASS** — SHA-256, 19,452 bytes and vermagic match; re-verify on the router at P0 |
+| `make check`, harness audit and invariant-tooling self-test | **PASS** |
+| Fresh read-only production baseline | **BLOCKED** — requires owner-authorized router access |
+| Kernel capabilities and module dependencies, including `veth` | **BLOCKED** — requires router confirmation; no module is autoloaded |
+| Concurrency, resource, storage and name checks | **BLOCKED** — requires owner/observer and router |
+| Owner authorization gate | **AWAITING_OWNER_ACTION** |
+
+No physical mutation is authorized or performed. The router-dependent preflight items must
+be completed, and the owner gate confirmed, before P0.
 
 ## What is established
 
@@ -32,6 +48,8 @@ Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
   failures, 6 reference-guest storage-check skips.
 - The abort drill stops at the injected checkpoint, tears down the experimental namespaces,
   leaves the module loaded at refcount 0 and reports the abort.
+- The preserve-mode drill leaves the namespaces, SID route and logs in place, copies the
+  console to preserved evidence, then explicitly cleans up and verifies reference drain.
 - One normal removal in the reference guest leaves the module absent by `/proc/modules`.
 - The physical runbook, P0/P1 gates, invariant capture/comparison, monitoring thresholds,
   abort policy, removal and evidence workflow are prepared.
@@ -40,6 +58,8 @@ Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
 
 - No physical MT7621 forwarding, no physical insertion, no physical teardown, no physical
   removal.
+- No fresh production baseline, router kernel/veth confirmation, concurrency/resource/name
+  checks or owner authorization; the production preflight is **BLOCKED**.
 - No production invariant comparison from a physical run.
 - No hardware acceleration, offload, performance or general SRv6 standards compliance.
 - No production security readiness and no security waiver. The stock-core validator
@@ -56,4 +76,5 @@ authorization**; the H3 decision gate has not been reached.
 Evidence: [`rehearsal.md`](rehearsal.md),
 [`../../manifests/h3/evidence/malta-h3.log`](../../manifests/h3/evidence/malta-h3.log),
 [`../../manifests/h3/evidence/abort-drill.log`](../../manifests/h3/evidence/abort-drill.log),
+[`../../manifests/h3/evidence/preserve-drill.log`](../../manifests/h3/evidence/preserve-drill.log),
 [`../../manifests/h3/gates.json`](../../manifests/h3/gates.json).

@@ -1,11 +1,11 @@
 H3_ABORT_DRILL PASS checkpoint=H3-B
 H3: H3 harness start module=srv6_core ip=/sbin/ip tools=/test
 H3: drill mode: injected failure at checkpoint B
-H3_RESOURCE mem_kb=230080 tmp_kb=? root_kb=? load=0.50 refs=0
+H3_RESOURCE mem_kb=230080 tmp_kb=? root_kb=? load=0.72 refs=0
 SKIP: storage statistics unavailable in this reference guest
 H3_MODULE_REFS module=srv6_core refs=0
 === H3-A: baseline namespace forwarding ===
-H3_RESOURCE mem_kb=229264 tmp_kb=? root_kb=? load=0.50 refs=0
+H3_RESOURCE mem_kb=228960 tmp_kb=? root_kb=? load=0.72 refs=0
 SKIP: storage statistics unavailable in this reference guest
 H3_MODULE_REFS module=srv6_core refs=0
 H3_VETH_GRAMMAR=primary
@@ -19,7 +19,7 @@ PASS: no experimental prefix in the initial namespace
 PASS: tunnel source set inside h3src
 H3_A_RESULT PASS pass=8 fail=0
 === H3-B: single-segment forwarding ===
-H3_RESOURCE mem_kb=230032 tmp_kb=? root_kb=? load=0.43 refs=0
+H3_RESOURCE mem_kb=229952 tmp_kb=? root_kb=? load=0.85 refs=0
 SKIP: storage statistics unavailable in this reference guest
 H3_MODULE_REFS module=srv6_core refs=0
   sid route: 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev h3a0 metric 1024 pref medium

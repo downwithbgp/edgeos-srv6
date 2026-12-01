@@ -69,6 +69,22 @@ else
 	echo "H3_DRILL_SKIPPED main_rc=$main_rc"
 fi
 
+preserve_rc=99
+if [ "$main_rc" -eq 0 ] && [ "$drill_rc" -eq 0 ]; then
+	H3_IP=/sbin/ip \
+	H3_TOOLS=/test \
+	H3_LOG_DIR=/tmp/h3/logs/preserve \
+	H3_MODULE=srv6_core \
+	H3_HARNESS=/test/h3-forwarding.sh \
+		sh /test/preserve-drill.sh B >/tmp/h3/preserve.console 2>&1
+	preserve_rc=$?
+	cat /tmp/h3/preserve.console
+	[ -f /tmp/h3/logs/preserve/console ] && cat /tmp/h3/logs/preserve/console
+	echo "H3_PRESERVE_RC=$preserve_rc"
+else
+	echo "H3_PRESERVE_SKIPPED main_rc=$main_rc drill_rc=$drill_rc"
+fi
+
 echo "H3_TAINT_AFTER $(cat /proc/sys/kernel/tainted 2>/dev/null)"
 refs=$(awk '$1 == "srv6_core" { print $3; exit }' /proc/modules 2>/dev/null)
 echo "H3_REFS_BEFORE_RMMOD=${refs:-absent}"

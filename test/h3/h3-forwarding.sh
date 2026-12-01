@@ -18,6 +18,7 @@
 #   H3_LOG_DIR             evidence directory (default /tmp/h3/logs)
 #   H3_MODULE              candidate module name (default srv6_core)
 #   H3_DRILL_FAIL          checkpoint tag (A-E) to inject a deliberate abort
+#   H3_DRILL_PRESERVE      checkpoint tag (A-E) to force preserve mode
 #   H3_CHECKPOINT_HOOK     optional command run after each checkpoint
 #   H3_MAX_SECONDS         overall harness deadline (default 900)
 #   H3_CMD_TIMEOUT         per-command timeout (default 10)
@@ -40,6 +41,7 @@ TOOLS=${H3_TOOLS:-/tmp/h3/bin}
 LOGDIR=${H3_LOG_DIR:-/tmp/h3/logs}
 MODULE=${H3_MODULE:-srv6_core}
 DRILL_FAIL=${H3_DRILL_FAIL:-}
+DRILL_PRESERVE=${H3_DRILL_PRESERVE:-}
 HOOK=${H3_CHECKPOINT_HOOK:-}
 MAX_SECONDS=${H3_MAX_SECONDS:-900}
 CMD_TIMEOUT=${H3_CMD_TIMEOUT:-10}
@@ -321,7 +323,13 @@ begin_cp() {
 }
 
 end_cp() {
-	if [ "$DRILL_FAIL" = "$CP_TAG" ]; then
+	if [ "$DRILL_PRESERVE" = "$CP_TAG" ]; then
+		bad "drill: forced preserve mode at $CURRENT_CP"
+		echo "H3_DRILL_PRESERVE_TRIGGERED checkpoint=$CURRENT_CP"
+		PRESERVE=1
+		ABORT=1
+		ABORT_CP=$CURRENT_CP
+	elif [ "$DRILL_FAIL" = "$CP_TAG" ]; then
 		bad "drill: injected failure at $CURRENT_CP"
 	fi
 	if [ "$CP_FAIL" -eq 0 ]; then

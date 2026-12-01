@@ -9,8 +9,13 @@ qualification changes only.
   qualification; no physical execution.
 - Record the exact EdgeOS `ip` compatibility: iproute2 `ss171113`, primary veth grammar,
   netns, seg6/seg6local/End/End.X/End.DT6 and tunsrc.
-- Rehearse H3-A to H3-E and the abort drill on the Malta 4.14.54 reference: 146 pass,
-  0 fail, 6 reference-guest storage skips; clean teardown and normal removal.
+- Rehearse H3-A to H3-E, the abort drill and the preserve-mode drill on the Malta 4.14.54
+  reference: 146 pass, 0 fail, 6 reference-guest storage skips; clean teardown and normal
+  removal. The preserve drill leaves namespaces/SID/logs in place, copies evidence, cleans
+  up and verifies reference drain.
+- Record the off-device preflight PASS and the router/owner-gated checks as **BLOCKED /
+  AWAITING_OWNER_ACTION**; physical H3 remains **NOT TESTED** and the decision gate
+  **NOT REACHED**.
 - Add the physical P0/P1 runbook, read-only invariant capture/comparison, candidate and
   gate manifests. Every physical checkpoint is **NOT TESTED**; the decision gate is
   **NOT REACHED**; physical execution is **NOT AUTHORIZED**.

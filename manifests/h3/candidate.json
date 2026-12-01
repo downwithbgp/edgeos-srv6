@@ -55,15 +55,18 @@
     "malta_ipv6_ko_sha256": "064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5",
     "malta_module_sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
     "edgeos_ip_sha256": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
-    "initramfs_sha256": "240fa7a8c73d7705a5976b6d29046acaecad4ad105f8cd0f3c21382e88a56f03",
+    "initramfs_sha256": "3419303ca89836d16334e21f83971f6fefb960d9f787e74c76761bea978a7755",
     "main_result": "146 PASS / 0 FAIL / 6 SKIP",
     "abort_drill_result": "PASS",
     "normal_removal_result": "PASS",
     "evidence": "manifests/h3/evidence/malta-h3.log",
-    "evidence_sha256": "03763f6d2cbc2415033ca97ce447a369ca54c8afeb68281003ae9f80f557777a",
+    "evidence_sha256": "847a60929eba4af002aa6728cc34a86fecda731ecce63c0713584fe48eb3adc1",
     "abort_drill_evidence": "manifests/h3/evidence/abort-drill.log",
-    "abort_drill_sha256": "b3c0f7cf4348d03f1a9bb74087e418728f1df8beae8549626c77aa676e6d1708",
-    "record": "docs/phase-h3/rehearsal.md"
+    "abort_drill_sha256": "ca4ad9367c4c130038dcaa692742ca8fc27687b91edf8a043e5c5006beb97c9e",
+    "record": "docs/phase-h3/rehearsal.md",
+    "preserve_drill_result": "PASS",
+    "preserve_drill_evidence": "manifests/h3/evidence/preserve-drill.log",
+    "preserve_drill_sha256": "7100cf88a7d1f0b2a277d5c861d9bc96d7dd37d36c6f38f40f97117bd895f02d"
   },
   "checkpoints": {
     "P0": "NOT TESTED",
@@ -86,5 +89,17 @@
   "h3_performed": false,
   "production_ready": false,
   "security_waiver": false,
-  "stock_core_residual": "unwaived"
+  "stock_core_residual": "unwaived",
+  "preflight": {
+    "preserve_mode_drill": "PASS (Malta)",
+    "make_check": "PASS (local source validation)",
+    "candidate_identity_manifest": "PASS",
+    "harness_audit": "PASS (shellcheck and Malta rehearsal)",
+    "invariant_tooling_self_test": "PASS",
+    "fresh_production_baseline": "BLOCKED \u2014 requires owner-authorized read-only router access",
+    "kernel_capabilities_and_module_dependencies": "BLOCKED \u2014 requires router confirmation; veth is present in the stock rootfs and was recorded loaded; no module will be autoloaded",
+    "concurrency_resource_and_name_checks": "BLOCKED \u2014 requires owner/observer and router",
+    "owner_authorization_gate": "AWAITING_OWNER_ACTION",
+    "candidate_artifact": "PASS \u2014 local ignored artifact .work/sr-iv-b/module-mips/srv6_core.ko matches SHA-256, 19,452 bytes and vermagic; re-verify on the router at P0"
+  }
 }

@@ -17,12 +17,12 @@
     "H3_HARNESS": {
       "status": "PASS",
       "scope": "four-namespace veth harness, fail-closed namespace guards, resource bounds, abort drill and Malta runner",
-      "evidence": "test/h3/h3-forwarding.sh,test/h3/abort-drill.sh,scripts/h3/run-malta-h3.sh,scripts/h3/build-tools.sh"
+      "evidence": "test/h3/h3-forwarding.sh,test/h3/abort-drill.sh,test/h3/preserve-drill.sh,scripts/h3/run-malta-h3.sh,scripts/h3/build-tools.sh"
     },
     "H3_REHEARSAL": {
       "status": "PASS",
-      "scope": "Malta 4.14.54 reference with the exact EdgeOS ip; H3-A to H3-E 146 pass / 0 fail / 6 storage skips; abort drill and normal removal PASS",
-      "evidence": "docs/phase-h3/rehearsal.md,manifests/h3/evidence/malta-h3.log,manifests/h3/evidence/abort-drill.log"
+      "scope": "Malta 4.14.54 reference with the exact EdgeOS ip; H3-A to H3-E 146 pass / 0 fail / 6 storage skips; abort drill, preserve-mode drill and normal removal PASS",
+      "evidence": "docs/phase-h3/rehearsal.md,manifests/h3/evidence/malta-h3.log,manifests/h3/evidence/abort-drill.log,manifests/h3/evidence/preserve-drill.log"
     },
     "H3_EDGEOS_COMPAT": {
       "status": "PASS",
@@ -83,6 +83,26 @@
       "status": "NOT REACHED",
       "scope": "physical forwarding, isolation, teardown and invariant PASS required",
       "evidence": "docs/phase-h3/results.md"
+    },
+    "H3_PREFLIGHT_PRESERVE_DRILL": {
+      "status": "PASS",
+      "scope": "Malta preserve path leaves namespaces, SID state and logs in place; explicit evidence-preserving cleanup drains references and verifies absence",
+      "evidence": "manifests/h3/evidence/preserve-drill.log,docs/phase-h3/rehearsal.md"
+    },
+    "H3_PREFLIGHT_OFF_DEVICE": {
+      "status": "PASS",
+      "scope": "make check, candidate identity manifest, harness audit, invariant tooling self-test and preserve-mode drill",
+      "evidence": "manifests/h3/candidate.json,docs/phase-h3/rehearsal.md"
+    },
+    "H3_PREFLIGHT_PRODUCTION": {
+      "status": "AWAITING_OWNER_ACTION",
+      "scope": "fresh read-only production baseline, kernel/veth confirmation, concurrency, resources, storage and name checks require owner-authorized router access",
+      "evidence": "docs/phase-h3/results.md,manifests/h3/candidate.json"
+    },
+    "H3_OWNER_GATE": {
+      "status": "AWAITING_OWNER_ACTION",
+      "scope": "physical presence, local power, independent wired recovery, offline package, maintenance window, observer and shared-kernel risk acceptance not confirmed",
+      "evidence": "docs/phase-h3/runbook.md"
     }
   },
   "decision": "prepared_awaiting_owner_authorization",

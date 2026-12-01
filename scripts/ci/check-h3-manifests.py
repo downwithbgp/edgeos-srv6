@@ -88,6 +88,8 @@ def main() -> int:
         "H3_INIT_RMMOD PASS",
         "H3_IP_VERSION ip utility, iproute2-ss171113",
         "H3_VETH_GRAMMAR=primary",
+        "H3_PRESERVE_DRILL PASS",
+        "H3_PRESERVE_RC=0",
     )
     drill_markers = (
         "H3_B_RESULT FAIL",
@@ -95,8 +97,32 @@ def main() -> int:
         "H3_OVERALL_RESULT pass=49 fail=1 skip=3",
         "H3_TEARDOWN_RESULT PASS",
     )
-    for key, field in (("evidence", "evidence_sha256"),
-                       ("abort_drill_evidence", "abort_drill_sha256")):
+    preserve_markers = (
+        "H3_PRESERVE_DRILL PASS",
+        "H3_DRILL_PRESERVE_TRIGGERED checkpoint=H3-B",
+        "H3_B_RESULT FAIL",
+        "H3_ABORT_MODE preserve",
+        "H3_ABORTED checkpoint=H3-B",
+        "H3_OVERALL_RESULT pass=30 fail=1 skip=3",
+        "H3_PRESERVE_RC=0",
+    )
+    if rehearsal.get("preserve_drill_result") != "PASS":
+        bad += fail("candidate.rehearsal.preserve_drill_result must be PASS")
+    preflight = cand.get("preflight", {})
+    for key in ("preserve_mode_drill", "make_check", "candidate_identity_manifest",
+                "candidate_artifact", "harness_audit", "invariant_tooling_self_test"):
+        if "PASS" not in str(preflight.get(key, "")):
+            bad += fail(f"candidate.preflight.{key} must report PASS")
+    for key in ("fresh_production_baseline", "kernel_capabilities_and_module_dependencies",
+                "concurrency_resource_and_name_checks"):
+        if not str(preflight.get(key, "")).startswith("BLOCKED"):
+            bad += fail(f"candidate.preflight.{key} must report BLOCKED")
+    if preflight.get("owner_authorization_gate") != "AWAITING_OWNER_ACTION":
+        bad += fail("candidate.preflight.owner_authorization_gate must be AWAITING_OWNER_ACTION")
+    for key, field, markers in (
+            ("evidence", "evidence_sha256", main_markers),
+            ("abort_drill_evidence", "abort_drill_sha256", drill_markers),
+            ("preserve_drill_evidence", "preserve_drill_sha256", preserve_markers)):
         path = ROOT / str(rehearsal.get(key, ""))
         if not path.is_file():
             bad += fail(f"candidate.rehearsal: missing {key} {path}")
@@ -104,7 +130,7 @@ def main() -> int:
         if sha256(path) != rehearsal.get(field):
             bad += fail(f"candidate.rehearsal: {key} sha256 mismatch")
         text = path.read_text(encoding="utf-8", errors="replace")
-        for marker in (main_markers if key == "evidence" else drill_markers):
+        for marker in markers:
             if marker not in text:
                 bad += fail(f"candidate.rehearsal: {key} missing marker {marker!r}")
     for name, value in cand.get("tools", {}).items():
@@ -144,7 +170,9 @@ def main() -> int:
     gate_map = gates.get("gates", {})
     for gid in (*PHYSICAL, "H3_DECISION", "H3_SPEC", "H3_HARNESS",
                 "H3_REHEARSAL", "H3_EDGEOS_COMPAT", "H3_INVARIANT_TOOLING",
-                "H3_RUNBOOK"):
+                "H3_RUNBOOK", "H3_PREFLIGHT_PRESERVE_DRILL",
+                "H3_PREFLIGHT_OFF_DEVICE", "H3_PREFLIGHT_PRODUCTION",
+                "H3_OWNER_GATE"):
         if gid not in gate_map:
             bad += fail(f"gates: missing required gate {gid}")
     for gid, gate in gate_map.items():
@@ -155,6 +183,13 @@ def main() -> int:
             bad += fail(f"gates.{gid}: physical gate must be NOT TESTED")
         if gid == "H3_DECISION" and status != "NOT REACHED":
             bad += fail("gates.H3_DECISION must be NOT REACHED")
+        if gid == "H3_PREFLIGHT_PRESERVE_DRILL" and status != "PASS":
+            bad += fail("gates.H3_PREFLIGHT_PRESERVE_DRILL must be PASS")
+        if gid == "H3_PREFLIGHT_OFF_DEVICE" and status != "PASS":
+            bad += fail("gates.H3_PREFLIGHT_OFF_DEVICE must be PASS")
+        if gid in ("H3_PREFLIGHT_PRODUCTION", "H3_OWNER_GATE") and \
+                status != "AWAITING_OWNER_ACTION":
+            bad += fail(f"gates.{gid} must be AWAITING_OWNER_ACTION")
         for part in str(gate.get("evidence", "")).split(","):
             path = part.strip()
             if path and not (ROOT / path).exists():
