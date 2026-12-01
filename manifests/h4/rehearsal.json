@@ -5,6 +5,7 @@
   "status": "PASS",
   "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
   "h3_execution_head": "032f4899f96ccf628d3ca32b9dcf65f0c542219f",
+  "execution_head": "6d3672e3a1962b1db3c1e2f6cce2583acf112a31",
   "candidate": {
     "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
     "size": 19452,
@@ -43,25 +44,62 @@
     "srv6sniff_sha256": "4011e136c4be7f6f72140a57f31f96977194c687a7dab17d7d4c62eebce2681b",
     "sr6inject_sha256": "2d1266228e355c3a5f6d841fa9753666b76f15e96073559030e3dec250abd6ef",
     "initramfs_sha256_by_run": {
-      "full_run": "455232b843fbdf4212d3e6b8643bb10c6cf2ea4e46b8c778df6e015edf205f59",
-      "repeat_run": "a285884cbbfbed1d6bb3235972e400ab4e4b3fc412c662a05cda6926f02bfe08",
+      "full_run": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
+      "repeat_run": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
+      "receiver_stress": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
       "abort_drill": "1797188748cbc2c7109b26e6db0b190a0e3b58436b8589df774ca65eabf6cd31"
     }
   },
   "results": {
     "full_run": {
-      "pass": 92,
+      "pass": 98,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal.log",
-      "evidence_sha256": "5733b45e07347d6c2531fc0b6400d02c7e910c48c80e06d38cb1ca6a968eda51"
+      "evidence": "manifests/h4/evidence/rehearsal-hardened.log",
+      "evidence_sha256": "d2c90ba7634b28fde15036222f33ee0c0a1ac0c2a0584e161062ad76110091fd"
     },
     "repeat_run": {
-      "pass": 92,
+      "pass": 98,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal-repeat.log",
-      "evidence_sha256": "8180ab201c98aa3f59890351de440aed0f9a5cf450799c2563b3700c19ca59bc"
+      "evidence": "manifests/h4/evidence/rehearsal-hardened-repeat.log",
+      "evidence_sha256": "ac85e49423d4d7683c4bdc57d759b63976ecf03d346f494131fb23d6b9a24cff"
+    },
+    "pre_hardening_runs": {
+      "full_run": {
+        "pass": 92,
+        "fail": 0,
+        "other": 4,
+        "evidence": "manifests/h4/evidence/rehearsal.log",
+        "evidence_sha256": "5733b45e07347d6c2531fc0b6400d02c7e910c48c80e06d38cb1ca6a968eda51"
+      },
+      "repeat_run": {
+        "pass": 92,
+        "fail": 0,
+        "other": 4,
+        "evidence": "manifests/h4/evidence/rehearsal-repeat.log",
+        "evidence_sha256": "8180ab201c98aa3f59890351de440aed0f9a5cf450799c2563b3700c19ca59bc"
+      }
+    },
+    "receiver_stress": {
+      "iterations": 12,
+      "checkpoint_records": 180,
+      "teardown_records": 4,
+      "pass": 184,
+      "fail": 0,
+      "other": 0,
+      "evidence": "manifests/h4/evidence/rehearsal-f-stress.log",
+      "evidence_sha256": "6fd033bd9aedd51ed6868503ea3997e393432a792691db39ae33d65e58ace3da",
+      "result": "12/12 H4-F checkpoints; 180 H4-F records plus 4 teardown records = 184 pass / 0 fail; every negative case produced an explicit TIMEOUT with exit status 1 and an independent ICMPv6 capture"
+    },
+    "flake_reproduction": {
+      "type": "root-cause reproduction with a deliberately delayed receiver start",
+      "driver": "scripts/h4/run-recv-delay-repro.py",
+      "delay_seconds": 12,
+      "initramfs_sha256": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
+      "evidence": "manifests/h4/evidence/rehearsal-flake-repro.log",
+      "evidence_sha256": "49a9cf7cf71cc45346515204c7f4f7dbf32217fa4cd75e3862e6fe2c1727912b",
+      "result": "both the PTB and unreachable cases returned an empty receiver file at the old 14.4-14.5s poll; the receiver wrote TIMEOUT about 2.1s later; the independent ICMPv6 type 2/type 1 controls passed. This is a mechanism reproduction, not a qualification run."
     },
     "exact_artifact_probe": {
       "evidence": "manifests/h4/evidence/exact-artifact-probe.log",
@@ -107,7 +145,7 @@
         "evidence": "manifests/h4/evidence/rehearsal-flake.log",
         "evidence_sha256": "ccc5959c4c33ca2e69590c0edb997e7f5e9d5cd88d49e3e215d5bc097399babc",
         "initramfs_sha256": "ca928b4a96766ed1855d15a0cae9c192c6c911d5533a28746bf2328180330c61",
-        "classification": "harness negative-receiver/serial flake in H4-F; the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty. Not counted as a PASS; the first and third final-harness runs are clean at 92/0/4. The negative-receiver readiness/output remains a residual harness hardening item before physical execution."
+        "classification": "harness negative-receiver/serial flake in H4-F; the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty. Not counted as a PASS; the pre-hardening clean runs are 92/0/4, and the hardened runs are 98/0/4 plus 12 repeated H4-F checkpoints at 184/0. The readiness/output residual is resolved and the flake is reproduced with a deliberately delayed receiver start."
       }
     ]
   },
@@ -138,11 +176,16 @@
     "service isolation uses SID/table/decoy/marker assertions and empty-table/no-fallback checks",
     "extension headers classified OBSERVED/NATIVE_REJECTION/NOT_QUALIFIED, never security PASS",
     "injection existence/execution/INJECTED checks with kernel-generated positive and counter-backed negatives",
-    "SID4 authorized for the unreachable test; main-table self-test uses table 254; sender fragmentation uses DF=0; tunsrc prior parsing fixed"
+    "SID4 authorized for the unreachable test; main-table self-test uses table 254; sender fragmentation uses DF=0; tunsrc prior parsing fixed",
+    "H4-F receivers publish READY only after the port appears in the target namespace's UDP6 socket table; the sender waits for READY",
+    "unique per-test receiver IDs in file names, payload markers and sniff markers",
+    "a watchdog bounds the receiver lifetime, targets the receiver process directly and records LIFETIME_EXCEEDED explicitly",
+    "the receiver wrapper records the child exit status; outcomes are classified as TIMEOUT, MISSING_OUTPUT, COLLECTOR_FAILURE, RECEIVER_STARTUP_FAILURE, RECEIVER_LIFETIME_EXCEEDED, DELIVERED or EXIT_STATUS_MISMATCH",
+    "negative PASS requires explicit TIMEOUT + exit status 1 plus an independent ICMPv6 type/destination/marker capture; missing output is never counted as non-delivery",
+    "host-side H4-F receivers are readiness-gated and their real exit status is collected; --repeat-f repeats the checkpoint"
   ],
-  "assessment": "The off-device H4 rehearsal passes two clean final-harness full runs at 92 pass / 0 fail / 4 classified observations. One intermediate final-harness attempt produced a harness negative-receiver flake in H4-F (the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty); it is preserved and classified, never counted as a PASS. The negative-receiver readiness/output remains a residual harness hardening item before physical execution. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
+  "assessment": "The off-device H4 rehearsal passes two hardened full runs at 98 pass / 0 fail / 4 classified observations each, plus 12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is resolved: every receiver publishes READY only after bind, has a unique identifier and a bounded lifetime, records its exit status, and is classified explicitly; missing output is never counted as non-delivery. A deliberately delayed-start reproduction reproduces the original flake signature (empty file at the old poll; TIMEOUT about 2.1s later; ICMPv6 controls passing), confirming the mechanism defect. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
   "next_required": [
-    "Harden the H4-F negative-test receiver readiness/output; the classified flake is preserved in manifests/h4/evidence/rehearsal-flake.log",
     "Owner authorization of the existing isolated lab VXLAN, the temporary ER-X boundary rules, the temporary Jayne host forwarding allowance and the maintenance window",
     "Physical H4 execution under the prepared runbook; no physical action in this phase",
     "Refresh the candidate identity if any implementation change is later required"

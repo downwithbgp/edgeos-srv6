@@ -548,10 +548,13 @@ policy-placement defect, not an SRv6 implementation defect. The candidate is unc
   service packet is encapsulated by `seg6_input()` before `FORWARD`. The service-egress
   policy is therefore in mangle `PREROUTING` (with ND/MLD/link-local allowances), and
   `FORWARD` carries only the post-decap inbound policy.
-- Two clean full runs pass at **92 pass / 0 fail / 4 classified observations** each. The
-  observations are two raw-injection `UNSUPPORTED` tool limitations, one
-  `NATIVE_REJECTION` and one `NOT_QUALIFIED` extension-header case; none is a security
-  PASS. The kernel-generated H4-B/H4-C/H4-D paths are the positive controls.
+- Two hardened full runs pass at **98 pass / 0 fail / 4 classified observations** each,
+  plus 12 repeated H4-F checkpoints at **184 pass / 0 fail (180 H4-F records plus 4
+  teardown records)**. The observations are two raw-injection `UNSUPPORTED` tool
+  limitations, one `NATIVE_REJECTION` and one `NOT_QUALIFIED` extension-header case; none
+  is a security PASS. The kernel-generated H4-B/H4-C/H4-D paths are the positive controls.
+  The original negative-receiver flake is preserved and reproduced with a deliberately
+  delayed receiver start; the readiness/output residual is resolved.
 - The physical authorization gate is **prepared and awaiting owner authorization**;
   physical execution is not authorized.
 

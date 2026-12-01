@@ -1,0 +1,763 @@
+runtime tar: /home/vadim/edgeos-srv6/.work/h4/edgeos-runtime.tar (14223360 bytes)
+malta_initramfs=/home/vadim/edgeos-srv6/.work/h4/malta-h4.cpio.gz
+e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97  /home/vadim/edgeos-srv6/.work/h4/malta-h4.cpio.gz
+064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5  /home/vadim/edgeos-srv6/.work/h4/malta-h4/lib/modules/ipv6.ko
+5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486  /home/vadim/edgeos-srv6/.work/h4/malta-h4/lib/modules/srv6_core.ko
+kernelrelease=4.14.54
+
+LAB_SETUP_OK
+    QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+random: fast init done
+sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+cdrom: Uniform CD-ROM driver Revision: 3.20
+e1000 0000:00:13.0 eth0: (PCI:33MHz:32-bit) 52:54:00:12:34:56
+e1000 0000:00:13.0 eth0: Intel(R) PRO/1000 Network Connection
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-12-01 16:42:59 UTC (1796143379)
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+H4_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+H4_KERNEL_RELEASE 4.14.54
+H4_EDGEOS_RUNTIME PASS
+H4_IP_VERSION ip utility, iproute2-ss171113
+H4_IPT_VERSION ip6tables v1.4.21
+NET: Registered protocol family 10
+Segment Routing with IPv6
+H4_MODULE_OK ipv6
+H4_MODULE_OK x_tables
+ip6_tables: (C) 2000-2006 Netfilter Core Team
+H4_MODULE_OK ip6_tables
+H4_MODULE_OK ip6table_filter
+H4_MODULE_OK ip6table_mangle
+H4_MODULE_OK xt_comment
+srv6_core: loading out-of-tree module taints kernel.
+H4_MODULE_OK srv6_core
+H4_MODULES
+srv6_core 15602 0 - Live 0xc0274000 (O)
+xt_comment 747 0 - Live 0xc0258000
+ip6table_mangle 1664 0 - Live 0xc0240000
+ip6table_filter 1385 0 - Live 0xc0228000
+ip6_tables 13090 2 ip6table_mangle,ip6table_filter, Live 0xc0210000
+x_tables 16939 4 xt_comment,ip6table_mangle,ip6table_filter,ip6_tables, Live 0xc01f0000
+ipv6 423899 12 srv6_core,ip6table_mangle,[permanent], Live 0xc0160000
+H4_TAINT 4096
+H4_READY
+GUEST[0]> sh /test/h4-legacy.sh setup
+GUEST[0]> sh /test/h4-legacy.sh check
+H4_F_ITERATION 1/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 42638: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-1 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-1.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-1)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-1
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (131 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-2 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-2.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-2
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-2
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-2
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-2)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-2
+PASS: F: PMTUD-sized delivery after restore (7-3a9739-pmtud-2h4-20261201164247-3a9739-pmtud-2h4-20261201164247-3a9739-pmtud-2h4-20261201164247-3a9739-pmtud-2h4-20261201164247-3a9739-pmtud-2h4-2026120116424)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-3 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-3.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-3
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=57755 dport=5665 len=42 csum=0xdbdf
+FRAME iface=h4j1s len=144 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=90
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 2/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 46038: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-4 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-4.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-4)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-4
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (389 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-5 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-5.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-5
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-5
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-5)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-5
+PASS: F: PMTUD-sized delivery after restore (7-3a9739-pmtud-5h4-20261201164247-3a9739-pmtud-5h4-20261201164247-3a9739-pmtud-5h4-20261201164247-3a9739-pmtud-5h4-20261201164247-3a9739-pmtud-5h4-2026120116424)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-6 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-6.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-6
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=56780 dport=5665 len=42 csum=0xdbdf
+FRAME iface=h4j1s len=144 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=90
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 3/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 40223: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-7 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-7.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-7)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-7
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (008 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-8 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-8.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-8
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-8
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-8)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-8
+PASS: F: PMTUD-sized delivery after restore (7-3a9739-pmtud-8h4-20261201164247-3a9739-pmtud-8h4-20261201164247-3a9739-pmtud-8h4-20261201164247-3a9739-pmtud-8h4-20261201164247-3a9739-pmtud-8h4-2026120116424)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-9 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-9.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-9
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=44485 dport=5665 len=42 csum=0xdbdf
+FRAME iface=h4j1s len=144 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=90
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 4/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 54430: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-10 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-10.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-10)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-10
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (033 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-11 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-11.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-11
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-11
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-11
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-11)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-11
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-11h4-20261201164247-3a9739-pmtud-11h4-20261201164247-3a9739-pmtud-11h4-20261201164247-3a9739-pmtud-11h4-20261201164247-3a9739-pmtud-11h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-12 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-12.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-12
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=45803 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 5/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 48226: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-13 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-13.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-13)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-13
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (956 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-14 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-14.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-14
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-14
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-14)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-14
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-14h4-20261201164247-3a9739-pmtud-14h4-20261201164247-3a9739-pmtud-14h4-20261201164247-3a9739-pmtud-14h4-20261201164247-3a9739-pmtud-14h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-15 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-15.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-15
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=46128 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 6/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 46893: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-16 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-16.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-16)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-16
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (331 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-17 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-17.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-17
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-17
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-17)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-17
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-17h4-20261201164247-3a9739-pmtud-17h4-20261201164247-3a9739-pmtud-17h4-20261201164247-3a9739-pmtud-17h4-20261201164247-3a9739-pmtud-17h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-18 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-18.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-18
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=48945 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 7/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 45051: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-19 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-19.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-19)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-19
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (048 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-20 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-20.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-20
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-20
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-20)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-20
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-20h4-20261201164247-3a9739-pmtud-20h4-20261201164247-3a9739-pmtud-20h4-20261201164247-3a9739-pmtud-20h4-20261201164247-3a9739-pmtud-20h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-21 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-21.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-21
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=35157 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 8/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 59730: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-22 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-22.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-22)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-22
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (436 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-23 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-23.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-23
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-23
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-23)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-23
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-23h4-20261201164247-3a9739-pmtud-23h4-20261201164247-3a9739-pmtud-23h4-20261201164247-3a9739-pmtud-23h4-20261201164247-3a9739-pmtud-23h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-24 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-24.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-24
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=52393 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 9/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 38955: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-25 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-25.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-25)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-25
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (391 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-26 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-26.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-26
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-26
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-26
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-26)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-26
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-26h4-20261201164247-3a9739-pmtud-26h4-20261201164247-3a9739-pmtud-26h4-20261201164247-3a9739-pmtud-26h4-20261201164247-3a9739-pmtud-26h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-27 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-27.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-27
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=40498 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 10/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 55688: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-28 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-28.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-28)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-28
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (630 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-29 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-29.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-29
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-29
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-29
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-29)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-29
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-29h4-20261201164247-3a9739-pmtud-29h4-20261201164247-3a9739-pmtud-29h4-20261201164247-3a9739-pmtud-29h4-20261201164247-3a9739-pmtud-29h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-30 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-30.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-30
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=33097 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 11/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 56838: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-31 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-31.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-31)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-31
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (396 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-32 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-32.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-32
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-32
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-32)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-32
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-32h4-20261201164247-3a9739-pmtud-32h4-20261201164247-3a9739-pmtud-32h4-20261201164247-3a9739-pmtud-32h4-20261201164247-3a9739-pmtud-32h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-33 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-33.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-33
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=58699 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_F_ITERATION 12/12
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+PASS: F: withdrawal receiver ready (port 5661 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (explicit TIMEOUT/exit 1) (exit=1 TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+PASS: F: recovery receiver ready (port 5662 bound)
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+PASS: F: restoration recovers delivery (exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 45566: h4-recover)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-ptb-34 h4e1 5663 5 > /tmp/h4/recv-launch-20261201164247-3a9739-ptb-34.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+PASS: F: PTB receiver ready (READY port=5663)
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201164247-3a9739-ptb-34)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-ptb-34
+PASS: F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5663)
+PASS: F: ICMPv6 Packet Too Big independently captured (883 dport=5663 len=1308 csum=0xe0d1
+FRAME iface=h4j1s len=1294 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x38257 plen=1240
+ INNER_ICMPV6 type=2 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-pmtud-35 h4e1 5664 6 > /tmp/h4/recv-launch-20261201164247-3a9739-pmtud-35.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-35
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-35
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-35
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-35
+PASS: F: PMTUD receiver ready (READY port=5664)
+PASS: F: PMTUD sender transmitted (SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201164247-3a9739-pmtud-35)
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-pmtud-35
+PASS: F: PMTUD-sized delivery after restore (-3a9739-pmtud-35h4-20261201164247-3a9739-pmtud-35h4-20261201164247-3a9739-pmtud-35h4-20261201164247-3a9739-pmtud-35h4-20261201164247-3a9739-pmtud-35h4-202612011)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv-bg 20261201164247-3a9739-unreach-36 h4e1 5665 5 > /tmp/h4/recv-launch-20261201164247-3a9739-unreach-36.log 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+PASS: F: unreachable receiver ready (READY port=5665)
+PASS: F: unreachable sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+GUEST[0]> sh /test/h4-legacy.sh recv-state 20261201164247-3a9739-unreach-36
+PASS: F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1) (TIMEOUT port 5665)
+PASS: F: ICMPv6 unreachable independently captured (rt=59957 dport=5665 len=43 csum=0xdbe0
+FRAME iface=h4j1s len=145 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x82ba9 plen=91
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+GUEST[0]> sh /test/h4-legacy.sh cleanup
+PASS: teardown guest experimental state (/ # sh /test/h4-legacy.sh cleanup
+H4_LEGACY_CLEANUP PASS
+/ # echo QZ3898007X405$?
+QZ3898007X4050)
+GUEST[0]> rmmod srv6_core
+GUEST[0]> grep -q '^srv6_core ' /proc/modules && echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT
+PASS: teardown module removal ( H4_MOD
+ULE_ABSENT
+H4_MODULE_ABSENT
+/ # echo QZ3898007X407$?
+QZ3898007X4070)
+PASS: teardown host experimental namespaces (none)
+PASS: teardown (all experimental state removed)
+H4_REHEARSAL_RESULT pass=184 fail=0 other=0

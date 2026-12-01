@@ -3,11 +3,14 @@
 Status: **PASS — OFF-DEVICE. PHYSICAL EXECUTION NOT AUTHORIZED. THE OWNER GATE IS
 PREPARED — AWAITING OWNER.**
 
-Two clean final-harness runs pass at 92/0/4; one intermediate final-harness attempt is
-preserved and classified as an H4-F negative-receiver/serial flake (90/2/4; the PTB and
-unreachable ICMPv6 controls passed; the negative receiver files were empty). The flake is
-not counted as a PASS; the negative-receiver readiness/output is a residual harness
-hardening item before physical execution.
+Two hardened final-harness runs pass at 98/0/4; 12 repeated H4-F checkpoints pass at
+184/0 (180 H4-F records plus 4 teardown records). One intermediate final-harness attempt is preserved and classified as an H4-F
+negative-receiver/serial flake (90/2/4; the PTB and unreachable ICMPv6 controls passed; the
+negative receiver files were empty). The flake is not counted as a PASS. The
+negative-receiver readiness/output residual is resolved: READY is published only after
+bind, IDs are unique, lifetime is bounded, exit status is recorded and outcomes are
+classified explicitly. A deliberately delayed-start reproduction confirms the old
+missing-output mechanism.
 
 ## 1. Exact vendor artifact on Malta
 
@@ -75,22 +78,57 @@ Executed components:
 
 - `test/h4/h4-legacy.sh`: namespaces, veths, SID anchor `h4a0`, service addresses on the
   service veths, main-table decoy, `End.DT6`/`End.X`, `tunsrc`, `seg6_enabled`, exact
-  boundary chains, setup/cleanup/debug/helpers.
+  boundary chains, setup/cleanup/debug/helpers, and readiness-gated `recv-bg`/`recv-state`
+  receiver records.
 - `test/h4/h4-init`: Malta init, EdgeOS runtime extraction, IPv6/netfilter/SRv6 modules,
   serial shell.
 - `scripts/h4/run-rehearsal.py`: runtime/initramfs build, lab namespaces, QEMU serial
-  control, H4-A..H4-G, counters, teardown and normal removal.
+  control, H4-A..H4-G, counters, teardown, normal removal, readiness/exit-status receiver
+  collection and outcome classification.
 - `scripts/h4/run-minimal.py`: isolated minimal reproduction (T0/T1).
-- `--only` and `--skip-inner` debug modes.
+- `--only`, `--skip-inner` and `--repeat-f` debug/repetition modes.
+
+## 4a. H4-F negative-receiver hardening
+
+The original flake was a readiness/collection race, not a dataplane failure: the harness
+started the guest receiver in the background, slept one second and then polled a fixed
+14-second window. A delayed receiver start could miss that window while the receiver later
+timed out. The corrected mechanism:
+
+- publishes `READY` only after the receiver's port appears in the target namespace's
+  `/proc/net/udp6` socket table;
+- uses a unique per-test identifier in the receiver file names, the UDP payload marker and
+  the sniff marker;
+- bounds the receiver lifetime with a watchdog and records `LIFETIME_EXCEEDED`;
+- records the receiver's real exit status in a separate status file;
+- classifies outcomes explicitly as `TIMEOUT`, `MISSING_OUTPUT`, `COLLECTOR_FAILURE`,
+  `RECEIVER_STARTUP_FAILURE`, `RECEIVER_LIFETIME_EXCEEDED`, `DELIVERED` or
+  `EXIT_STATUS_MISMATCH`;
+- requires explicit `TIMEOUT` plus exit status 1 and an independent ICMPv6
+  type/destination/marker capture for a negative PASS; missing output is never counted as
+  successful non-delivery.
+
+The delayed-start reproduction
+([`rehearsal-flake-repro.log`](../../manifests/h4/evidence/rehearsal-flake-repro.log))
+injects a 12-second receiver start delay. It reproduces the old signature: both negative
+cases return an empty receiver file at the old 14.4-14.5-second poll, the receiver writes
+`TIMEOUT` about 2.1 seconds later, and the independent ICMPv6 type 2/type 1 controls pass.
+It is a mechanism reproduction, not a qualification run. The original intermediate flake
+log remains preserved unchanged. The reproduction is reproducible from the tree with
+`python3 scripts/h4/run-recv-delay-repro.py --delay 12`.
 
 ## 5. Executed results
 
 | Run | Result | Evidence |
 |---|---|---|
-| Full rehearsal, clean run 1 | **92 pass / 0 fail / 4 observations** | [`evidence/rehearsal.log`](../../manifests/h4/evidence/rehearsal.log) |
-| Full rehearsal, clean run 2 | **92 pass / 0 fail / 4 observations** | [`evidence/rehearsal-repeat.log`](../../manifests/h4/evidence/rehearsal-repeat.log) |
+| Full rehearsal, hardened run 1 | **98 pass / 0 fail / 4 observations** | [`evidence/rehearsal-hardened.log`](../../manifests/h4/evidence/rehearsal-hardened.log) |
+| Full rehearsal, hardened run 2 | **98 pass / 0 fail / 4 observations** | [`evidence/rehearsal-hardened-repeat.log`](../../manifests/h4/evidence/rehearsal-hardened-repeat.log) |
+| Repeated H4-F checkpoints (12) | **184 pass / 0 fail / 0 other** (180 H4-F records plus 4 teardown); explicit TIMEOUT/exit 1 in every negative case | [`evidence/rehearsal-f-stress.log`](../../manifests/h4/evidence/rehearsal-f-stress.log) |
 | Abort/preserve drill | **`H4_ABORTED checkpoint=H4-B`; verified teardown** | [`evidence/abort-drill.log`](../../manifests/h4/evidence/abort-drill.log) |
-| Intermediate final-harness attempt (classified flake) | **90 pass / 2 fail / 4 observations**; the PTB/unreach ICMPv6 controls passed; the negative receiver files were empty | [`evidence/rehearsal-flake.log`](../../manifests/h4/evidence/rehearsal-flake.log) |
+| Pre-hardening clean run 1 | 92 pass / 0 fail / 4 observations | [`evidence/rehearsal.log`](../../manifests/h4/evidence/rehearsal.log) |
+| Pre-hardening clean run 2 | 92 pass / 0 fail / 4 observations | [`evidence/rehearsal-repeat.log`](../../manifests/h4/evidence/rehearsal-repeat.log) |
+| Original intermediate attempt (classified flake) | 90 pass / 2 fail / 4 observations; the PTB/unreach ICMPv6 controls passed; the negative receiver files were empty | [`evidence/rehearsal-flake.log`](../../manifests/h4/evidence/rehearsal-flake.log) |
+| Delayed-start reproduction | old poll empty; `TIMEOUT` about 2.1s later; ICMPv6 type 2/type 1 controls pass; mechanism reproduction only | [`evidence/rehearsal-flake-repro.log`](../../manifests/h4/evidence/rehearsal-flake-repro.log) |
 
 Working:
 
@@ -99,7 +137,8 @@ Working:
 - H4-D multi-segment End.X delivery and DA/SL transitions.
 - H4-E selected SID/table, service 1/2 isolation, main-table decoy, empty table,
   withdrawal and reverse delivery.
-- H4-F withdrawal/recovery, PMTUD/PTB and ICMPv6 unreachable.
+- H4-F withdrawal/recovery, PMTUD/PTB and ICMPv6 unreachable with readiness-gated,
+  exit-status-classified receivers.
 - H4-G kernel-generated authorized-SID positive delivery, post-decap inner counter and
   inner drop, untrusted/spoofed/locator/documentation negatives with counters, and
   sender-fragmented authorized/unauthorized cases.
@@ -117,10 +156,13 @@ Classified observations (not PASSes):
 
 ## 6. Assessment
 
-The off-device H4 rehearsal passes with all mandatory assertions green and is repeatable
-from a freshly initialized lab. The candidate is unchanged; the exact artifact remains
-rejected by Malta and is never forced. The stock-core validator residual remains unwaived.
-No physical execution is authorized and no security waiver is claimed.
+The off-device H4 rehearsal passes with all mandatory assertions green under the hardened
+receiver, and it is repeatable from a freshly initialized lab: two full runs at 98/0/4 and
+12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is
+resolved; the original flake remains preserved and is reproduced with a delayed start. The
+candidate is unchanged; the exact artifact remains rejected by Malta and is never forced.
+The stock-core validator residual remains unwaived. No physical execution is authorized and
+no security waiver is claimed.
 
 ## 7. Required before physical execution
 

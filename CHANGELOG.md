@@ -17,15 +17,21 @@ qualification changes only.
   netfilter `FORWARD`; the service-egress policy is now in mangle `PREROUTING` with
   ND/MLD/link-local allowances, and the post-decap inner chain uses the real ingress.
   No SRv6 implementation change was made.
-- Two clean full off-device rehearsals now pass at **92 pass / 0 fail / 4 classified
-  observations** each; the minimal reproduction is T0 **5/0** (SR-III-C positive control)
-  and T1 **7/0** (minimal H4). The abort/preserve drill records `H4_ABORTED checkpoint=H4-B`
-  with verified teardown; the inheritance probe is 6/0. The observations are two
-  raw-injection `UNSUPPORTED` tool limitations, one `NATIVE_REJECTION` and one
-  `NOT_QUALIFIED` extension-header case; none is counted as a security PASS. One
-  intermediate final-harness attempt is preserved and classified as an H4-F
-  negative-receiver/serial flake (the PTB/unreach ICMPv6 controls passed); it is not a
-  PASS and the negative-receiver hardening is a pre-physical residual.
+- Two hardened full off-device rehearsals pass at **98 pass / 0 fail / 4 classified
+  observations** each, and 12 repeated H4-F checkpoints pass at **184 pass / 0 fail
+  (180 H4-F records plus 4 teardown records)**. The
+  minimal reproduction is T0 **5/0** (SR-III-C positive control) and T1 **7/0** (minimal
+  H4). The abort/preserve drill records `H4_ABORTED checkpoint=H4-B` with verified teardown;
+  the inheritance probe is 6/0. The observations are two raw-injection `UNSUPPORTED` tool
+  limitations, one `NATIVE_REJECTION` and one `NOT_QUALIFIED` extension-header case; none
+  is counted as a security PASS. The original intermediate final-harness attempt remains
+  preserved and classified as an H4-F negative-receiver/serial flake (the PTB/unreach
+  ICMPv6 controls passed); it is not a PASS. The readiness/output residual is resolved:
+  READY is published only after bind, IDs are unique, lifetime is bounded, exit status is
+  recorded and outcomes are classified explicitly; a negative PASS requires an explicit
+  TIMEOUT/exit 1 plus an independent ICMPv6 capture. A deliberately delayed-start
+  reproduction confirms the old mechanism. The correction is harness-only; the candidate
+  and SRv6 implementation are unchanged.
 - Physical execution is not authorized; the owner gate is **prepared — awaiting owner**.
   No physical mutation; the stock-core validator residual remains unwaived; no security
   waiver, production-readiness or interoperability claim is made.

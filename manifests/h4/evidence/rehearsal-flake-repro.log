@@ -1,0 +1,112 @@
+RECV_DELAY_REPRO delay=12
+LAB_SETUP_OK
+ 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+cdrom: Uniform CD-ROM driver Revision: 3.20
+e1000 0000:00:13.0 eth0: (PCI:33MHz:32-bit) 52:54:00:12:34:56
+e1000 0000:00:13.0 eth0: Intel(R) PRO/1000 Network Connection
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-12-01 16:52:29 UTC (1796143949)
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+H4_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+H4_KERNEL_RELEASE 4.14.54
+H4_EDGEOS_RUNTIME PASS
+H4_IP_VERSION ip utility, iproute2-ss171113
+H4_IPT_VERSION ip6tables v1.4.21
+NET: Registered protocol family 10
+Segment Routing with IPv6
+H4_MODULE_OK ipv6
+H4_MODULE_OK x_tables
+ip6_tables: (C) 2000-2006 Netfilter Core Team
+H4_MODULE_OK ip6_tables
+H4_MODULE_OK ip6table_filter
+H4_MODULE_OK ip6table_mangle
+H4_MODULE_OK xt_comment
+srv6_core: loading out-of-tree module taints kernel.
+H4_MODULE_OK srv6_core
+H4_MODULES
+srv6_core 15602 0 - Live 0xc0274000 (O)
+xt_comment 747 0 - Live 0xc0258000
+ip6table_mangle 1664 0 - Live 0xc0240000
+ip6table_filter 1385 0 - Live 0xc0228000
+ip6_tables 13090 2 ip6table_mangle,ip6table_filter, Live 0xc0210000
+x_tables 16939 4 xt_comment,ip6table_mangle,ip6table_filter,ip6_tables, Live 0xc01f0000
+ipv6 423899 12 srv6_core,ip6table_mangle,[permanent], Live 0xc0160000
+H4_TAINT 4096
+H4_READY
+GUEST[0]> sh /test/h4-legacy.sh setup
+GUEST[0]> sh /test/h4-legacy.sh check
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh -c 'sleep 12; exec sh /test/h4-legacy.sh recv h4e1 5920 5' > /tmp/h4/delay-ptb-12.out 2>&1 &
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+DELAY_PTB send='SENT 1300 bytes to 2001:db8:4000::11 port 5920 marker=h4-delay-ptb-12' poll_s=14.5 timeout_in_poll=False type2=True
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-ptb-12.out 2>/dev/null
+DELAY_PTB late_timeout_after_s=2.1111562252044678 late='tb-12.out 2>/dev/null\r\nTIMEOUT port 5920\r\n/ # echo QZ3901547X21$?\r\nQZ3901547X210'
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh -c 'sleep 12; exec sh /test/h4-legacy.sh recv h4e1 5921 5' > /tmp/h4/delay-unr-12.out 2>&1 &
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+DELAY_UNR send='SENT 15 bytes to 2001:db8:4000::11 port 5921 marker=h4-delay-unr-12' poll_s=14.4 timeout_in_poll=False type1=True
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/delay-unr-12.out 2>/dev/null
+DELAY_UNR late_timeout_after_s=2.1067161560058594 late='nr-12.out 2>/dev/null\r\nTIMEOUT port 5921\r\n/ # echo QZ3901547X41$?\r\nQZ3901547X410'
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh cleanup
+PASS: teardown guest experimental state (
+echo QZ3901547X43$?
+/ # sh /test/h4-legacy.sh cleanup
+H4_LEGACY_CLEANUP PASS
+/ # echo QZ3901547X43$?
+QZ3901547X430)
+GUEST[0]> rmmod srv6_core
+GUEST[0]> grep -q '^srv6_core ' /proc/modules && echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT
+PASS: teardown module removal (ho H4_MOD
+ULE_ABSENT
+H4_MODULE_ABSENT
+/ # echo QZ3901547X45$?
+QZ3901547X450)
+PASS: teardown host experimental namespaces (none)
+PASS: teardown (all experimental state removed)
+H4F_DELAY_REPRO reproduced=True

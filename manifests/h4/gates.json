@@ -25,13 +25,13 @@
     },
     "H4_HARNESS": {
       "status": "PASS",
-      "scope": "corrected legacy/host harness in disposable namespaces; service-egress in mangle PREROUTING with ND/MLD/link-local and on-link allowances; post-decap inner chain on the real ingress; jump-inclusive chain hashes for both endpoints; exact ownership; verified teardown; service isolation; classified extension headers; injection execution and counter checks; the H4-F negative-receiver readiness/output is the residual hardening item",
+      "scope": "corrected legacy/host harness in disposable namespaces; service-egress in mangle PREROUTING with ND/MLD/link-local and on-link allowances; post-decap inner chain on the real ingress; jump-inclusive chain hashes for both endpoints; exact ownership; verified teardown; service isolation; classified extension headers; injection execution and counter checks; H4-F receivers are readiness-gated from the kernel UDP6 socket table, uniquely identified, lifetime-bounded and exit-status classified; missing output is never a non-delivery PASS",
       "evidence": "test/h4/h4-legacy.sh,test/h4/h4-init,scripts/h4/run-rehearsal.py,scripts/h4/run-minimal.py"
     },
     "H4_REHEARSAL": {
       "status": "PASS",
-      "scope": "Malta 4.14.54 reference + host native 6.8: two clean final-harness full runs, 92 pass / 0 fail / 4 classified observations each; one intermediate final-harness attempt had an H4-F negative-receiver/serial flake (90/2/4) with the ICMPv6 controls passing; the flake is preserved and classified, not counted as a PASS; exact vendor artifact rejected by Malta loader, fallback used, not forced",
-      "evidence": "manifests/h4/evidence/rehearsal.log,manifests/h4/evidence/rehearsal-repeat.log,manifests/h4/evidence/exact-artifact-probe.log"
+      "scope": "Malta 4.14.54 reference + host native 6.8: two hardened full runs, 98 pass / 0 fail / 4 classified observations each, plus 12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records); the original negative-receiver/serial flake (90/2/4) is preserved and reproduced with a deliberately delayed receiver start; exact vendor artifact rejected by Malta loader, fallback used, not forced",
+      "evidence": "manifests/h4/evidence/rehearsal-hardened.log,manifests/h4/evidence/rehearsal-hardened-repeat.log,manifests/h4/evidence/rehearsal-f-stress.log,manifests/h4/evidence/rehearsal-flake.log,manifests/h4/evidence/rehearsal-flake-repro.log,manifests/h4/evidence/exact-artifact-probe.log"
     },
     "H4_SECURITY": {
       "status": "PREPARED",
@@ -40,7 +40,7 @@
     },
     "H4_RUNBOOK": {
       "status": "PREPARED",
-      "scope": "complete authorization runbook and mutation/firewall/monitoring/teardown/recovery table; executable off-device; the H4-F negative-receiver hardening is a pre-physical residual; physical execution awaiting owner authorization",
+      "scope": "complete authorization runbook and mutation/firewall/monitoring/teardown/recovery table; executable off-device; the H4-F negative-receiver hardening is complete; physical execution awaiting owner authorization",
       "evidence": "docs/phase-h4/runbook.md"
     },
     "H4_OWNER_GATE": {

@@ -19,11 +19,11 @@ The H4-R1 root cause is a harness policy-placement defect, not an SRv6 implement
 defect: the kernel's seg6 `ENCAP` lwtunnel performs an input redirect (`seg6_input()`)
 before netfilter `FORWARD`, so the inner service-egress policy must live in mangle
 `PREROUTING`; the post-decap inner chain must be anchored on the real ingress
-(`eth0`/`h4j0u`), not the `h4a0` anchor. The corrected harness passes two clean final-harness full
-rehearsals at **92 pass / 0 fail / 4 classified observations**. One intermediate attempt is
-preserved and classified as an H4-F negative-receiver/serial flake (90/2/4; the PTB and
-unreachable ICMPv6 controls passed; the negative receiver files were empty); it is never
-counted as a PASS. Details:
+(`eth0`/`h4j0u`), not the `h4a0` anchor. The corrected harness passes two hardened
+final-harness full rehearsals at **98 pass / 0 fail / 4 classified observations** each,
+plus **12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records)**. The original intermediate flake
+(90/2/4) remains preserved and is reproduced with a deliberately delayed receiver start;
+the readiness/output residual is resolved. Details:
 [`root-cause.md`](root-cause.md) and [`rehearsal.md`](rehearsal.md).
 
 | Document | Status | Purpose |
@@ -32,7 +32,7 @@ counted as a PASS. Details:
 | [`security-boundary.md`](security-boundary.md) | **PREPARED** | Threat model, exact boundary rules, containment, production-firewall and residual authorization |
 | [`transport-reassessment.md`](transport-reassessment.md) | **PREPARED** | Read-only reassessment of the existing isolated lab VXLAN and containment |
 | [`root-cause.md`](root-cause.md) | **EVIDENCE** | Minimal reproduction, packet-disposition trace, exact defect, corrected policy and candidate integrity |
-| [`rehearsal.md`](rehearsal.md) | **PASS — OFF-DEVICE** | Exact-artifact probe, fallback, harness, two clean runs, observations and repeatability |
+| [`rehearsal.md`](rehearsal.md) | **PASS — OFF-DEVICE (hardened)** | Exact-artifact probe, fallback, harness, two hardened runs, 12 repeated H4-F checkpoints, observations and repeatability |
 | [`runbook.md`](runbook.md) | **PREPARED — EXECUTABLE** | Authorization checklist, exact intended mutations, monitoring, abort, recovery and teardown; physical execution awaiting authorization |
 | [`results.md`](results.md) | **PASS — AWAITING OWNER** | Preparation status, two clean rehearsal runs, gate status and next steps |
 

@@ -56,8 +56,13 @@ mutation has been performed. The physical tasks below are not authorized.
   addressing and Jayne `H4_HOSTFWD` findings.
 - [x] Root-cause the 37/27 failure: seg6 `ENCAP` input redirect before `FORWARD` plus the
   wrong service-egress hook; corrected the policy placement and the inner-chain ingress.
-- [x] Re-run H4-A..H4-G to PASS: two clean runs at 92 pass / 0 fail / 4 classified
-  observations; preserve the evidence.
+- [x] Re-run H4-A..H4-G to PASS: two hardened runs at 98 pass / 0 fail / 4 classified
+  observations; 12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records); preserve the evidence.
+- [x] Harden the H4-F negative receiver: readiness from the target namespace's UDP6 socket
+  table, unique test IDs, a bounded lifetime watchdog, real exit-status collection and
+  explicit outcome classification; missing output is never counted as non-delivery.
+- [x] Reproduce the original flake signature with a deliberately delayed receiver start
+  (`manifests/h4/evidence/rehearsal-flake-repro.log`).
 - [x] Re-run the abort drill (`H4_ABORTED checkpoint=H4-B`, verified teardown) and normal
   removal; verify sysctls, tunsrc, routes, links, namespaces and module absence. Evidence:
   `manifests/h4/evidence/abort-drill.log`.

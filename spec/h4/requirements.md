@@ -19,12 +19,15 @@ independent observer and separate approval of the active-SRv6 security scope. Pr
 must stop at the authorization gate; execution, if authorized, must stop at the H4 decision
 gate. H5 is out of scope.
 
-H4-R1 closure (2026-12-01): the off-device rehearsal passes two clean runs at 92 pass /
-0 fail / 4 classified observations, plus the abort/preserve drill and the 6/0 inheritance
-probe. The original 37/27 failure was a harness policy-placement defect (the kernel's seg6
-`ENCAP` input redirect runs before filter `FORWARD`), not an SRv6 implementation defect.
-The candidate and its behavior are unchanged; physical execution remains unauthorized and
-the owner gate is prepared — awaiting owner.
+H4-R1/H4 preflight closure (2026-12-01): the off-device rehearsal passes two hardened runs
+at 98 pass / 0 fail / 4 classified observations and 12 repeated H4-F checkpoints at
+184 pass / 0 fail (180 H4-F records plus 4 teardown records), plus the abort/preserve drill and the 6/0 inheritance probe. The
+original negative-receiver flake is preserved and reproduced with a deliberately delayed
+receiver start; the readiness/output residual is resolved. The original 37/27 failure was a
+harness policy-placement defect (the kernel's seg6 `ENCAP` input redirect runs before filter
+`FORWARD`), not an SRv6 implementation defect. The candidate and its behavior are
+unchanged; physical execution remains unauthorized and the owner gate is prepared —
+awaiting owner.
 
 ## R1 — Evidence preservation
 

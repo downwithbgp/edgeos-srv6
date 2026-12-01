@@ -42,7 +42,7 @@
   },
   "rehearsal": {
     "status": "PASS",
-    "scope": "off-device Malta 4.14.54 MIPS reference and host native 6.8; two clean full runs; not MT7621 hardware",
+    "scope": "off-device Malta 4.14.54 MIPS reference and host native 6.8; two hardened full runs at 98/0/4 plus 12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown records); not MT7621 hardware",
     "exact_artifact_malta": {
       "probe": "rejected by the Malta loader with relocation overflow",
       "forced": false,
@@ -50,16 +50,31 @@
       "evidence": "manifests/h4/evidence/exact-artifact-probe.log"
     },
     "full_run": {
-      "pass": 92,
+      "pass": 98,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal.log"
+      "evidence": "manifests/h4/evidence/rehearsal-hardened.log"
     },
     "repeat_run": {
-      "pass": 92,
+      "pass": 98,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal-repeat.log"
+      "evidence": "manifests/h4/evidence/rehearsal-hardened-repeat.log"
+    },
+    "receiver_stress": {
+      "iterations": 12,
+      "checkpoint_records": 180,
+      "teardown_records": 4,
+      "pass": 184,
+      "fail": 0,
+      "other": 0,
+      "evidence": "manifests/h4/evidence/rehearsal-f-stress.log"
+    },
+    "flake_reproduction": {
+      "driver": "scripts/h4/run-recv-delay-repro.py",
+      "delay_seconds": 12,
+      "evidence": "manifests/h4/evidence/rehearsal-flake-repro.log",
+      "classification": "mechanism reproduction with a deliberately delayed receiver start; not a qualification run"
     },
     "blocked_dataplane": [],
     "observations": [
@@ -78,7 +93,7 @@
       "H4-G kernel-generated authorized-SID positive, inner counter and inner drop, untrusted/spoofed/locator/doc negatives, sender-fragmented cases",
       "normal module removal and verified guest/host teardown with host-namespace preservation"
     ],
-    "assessment": "The off-device H4 rehearsal passes two clean final-harness runs at 92/0/4 with one classified H4-F negative-receiver flake preserved in the evidence. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
+    "assessment": "The off-device H4 rehearsal passes two hardened full runs at 98/0/4 plus 12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is resolved: READY is published only after bind, IDs are unique, lifetime is bounded, exit status is recorded and outcomes are classified explicitly; missing output is never counted as non-delivery. The original flake is preserved and reproduced with a deliberately delayed receiver start. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
     "root_cause": {
       "classification": "harness-policy-placement",
       "implementation_changed": false,

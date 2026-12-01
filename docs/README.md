@@ -25,7 +25,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | SR-III-C | [`phase-sr-iii-c/`](phase-sr-iii-c/) — root causes, MIPS forwarding, interop, FRR trace, firewall boundary, Strategy B |
 | SR-IV | [`phase-sr-iv/`](phase-sr-iv/) — publication, recovery, candidate, FRR runtime, SID anchor, firewall gaps |
 | H3 | [`phase-h3/`](phase-h3/) — isolated four-namespace harness; H3 PASS physical experiment; production not ready; H4 off-device rehearsal PASS, physical not authorized |
-| H4 | [`phase-h4/`](phase-h4/) — ER-X to modern Linux SRv6 preparation: transport, topology, security boundary, root cause and runbook; off-device rehearsal **PASS**; one classified intermediate H4-F negative-receiver flake; physical execution not authorized |
+| H4 | [`phase-h4/`](phase-h4/) — ER-X to modern Linux SRv6 preparation: transport, topology, security boundary, root cause and runbook; off-device rehearsal **PASS** (two hardened 98/0/4 runs; 12 repeated H4-F checkpoints, 184 total: 180 records + 4 teardown; original flake preserved and reproduced); physical execution not authorized |
 
 ## Architecture
 
