@@ -1,0 +1,47 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export LD_LIBRARY_PATH=/lib:/usr/lib/edgeos-frr/10.7.1/lib
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+echo "MALTA_FRR_RUNTIME $(uname -a)"
+[ -f /lib/modules/ipv6.ko ] && insmod /lib/modules/ipv6.ko 2>/tmp/ipv6.err || true
+/sbin/ip link set lo up 2>/dev/null || true
+/sbin/ip link set eth0 up 2>/dev/null || true
+/sbin/ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || true
+mkdir -p /run/frr /run/edgeos-frr /run/edgeos-frr/frr /run/edgeos-frr/lib/frr /var/tmp/frr /var/run/frr /var/log
+FRR=/usr/lib/edgeos-frr/10.7.1/bin
+echo "=== start mgmtd ==="
+$FRR/mgmtd -d -i /run/edgeos-frr/mgmtd.pid --log file:/tmp/mgmtd.log --log-level debug -u root -g root 2>/tmp/mgmtd-start.err || echo "MGMtd_START_FAIL $(cat /tmp/mgmtd-start.err)"
+sleep 2
+echo "=== start zebra ==="
+$FRR/zebra -f /etc/frr/zebra.conf -d -i /run/edgeos-frr/zebra.pid -z /run/edgeos-frr/zserv.api --log file:/tmp/zebra.log --log-level debug -u root -g root 2>/tmp/zebra-start.err || echo "ZEBRA_START_FAIL $(cat /tmp/zebra-start.err)"
+sleep 2
+echo "=== start staticd ==="
+$FRR/staticd -d -i /run/edgeos-frr/staticd.pid -z /run/edgeos-frr/zserv.api --log file:/tmp/staticd.log --log-level debug -u root -g root 2>/tmp/staticd-start.err || echo "STATICD_START_FAIL $(cat /tmp/staticd-start.err)"
+sleep 3
+echo "=== PROCESSES ==="
+ps
+echo "=== SOCKETS ==="
+ls -l /run/edgeos-frr 2>&1
+echo "=== VTYSH VERSION ==="
+$FRR/vtysh -c 'show version' 2>&1
+echo "=== CONFIGURE STATIC ROUTE ==="
+$FRR/vtysh -c 'configure terminal' -c 'ip route 192.0.2.0/24 10.0.2.2' -c 'end' 2>&1
+sleep 3
+echo "=== RUNNING CONFIG ==="
+$FRR/vtysh -c 'show running-config' 2>&1
+echo "=== FRR IP ROUTE ==="
+$FRR/vtysh -c 'show ip route' 2>&1
+echo "=== KERNEL ROUTE ==="
+/sbin/ip route show
+echo "=== MGMtd LOG ==="
+tail -80 /tmp/mgmtd.log 2>/dev/null
+echo "=== ZEBRA LOG ==="
+tail -80 /tmp/zebra.log 2>/dev/null
+echo "=== STATICD LOG ==="
+tail -120 /tmp/staticd.log 2>/dev/null
+echo "=== START ERRORS ==="
+cat /tmp/mgmtd-start.err /tmp/zebra-start.err /tmp/staticd-start.err 2>/dev/null
+echo "MALTA_FRR_RUNTIME_DONE"
+poweroff -f
