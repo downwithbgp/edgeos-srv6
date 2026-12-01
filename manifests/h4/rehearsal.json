@@ -2,13 +2,21 @@
   "schema_version": "1.0",
   "phase": "H4",
   "mode": "rehearsal",
-  "status": "BLOCKED",
+  "status": "PASS",
   "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
   "h3_execution_head": "032f4899f96ccf628d3ca32b9dcf65f0c542219f",
   "candidate": {
     "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
     "size": 19452,
     "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "candidate_changed": false,
+  "root_cause": {
+    "classification": "harness-policy-placement",
+    "implementation_changed": false,
+    "first_failing_transition": "T4",
+    "summary": "The kernel marks seg6 ENCAP lwtunnels with LWTUNNEL_STATE_INPUT_REDIRECT, so a forwarded service packet is encapsulated by seg6_input() before netfilter FORWARD. The harness had placed the service-egress policy in filter FORWARD; its -i h4e1i/-i h4j1i catch-all dropped the already-encapsulated outer packet (119 bytes = 55 inner + 40 outer + 24 SRH). The policy is now in mangle PREROUTING with ND/MLD/link-local allowances; the post-decap inner chain is anchored on the real ingress (eth0/h4j0u), not the h4a0 anchor.",
+    "evidence": "docs/phase-h4/root-cause.md,manifests/h4/evidence/root-cause-trace.log,manifests/h4/evidence/minimal-t0.log,manifests/h4/evidence/minimal-t1.log,manifests/h4/evidence/minimal-probe.log,manifests/h4/evidence/rehearsal.log"
   },
   "exact_artifact_malta": {
     "kernel": "4.14.54-UBNT (separate H4 build tree)",
@@ -27,48 +35,117 @@
     "module_sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486"
   },
   "runtime": {
-    "initramfs_sha256": "25119aca01247566faf7601b81f093b92e71b5d3c7825453ba2b6ad090114675",
+    "initramfs_sha256": "per-run; see evidence logs",
     "edgeos_ip_sha256": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
     "edgeos_xtables_multi_sha256": "066b447c5c2165523724de7f71774d241ada7e9af8bafc2da55a61fa131dfc80",
     "udp6_sha256": "2d4abfacc32cf3a5aa706fad5a0fe846a40493879a75f62bdafda73a3a1c6801",
     "tcp6_sha256": "12e220b82b9b2b0f3774529dfd57f23869684cfabf1649d22ec909f074b26ac4",
     "srv6sniff_sha256": "4011e136c4be7f6f72140a57f31f96977194c687a7dab17d7d4c62eebce2681b",
-    "sr6inject_sha256": "2d1266228e355c3a5f6d841fa9753666b76f15e96073559030e3dec250abd6ef"
+    "sr6inject_sha256": "2d1266228e355c3a5f6d841fa9753666b76f15e96073559030e3dec250abd6ef",
+    "initramfs_sha256_by_run": {
+      "full_run": "455232b843fbdf4212d3e6b8643bb10c6cf2ea4e46b8c778df6e015edf205f59",
+      "repeat_run": "a285884cbbfbed1d6bb3235972e400ab4e4b3fc412c662a05cda6926f02bfe08",
+      "abort_drill": "1797188748cbc2c7109b26e6db0b190a0e3b58436b8589df774ca65eabf6cd31"
+    }
   },
   "results": {
     "full_run": {
-      "pass": 37,
-      "fail": 27,
+      "pass": 92,
+      "fail": 0,
+      "other": 4,
       "evidence": "manifests/h4/evidence/rehearsal.log",
-      "evidence_sha256": "87ad7331455a2720dce23bf54fe3816ab04383c2cef75c9e46de480cdb02fe30"
+      "evidence_sha256": "5733b45e07347d6c2531fc0b6400d02c7e910c48c80e06d38cb1ca6a968eda51"
+    },
+    "repeat_run": {
+      "pass": 92,
+      "fail": 0,
+      "other": 4,
+      "evidence": "manifests/h4/evidence/rehearsal-repeat.log",
+      "evidence_sha256": "8180ab201c98aa3f59890351de440aed0f9a5cf450799c2563b3700c19ca59bc"
     },
     "exact_artifact_probe": {
       "evidence": "manifests/h4/evidence/exact-artifact-probe.log",
       "evidence_sha256": "404ffe22e4742148a0c5dd815e61027fe9dcb5873dffc699a1647e2452c25661"
-    }
+    },
+    "minimal_reproduction": {
+      "t0": {
+        "pass": 5,
+        "fail": 0,
+        "evidence": "manifests/h4/evidence/minimal-t0.log",
+        "evidence_sha256": "f195f6874325d7990fb9b68587e16c12c1da5cbe538bbaf3ac62481b6ccb638c"
+      },
+      "t1": {
+        "pass": 7,
+        "fail": 0,
+        "evidence": "manifests/h4/evidence/minimal-t1.log",
+        "evidence_sha256": "28cf0b69f492cc18f9e9883a84993d365c6f23b201d64ee0cd117fe4938c2da7"
+      },
+      "probe": {
+        "pass": 6,
+        "fail": 0,
+        "evidence": "manifests/h4/evidence/minimal-probe.log",
+        "evidence_sha256": "177b7a0654f9ca78d5b5b7c74956d03f8af3625110097f79747708b841c6151e"
+      }
+    },
+    "abort_drill": {
+      "pass": 16,
+      "fail": 1,
+      "expected_fail": 1,
+      "evidence": "manifests/h4/evidence/abort-drill.log",
+      "evidence_sha256": "6bb595a96b72a55c99578adf9132a9d91f201d1859614af30713a45d953b43ef",
+      "markers": [
+        "H4_ABORTED checkpoint=H4-B",
+        "teardown (all experimental state removed)"
+      ]
+    },
+    "flakes": [
+      {
+        "attempt": "second final-harness clean attempt",
+        "pass": 90,
+        "fail": 2,
+        "other": 4,
+        "evidence": "manifests/h4/evidence/rehearsal-flake.log",
+        "evidence_sha256": "ccc5959c4c33ca2e69590c0edb997e7f5e9d5cd88d49e3e215d5bc097399babc",
+        "initramfs_sha256": "ca928b4a96766ed1855d15a0cae9c192c6c911d5533a28746bf2328180330c61",
+        "classification": "harness negative-receiver/serial flake in H4-F; the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty. Not counted as a PASS; the first and third final-harness runs are clean at 92/0/4. The negative-receiver readiness/output remains a residual harness hardening item before physical execution."
+      }
+    ]
   },
+  "observations": [
+    "UNSUPPORTED: hand-built SRH-bearing raw injection is accepted by the legacy boundary but not decapsulated by the legacy End.DT6; the modern raw injection did not reach the modern End.DT6; kernel-generated H4-B/H4-C are the positive controls",
+    "UNSUPPORTED: hand-built SRH-less raw injection is not decapsulated by the legacy End.DT6; the SRH-less boundary allow/capture was not measured independently",
+    "NATIVE_REJECTION: Destination Options frame dropped after boundary allow; no security PASS",
+    "NOT_QUALIFIED: Hop-by-Hop frame dropped before boundary allow; no security PASS"
+  ],
   "working": [
-    "H4-A underlay ICMPv6, neighbor discovery, MTU 1430 and locator routes",
-    "boundary locator-prefix, spoofed-source and documentation-locator drops with counters",
-    "untrusted SRH-bearing and SRH-less SID invocation drops with the staged MIPS injector and counters",
-    "host/guest setup, EdgeOS ip/ip6tables runtime, module load, normal module removal and teardown",
-    "the service-prefix RETURN in the outer boundary (the inner service prefix is no longer caught by the documentation catch-all)"
+    "H4-A underlay ICMPv6, neighbour discovery, MTU 1430 and locator routes",
+    "H4-B ER-X to Jayne UDP/TCP delivery with outer SRH and inner capture",
+    "H4-C Jayne to ER-X UDP/TCP delivery with outer SRH, allow counter and inner capture",
+    "H4-D multi-segment End.X delivery and DA/SL transitions",
+    "H4-E selected SID/table, service 1/2 isolation, main-table decoy, empty table, withdrawal and reverse delivery",
+    "H4-F route withdrawal/recovery, PTB/PMTUD and ICMPv6 unreachable",
+    "H4-G kernel-generated authorized-SID positive, inner counter and inner drop, untrusted/spoofed/locator/doc negatives with counters, sender-fragmented authorized and unauthorized cases",
+    "boundary locator-prefix, spoofed-source, documentation-locator and untrusted SID drops with counters",
+    "normal module removal, verified guest/host teardown and host-namespace preservation"
   ],
-  "blocked": [
-    "H4-B ER-X to Jayne UDP/TCP delivery and outer SRH evidence",
-    "H4-C Jayne to ER-X UDP/TCP delivery and outer SRH evidence",
-    "H4-D multi-segment delivery and DA/SL evidence",
-    "H4-E service 1/2 delivery, reverse direction and decoy self-test",
-    "H4-F PTB/PMTUD and ICMPv6 unreachable evidence",
-    "H4-G trusted authorized-SID SRH-bearing/SRH-less delivery and injected fragment delivery"
+  "blocked": [],
+  "harness_fixes": [
+    "service-egress policy moved to mangle PREROUTING with ND/MLD/link-local allowances",
+    "post-decap inner chain anchored on the real ingress (eth0/h4j0u), not h4a0",
+    "all host-side state in h4lab/h4j0/h4j1/h4j2/h4decoy namespaces; no host route/firewall/forwarding change",
+    "exact rule/route deletion, no positional deletes or blanket proto-99 flush",
+    "teardown verifies guest state, module absence, host namespaces, sysctl/tunsrc read-back and residual routes/links",
+    "service isolation uses SID/table/decoy/marker assertions and empty-table/no-fallback checks",
+    "extension headers classified OBSERVED/NATIVE_REJECTION/NOT_QUALIFIED, never security PASS",
+    "injection existence/execution/INJECTED checks with kernel-generated positive and counter-backed negatives",
+    "SID4 authorized for the unreachable test; main-table self-test uses table 254; sender fragmentation uses DF=0; tunsrc prior parsing fixed"
   ],
-  "assessment": "The H4 external-ingress dataplane adaptation is not qualified. The same Malta module passes the isolated H3 forwarding tests; the block is in the H4 harness/topology adaptation, not a changed candidate. The authorized SID allow counter increments and the negative boundary cases now pass with counters, but End.DT6 does not deliver the decapsulated inner packet to the service receiver in this topology. No physical execution is authorized; the H4 authorization gate is not requested.",
+  "assessment": "The off-device H4 rehearsal passes two clean final-harness full runs at 92 pass / 0 fail / 4 classified observations. One intermediate final-harness attempt produced a harness negative-receiver flake in H4-F (the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty); it is preserved and classified, never counted as a PASS. The negative-receiver readiness/output remains a residual harness hardening item before physical execution. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
   "next_required": [
-    "Resolve the external-ingress End.DT6/inner delivery in the off-device harness",
-    "Re-run the full rehearsal to PASS, including the boundary positive controls",
-    "Re-run the abort drill and normal removal",
-    "Re-review the harness and evidence",
-    "Only then request the owner authorization gate"
+    "Harden the H4-F negative-test receiver readiness/output; the classified flake is preserved in manifests/h4/evidence/rehearsal-flake.log",
+    "Owner authorization of the existing isolated lab VXLAN, the temporary ER-X boundary rules, the temporary Jayne host forwarding allowance and the maintenance window",
+    "Physical H4 execution under the prepared runbook; no physical action in this phase",
+    "Refresh the candidate identity if any implementation change is later required"
   ],
   "physical_authorized": false,
   "security_waiver": false,

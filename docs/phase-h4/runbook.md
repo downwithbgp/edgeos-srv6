@@ -1,9 +1,8 @@
 # H4 physical runbook
 
-Status: **PREPARED — NOT EXECUTABLE. THE REHEARSAL IS BLOCKED AND PHYSICAL
-AUTHORIZATION IS NOT REQUESTED.** Do not run any command in this document until the
-off-device rehearsal passes, is re-reviewed and the owner separately authorizes the
-execution and maintenance window.
+Status: **PREPARED — EXECUTABLE. PHYSICAL AUTHORIZATION IS NOT REQUESTED.** Do not run
+any command in this document until the owner separately authorizes the execution and
+maintenance window.
 
 ## 1. Authorization gate (blocking)
 
@@ -35,8 +34,10 @@ ER-X and Jayne production-firewall approvals.
   19,452 bytes, vermagic `4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT`.
 - Stage `/tmp/h4` on the ER-X with the candidate, `test/h4/h4-legacy.sh`, the static MIPS
   tools and the EdgeOS-compatible `ip`/`ip6tables`.
-- Stage the Jayne side from `scripts/h4/run-rehearsal.py` (the host namespaces, `h4j0`,
-  service namespaces, boundary and `H4_HOSTFWD` chains).
+- Stage the Jayne side from `scripts/h4/run-rehearsal.py` for the namespace-confined
+  `h4j0`/service state. The physical run additionally needs the temporary host
+  `H4_HOSTFWD` chain described in `security-boundary.md` §4; the off-device harness does
+  not modify the host initial namespace.
 - Verify every staged hash; abort on mismatch.
 - The harness is the same reviewed script used in the rehearsal. Do not edit it on the
   target.
@@ -55,7 +56,7 @@ filter/raw accessibility and numeric `proto 99` parsing. Stop on any prerequisit
 
 | Object | Mutation |
 |---|---|
-| Sysctls | record and set `all.seg6_enabled=1`, `<overlay>.seg6_enabled=1`; record every interface's value; restore at teardown |
+| Sysctls | record and set `all.seg6_enabled=1`, `<overlay>.seg6_enabled=1`; the harness records/restores `all` and the overlay, and the physical preflight records every interface read-only |
 | Tunnel source | record and `ip sr tunsrc set <overlay>`; restore at teardown |
 | Namespaces | create `h4e1`, `h4e2`, `h4decoy`, `h4u`; veths `h4e1i/s`, `h4e2i/s`, `h4decoyi/s`, `h4u0/1`; anchor `h4a0/1` |
 | Service addresses | `::11`, `::13` on `h4e1s`; `::12` on `h4e2s`; `::99` on `h4decoys` |
@@ -91,7 +92,8 @@ Run the reviewed orchestrator; stop at the first failure; no automatic retry.
 - **H4-G** boundary: trusted/untrusted, SRH-bearing/SRH-less, spoofed source, fragments,
   extension headers and inner policy, with counters.
 
-After every checkpoint verify the `H4_BOUNDARY`/`H4_INNER`/`H4_HOSTFWD` chains, their jump
+After every checkpoint verify the guest `H4_BOUNDARY`/`H4_INNER` and the `h4j0`
+`H4_BOUNDARY`/`H4_INNER` chains, their jumps
 positions and rule-set hashes; abort on any firewall regeneration or reorder.
 
 ## 6. Monitoring and abort
@@ -123,4 +125,4 @@ ICMPv6, boundary counters, production invariant comparisons, resource/diagnostic
 cleanup. Publication-safe artifacts belong in `docs/phase-h4/` and `manifests/h4/`; private
 underlay addressing and raw production captures stay outside Git.
 
-**Do not execute this runbook while the rehearsal status is BLOCKED.**
+**Do not execute this runbook without the owner's separate physical authorization.**

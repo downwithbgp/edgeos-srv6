@@ -1,12 +1,13 @@
 # Phase H4 records
 
-Status: **PREPARED — OFF-DEVICE ONLY. REHEARSAL BLOCKED. PHYSICAL EXECUTION NOT
-AUTHORIZED. THE H4 AUTHORIZATION GATE IS NOT REQUESTED.**
+Status: **OFF-DEVICE REHEARSAL PASS. PHYSICAL EXECUTION NOT AUTHORIZED. THE OWNER GATE IS
+PREPARED — AWAITING OWNER.**
 
 H4 is the physical ER-X to modern Linux SRv6 interoperability experiment. This phase
 record contains the transport and topology decision, the security-boundary design, the
-authorization runbook and the off-device rehearsal result. No physical interface, route,
-firewall, sysctl or module mutation was performed.
+authorization runbook, the minimal external-ingress reproduction and the off-device
+rehearsal result. No physical interface, route, firewall, sysctl or module mutation was
+performed.
 
 The exact candidate is unchanged at SHA-256
 `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`. The exact artifact
@@ -14,25 +15,34 @@ was probed on a `-UBNT` Malta kernel and rejected by the loader with `relocation
 the H3-qualified Malta reference module was used for the rehearsal, and loading is never
 forced. The physical run, if ever authorized, must use the exact artifact.
 
-The rehearsal is **BLOCKED** at the external-ingress End.DT6/inner dataplane and the
-authorized-SID positive controls. The full run is 37 pass / 27 fail. The boundary negatives and underlay checks pass. The gap is in the
-H4 harness topology adaptation, not a changed candidate. Do not request physical
-authorization until the rehearsal passes and is re-reviewed.
+The H4-R1 root cause is a harness policy-placement defect, not an SRv6 implementation
+defect: the kernel's seg6 `ENCAP` lwtunnel performs an input redirect (`seg6_input()`)
+before netfilter `FORWARD`, so the inner service-egress policy must live in mangle
+`PREROUTING`; the post-decap inner chain must be anchored on the real ingress
+(`eth0`/`h4j0u`), not the `h4a0` anchor. The corrected harness passes two clean final-harness full
+rehearsals at **92 pass / 0 fail / 4 classified observations**. One intermediate attempt is
+preserved and classified as an H4-F negative-receiver/serial flake (90/2/4; the PTB and
+unreachable ICMPv6 controls passed; the negative receiver files were empty); it is never
+counted as a PASS. Details:
+[`root-cause.md`](root-cause.md) and [`rehearsal.md`](rehearsal.md).
 
 | Document | Status | Purpose |
 |---|---|---|
 | [`topology.md`](topology.md) | **PREPARED** | Transport selection, discovered environment, topology, addressing, route/SID plan |
 | [`security-boundary.md`](security-boundary.md) | **PREPARED** | Threat model, exact boundary rules, containment, production-firewall and residual authorization |
-| [`rehearsal.md`](rehearsal.md) | **BLOCKED** | Exact-artifact probe, fallback, harness, executed results and blocked dataplane |
-| [`runbook.md`](runbook.md) | **PREPARED — NOT EXECUTABLE** | Authorization checklist, exact intended mutations, monitoring, abort, recovery and teardown |
-| [`results.md`](results.md) | **PREPARED — GATE NOT REACHED** | Preparation status, rehearsal block, no physical execution |
+| [`transport-reassessment.md`](transport-reassessment.md) | **PREPARED** | Read-only reassessment of the existing isolated lab VXLAN and containment |
+| [`root-cause.md`](root-cause.md) | **EVIDENCE** | Minimal reproduction, packet-disposition trace, exact defect, corrected policy and candidate integrity |
+| [`rehearsal.md`](rehearsal.md) | **PASS — OFF-DEVICE** | Exact-artifact probe, fallback, harness, two clean runs, observations and repeatability |
+| [`runbook.md`](runbook.md) | **PREPARED — EXECUTABLE** | Authorization checklist, exact intended mutations, monitoring, abort, recovery and teardown; physical execution awaiting authorization |
+| [`results.md`](results.md) | **PASS — AWAITING OWNER** | Preparation status, two clean rehearsal runs, gate status and next steps |
 
 Specification: [`../../spec/h4/requirements.md`](../../spec/h4/requirements.md),
 [`design.md`](../../spec/h4/design.md), [`tasks.md`](../../spec/h4/tasks.md).
 
 Harness: [`../../test/h4/h4-legacy.sh`](../../test/h4/h4-legacy.sh),
 [`../../test/h4/h4-init`](../../test/h4/h4-init),
-[`../../scripts/h4/run-rehearsal.py`](../../scripts/h4/run-rehearsal.py).
+[`../../scripts/h4/run-rehearsal.py`](../../scripts/h4/run-rehearsal.py),
+[`../../scripts/h4/run-minimal.py`](../../scripts/h4/run-minimal.py).
 
 Manifests: [`../../manifests/h4/candidate.json`](../../manifests/h4/candidate.json),
 [`gates.json`](../../manifests/h4/gates.json),

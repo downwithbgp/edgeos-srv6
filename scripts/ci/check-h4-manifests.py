@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Validate the H4 preparation manifests.
+"""Validate the H4 off-device rehearsal manifests.
 
-The phase is prepared off-device. The rehearsal is BLOCKED; the checker therefore
-accepts a BLOCKED preparation package and rejects any claim of physical PASS or a
-requested owner gate. A future physical phase must extend this checker with the
-physical manifest and bidirectional forwarding evidence.
+The phase is prepared off-device. The checker accepts a PASS rehearsal package
+only when the full run and the repeat run both have zero failures, the
+candidate is unchanged, the exact vendor artifact was not forced, and the
+physical/owner/security gates remain closed. It rejects any claim of physical
+execution, production readiness or a security waiver.
 """
 from __future__ import annotations
 
@@ -22,11 +23,11 @@ REQUIRED_GATES = {
     "H4_SPEC": "PASS",
     "H4_DISCOVERY": "PASS",
     "H4_TRANSPORT": "PREPARED",
-    "H4_HARNESS": "PARTIAL",
-    "H4_REHEARSAL": "BLOCKED",
+    "H4_HARNESS": "PASS",
+    "H4_REHEARSAL": "PASS",
     "H4_SECURITY": "PREPARED",
     "H4_RUNBOOK": "PREPARED",
-    "H4_OWNER_GATE": "NOT REQUESTED",
+    "H4_OWNER_GATE": "PREPARED — AWAITING OWNER",
     "H4_PHYSICAL": "NOT EXECUTED",
     "H4_DECISION": "NOT REACHED",
 }
@@ -84,6 +85,8 @@ def main() -> int:
         bad += fail("candidate: production_ready must be false")
     if cand.get("h4_performed") is not False:
         bad += fail("candidate: h4_performed must be false")
+    if cand.get("h5_started") is not False:
+        bad += fail("candidate: h5_started must be false")
 
     if gates.get("physical_execution") is not False:
         bad += fail("gates: physical_execution must be false")
@@ -94,10 +97,7 @@ def main() -> int:
             bad += fail(f"gates: {key} must be false")
     if gates.get("stock_core_residual") != "unwaived":
         bad += fail("gates: stock-core residual must be unwaived")
-    if rehearsal.get("production_ready") is not False:
-        bad += fail("rehearsal: production_ready must be false")
-    if cand.get("h5_started") is not False:
-        bad += fail("candidate: h5_started must be false")
+
     auth = cand.get("authorization", {})
     for key in ("physical_execution", "owner_confirmed", "maintenance_window",
                 "observer", "recovery_rehearsed",
@@ -112,50 +112,122 @@ def main() -> int:
         if g.get(name, {}).get("status") != status:
             bad += fail(f"gates: {name} must be {status}")
 
-    if rehearsal.get("status") != "BLOCKED":
-        bad += fail("rehearsal: status must be BLOCKED")
+    if rehearsal.get("status") != "PASS":
+        bad += fail("rehearsal: status must be PASS")
     if rehearsal.get("physical_authorized") is not False:
         bad += fail("rehearsal: physical_authorized must be false")
     if rehearsal.get("security_waiver") is not False:
         bad += fail("rehearsal: security_waiver must be false")
+    if rehearsal.get("production_ready") is not False:
+        bad += fail("rehearsal: production_ready must be false")
+    if rehearsal.get("candidate_changed") is not False:
+        bad += fail("rehearsal: candidate_changed must be false")
+    if rehearsal.get("root_cause", {}).get("implementation_changed") is not False:
+        bad += fail("rehearsal: root_cause.implementation_changed must be false")
     if rehearsal.get("fallback", {}).get("module_sha256") != FALLBACK:
         bad += fail("rehearsal: unexpected fallback module")
     if rehearsal.get("exact_artifact_malta", {}).get("forced") is not False:
         bad += fail("rehearsal: exact artifact must not be forced")
 
     evidence = rehearsal.get("results", {})
-    checks = (
-        ("full_run", "pass", 37),
-        ("full_run", "fail", 27),
-    )
-    for key, field, want in checks:
-        if evidence.get(key, {}).get(field) != want:
-            bad += fail(f"rehearsal: {key}.{field} must be {want}")
-
-    for key in ("full_run", "exact_artifact_probe"):
+    for key in ("full_run", "repeat_run"):
         entry = evidence.get(key, {})
+        pass_n = entry.get("pass")
+        fail_n = entry.get("fail")
+        other_n = entry.get("other", 0)
+        if not isinstance(pass_n, int) or pass_n < 80:
+            bad += fail(f"rehearsal: {key}.pass must be an integer >= 80")
+        if fail_n != 0:
+            bad += fail(f"rehearsal: {key}.fail must be 0")
+        if not isinstance(other_n, int) or other_n < 0:
+            bad += fail(f"rehearsal: {key}.other must be a non-negative integer")
         path = ROOT / str(entry.get("evidence", ""))
         if not path.is_file():
             bad += fail(f"rehearsal: missing evidence {path}")
             continue
         if sha256(path) != entry.get("evidence_sha256"):
             bad += fail(f"rehearsal: evidence hash mismatch {path}")
-    for key, marker in (
-        ("full_run", "H4_REHEARSAL_RESULT pass=37 fail=27"),
-        ("exact_artifact_probe", "PROBE_SRV6_RC=1"),
-        ("exact_artifact_probe", "relocation overflow"),
-    ):
+        marker = (f"H4_REHEARSAL_RESULT pass={pass_n} fail=0 "
+                  f"other={other_n}")
+        if marker not in path.read_text(encoding="utf-8", errors="replace"):
+            bad += fail(f"rehearsal: {path} missing marker {marker!r}")
+
+    minimal = evidence.get("minimal_reproduction", {})
+    for stage in ("t0", "t1", "probe"):
+        entry = minimal.get(stage, {})
+        pass_n = entry.get("pass")
+        if not isinstance(pass_n, int) or entry.get("fail") != 0:
+            bad += fail(f"rehearsal: minimal {stage} must pass with 0 fail")
+        path = ROOT / str(entry.get("evidence", ""))
+        if not path.is_file():
+            bad += fail(f"rehearsal: missing minimal evidence {path}")
+            continue
+        if sha256(path) != entry.get("evidence_sha256"):
+            bad += fail(f"rehearsal: minimal evidence hash mismatch {path}")
+        marker = f"MINIMAL_RESULT stage={stage} pass={pass_n} fail=0"
+        if marker not in path.read_text(encoding="utf-8", errors="replace"):
+            bad += fail(f"rehearsal: {path} missing marker {marker!r}")
+
+    abort = evidence.get("abort_drill", {})
+    if not isinstance(abort.get("pass"), int):
+        bad += fail("rehearsal: abort pass must be an integer")
+    if abort.get("fail") != abort.get("expected_fail", 1):
+        bad += fail("rehearsal: abort fail must equal expected_fail")
+    path = ROOT / str(abort.get("evidence", ""))
+    if not path.is_file():
+        bad += fail(f"rehearsal: missing abort evidence {path}")
+    else:
+        if sha256(path) != abort.get("evidence_sha256"):
+            bad += fail(f"rehearsal: abort evidence hash mismatch {path}")
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for marker in ("H4_ABORTED checkpoint=H4-B",
+                       "teardown (all experimental state removed)"):
+            if marker not in text:
+                bad += fail(f"rehearsal: {path} missing abort marker {marker!r}")
+
+    for key in ("full_run", "repeat_run"):
         entry = evidence.get(key, {})
         path = ROOT / str(entry.get("evidence", ""))
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        if marker not in text:
-            bad += fail(f"rehearsal: {path} missing marker {marker!r}")
+        for marker in (
+            "UNSUPPORTED: G: trusted SRH-bearing raw injection",
+            "UNSUPPORTED: G: trusted SRH-less raw injection",
+            "NATIVE_REJECTION:",
+            "NOT_QUALIFIED:",
+        ):
+            if marker not in text:
+                bad += fail(f"rehearsal: {path} missing observation {marker!r}")
+
+    for flake in rehearsal.get("flakes", []):
+        path = ROOT / str(flake.get("evidence", ""))
+        if not path.is_file():
+            bad += fail(f"rehearsal: missing flake evidence {path}")
+            continue
+        if sha256(path) != flake.get("evidence_sha256"):
+            bad += fail(f"rehearsal: flake evidence hash mismatch {path}")
+        if flake.get("fail", 0) < 1:
+            bad += fail("rehearsal: a classified flake must record at least one failure")
+        if "negative-receiver" not in str(flake.get("classification", "")):
+            bad += fail("rehearsal: flake classification missing")
+
+    probe = evidence.get("exact_artifact_probe", {})
+    path = ROOT / str(probe.get("evidence", ""))
+    if not path.is_file():
+        bad += fail(f"rehearsal: missing evidence {path}")
+    else:
+        if sha256(path) != probe.get("evidence_sha256"):
+            bad += fail(f"rehearsal: evidence hash mismatch {path}")
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for marker in ("PROBE_SRV6_RC=1", "relocation overflow"):
+            if marker not in text:
+                bad += fail(f"rehearsal: {path} missing marker {marker!r}")
 
     if bad:
         return 1
-    print("H4 manifest check passed (prepared, rehearsal blocked)")
+    print("H4 manifest check passed (off-device rehearsal PASS; "
+          "physical owner gate awaiting authorization)")
     return 0
 
 

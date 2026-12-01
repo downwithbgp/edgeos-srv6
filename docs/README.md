@@ -24,8 +24,8 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | SR-III-B | [`phase-sr-iii-b/`](phase-sr-iii-b/) — exact vendor build and gate-closure candidates |
 | SR-III-C | [`phase-sr-iii-c/`](phase-sr-iii-c/) — root causes, MIPS forwarding, interop, FRR trace, firewall boundary, Strategy B |
 | SR-IV | [`phase-sr-iv/`](phase-sr-iv/) — publication, recovery, candidate, FRR runtime, SID anchor, firewall gaps |
-| H3 | [`phase-h3/`](phase-h3/) — isolated four-namespace harness; H3 PASS physical experiment; production not ready; H4 not started |
-| H4 | [`phase-h4/`](phase-h4/) — ER-X to modern Linux SRv6 preparation: transport, topology, security boundary and runbook; rehearsal **BLOCKED**; physical execution not authorized |
+| H3 | [`phase-h3/`](phase-h3/) — isolated four-namespace harness; H3 PASS physical experiment; production not ready; H4 off-device rehearsal PASS, physical not authorized |
+| H4 | [`phase-h4/`](phase-h4/) — ER-X to modern Linux SRv6 preparation: transport, topology, security boundary, root cause and runbook; off-device rehearsal **PASS**; one classified intermediate H4-F negative-receiver flake; physical execution not authorized |
 
 ## Architecture
 
@@ -63,7 +63,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | [`../manifests/frr-interop.csv`](../manifests/frr-interop.csv) | FRR behaviour / kernel encoding matrix |
 | `../manifests/sr-ii` … `sr-iv` | Per-phase gates, artifacts, traceability and evidence |
 | [`../manifests/h3`](../manifests/h3) | H3 candidate, gates, physical results and publication-safe evidence |
-| [`../manifests/h4`](../manifests/h4) | H4 candidate, gates, blocked rehearsal and publication-safe evidence |
+| [`../manifests/h4`](../manifests/h4) | H4 candidate, gates, two clean rehearsal runs and publication-safe evidence |
 
 ## Repository policy
 

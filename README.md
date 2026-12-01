@@ -148,7 +148,7 @@ vendor source archives are not redistributed.
 | SR-III-B | Gate-closure candidates and exact vendor build | Exact ABI artifact; main gates still blocked |
 | SR-III-C | Root causes, MIPS forwarding, interop, FRR trace, firewall boundary | G5/G6/G7/G10 PASS; G9 BLOCKED; G8 restricted-model PASS; H2 BLOCKED |
 | SR-IV | Repository publication, recovery preparation, exact candidate, FRR runtime and SID anchor | In progress; H2 not authorized |
-| H3 | Isolated four-namespace forwarding harness, EdgeOS compatibility, Malta rehearsal and physical execution | **PASS (isolated experiment)**; production not ready; decision gate reached; H4 not started |
-| H4 | ER-X to modern Linux SRv6 interoperability | **PREPARED — OFF-DEVICE**; transport/topology/security/runbook; rehearsal **BLOCKED**; physical not authorized; no security waiver |
+| H3 | Isolated four-namespace forwarding harness, EdgeOS compatibility, Malta rehearsal and physical execution | **PASS (isolated experiment)**; production not ready; decision gate reached; H4 off-device rehearsal PASS, physical not authorized |
+| H4 | ER-X to modern Linux SRv6 interoperability | **OFF-DEVICE REHEARSAL PASS** (two clean 92/0/4 runs; one classified intermediate H4-F negative-receiver flake); physical not authorized; owner gate prepared; no security waiver |
 
 No release, tag, package or binary distribution exists.

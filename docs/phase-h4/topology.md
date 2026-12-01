@@ -79,8 +79,10 @@ at a different service veth. The ER-X initial namespace and Jayne `h4j0` also ho
 `proto 99` main-table decoy so a table-less or mis-selected SID is observable. An empty
 service table must blackhole, not fall back.
 
-Jayne keeps SRv6 state in `h4j0`. Its initial namespace carries two experimental locator
-routes, the `h4j0` veth and the temporary `H4_HOSTFWD` chain. The ER-X SIDs and the
+Jayne keeps SRv6 state in `h4j0`. The physical run's initial namespace carries two
+experimental locator routes, the `h4j0` veth and the temporary `H4_HOSTFWD` chain; the
+off-device harness is namespace-confined in `h4lab`. The H4-R1 transport reassessment is
+in [`transport-reassessment.md`](transport-reassessment.md). The ER-X SIDs and the
 selected overlay are in the initial namespace, so the ER-X boundary rules touch the
 production firewall tables.
 
@@ -133,9 +135,10 @@ is a harness correction, not a candidate change.
 
 **SID anchor and `seg6_enabled`.** `End.DT6` uses a dedicated experimental veth anchor
 (`h4a0`, no addresses, up). The H3-qualified pattern sets `seg6_enabled=1` on every
-experimental device, including the anchor; the rehearsal initially missed the anchor's
-value. The physical ER-X records every interface's `seg6_enabled`, sets `all` and the
-overlay only, and restores both at teardown.
+experimental device, including the anchor. The harness records/restores `all` and the
+overlay; the physical preflight records every interface read-only. The H4-R1
+rehearsal anchors the post-decap inner chain on the real ingress (`eth0`/`h4j0u`), not
+the route anchor.
 
 ## 5. Separation from production
 

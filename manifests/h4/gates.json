@@ -10,8 +10,8 @@
   "gates": {
     "H4_SPEC": {
       "status": "PASS",
-      "scope": "requirements, design, tasks and three independent review passes; final review no blocking issues",
-      "evidence": "spec/h4/requirements.md,spec/h4/design.md,spec/h4/tasks.md"
+      "scope": "requirements, design, tasks and three independent review passes; H4-R1 root cause and closure recorded",
+      "evidence": "spec/h4/requirements.md,spec/h4/design.md,spec/h4/tasks.md,docs/phase-h4/root-cause.md"
     },
     "H4_DISCOVERY": {
       "status": "PASS",
@@ -20,33 +20,33 @@
     },
     "H4_TRANSPORT": {
       "status": "PREPARED",
-      "scope": "existing isolated lab VXLAN selected; temporary-new-VXLAN fallback; no existing VXLAN/SADR change; owner approval and single-peer confirmation pending",
-      "evidence": "spec/h4/design.md"
+      "scope": "existing isolated lab VXLAN reassessed read-only and selected unmodified; VNI/remote/MTU/firewall unchanged; temporary-new-VXLAN fallback; owner single-peer confirmation and firewall/forwarding authorization pending",
+      "evidence": "docs/phase-h4/transport-reassessment.md,docs/phase-h4/topology.md"
     },
     "H4_HARNESS": {
-      "status": "PARTIAL",
-      "scope": "legacy/host harness, EdgeOS ip/ip6tables runtime, SID/table/anchor plan, boundary chains, host forward chain, setup/teardown and normal module removal implemented; external-ingress dataplane not passing",
-      "evidence": "test/h4/h4-legacy.sh,test/h4/h4-init,scripts/h4/run-rehearsal.py"
+      "status": "PASS",
+      "scope": "corrected legacy/host harness in disposable namespaces; service-egress in mangle PREROUTING with ND/MLD/link-local and on-link allowances; post-decap inner chain on the real ingress; jump-inclusive chain hashes for both endpoints; exact ownership; verified teardown; service isolation; classified extension headers; injection execution and counter checks; the H4-F negative-receiver readiness/output is the residual hardening item",
+      "evidence": "test/h4/h4-legacy.sh,test/h4/h4-init,scripts/h4/run-rehearsal.py,scripts/h4/run-minimal.py"
     },
     "H4_REHEARSAL": {
-      "status": "BLOCKED",
-      "scope": "Malta 4.14.54 reference + host native 6.8: full run 37 pass / 27 fail; exact vendor artifact rejected by Malta loader (relocation overflow), H3 reference fallback used, not forced; external-ingress dataplane still blocked",
-      "evidence": "manifests/h4/evidence/rehearsal.log,manifests/h4/evidence/exact-artifact-probe.log"
+      "status": "PASS",
+      "scope": "Malta 4.14.54 reference + host native 6.8: two clean final-harness full runs, 92 pass / 0 fail / 4 classified observations each; one intermediate final-harness attempt had an H4-F negative-receiver/serial flake (90/2/4) with the ICMPv6 controls passing; the flake is preserved and classified, not counted as a PASS; exact vendor artifact rejected by Malta loader, fallback used, not forced",
+      "evidence": "manifests/h4/evidence/rehearsal.log,manifests/h4/evidence/rehearsal-repeat.log,manifests/h4/evidence/exact-artifact-probe.log"
     },
     "H4_SECURITY": {
       "status": "PREPARED",
-      "scope": "source-restricted mangle-PREROUTING allowlist, locator/source drops, inner policy, SRH-less/fragment/extension-header accounting, namespace containment, stock-core residual; separate ER-X production-firewall, Jayne host-FORWARD and validator-residual authorization required",
-      "evidence": "docs/phase-h4/security-boundary.md"
+      "scope": "source-restricted mangle-PREROUTING allowlist, locator/source drops, service-egress policy before the seg6 input redirect, post-decap inner policy, SRH-less/fragment/extension-header accounting, namespace containment, stock-core residual; separate ER-X production-firewall, Jayne host-FORWARD and validator-residual authorization required; no waiver",
+      "evidence": "docs/phase-h4/security-boundary.md,docs/phase-h4/root-cause.md"
     },
     "H4_RUNBOOK": {
       "status": "PREPARED",
-      "scope": "complete authorization runbook and mutation/firewall/monitoring/teardown/recovery table; NOT EXECUTABLE until the rehearsal block is cleared",
+      "scope": "complete authorization runbook and mutation/firewall/monitoring/teardown/recovery table; executable off-device; the H4-F negative-receiver hardening is a pre-physical residual; physical execution awaiting owner authorization",
       "evidence": "docs/phase-h4/runbook.md"
     },
     "H4_OWNER_GATE": {
-      "status": "NOT REQUESTED",
-      "scope": "physical authorization is not requested; the gate remains closed because the rehearsal is BLOCKED",
-      "evidence": "docs/phase-h4/results.md"
+      "status": "PREPARED \u2014 AWAITING OWNER",
+      "scope": "final physical authorization request prepared; physical execution is not authorized and the H4 owner gate is not passed",
+      "evidence": "docs/phase-h4/results.md,docs/phase-h4/runbook.md"
     },
     "H4_PHYSICAL": {
       "status": "NOT EXECUTED",

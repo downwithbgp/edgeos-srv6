@@ -9,12 +9,25 @@ qualification changes only.
   transport discovery, the two-endpoint/two-service topology, the boundary design and the
   authorization runbook.
 - The existing isolated lab VXLAN is selected; no Unraid, VLAN, switch, VXLAN/SADR, BGP,
-  Kubernetes or FRR configuration is changed.
+  Kubernetes or FRR configuration is changed. The H4-R1 reassessment is read-only.
 - The exact vendor artifact is rejected by the Malta loader with `relocation overflow`; the
   H3-qualified Malta reference module is used for the rehearsal, not forced.
-- Off-device rehearsal **BLOCKED**: full run 37 pass / 27 fail. The external-ingress End.DT6/inner dataplane and authorized-SID positives do not
-  pass. Physical execution is not authorized and the authorization gate is not requested.
-- No physical mutation; the stock-core validator residual remains unwaived; no security
+- H4-R1 root cause: the original 37/27 failure was a **harness policy-placement defect**.
+  The kernel's seg6 `ENCAP` input redirect encapsulates a forwarded service packet before
+  netfilter `FORWARD`; the service-egress policy is now in mangle `PREROUTING` with
+  ND/MLD/link-local allowances, and the post-decap inner chain uses the real ingress.
+  No SRv6 implementation change was made.
+- Two clean full off-device rehearsals now pass at **92 pass / 0 fail / 4 classified
+  observations** each; the minimal reproduction is T0 **5/0** (SR-III-C positive control)
+  and T1 **7/0** (minimal H4). The abort/preserve drill records `H4_ABORTED checkpoint=H4-B`
+  with verified teardown; the inheritance probe is 6/0. The observations are two
+  raw-injection `UNSUPPORTED` tool limitations, one `NATIVE_REJECTION` and one
+  `NOT_QUALIFIED` extension-header case; none is counted as a security PASS. One
+  intermediate final-harness attempt is preserved and classified as an H4-F
+  negative-receiver/serial flake (the PTB/unreach ICMPv6 controls passed); it is not a
+  PASS and the negative-receiver hardening is a pre-physical residual.
+- Physical execution is not authorized; the owner gate is **prepared — awaiting owner**.
+  No physical mutation; the stock-core validator residual remains unwaived; no security
   waiver, production-readiness or interoperability claim is made.
 
 ## H3 — 2026-12-01

@@ -42,7 +42,7 @@ mutation has been performed. The physical tasks below are not authorized.
   requires.
 - [x] Address the independent review's blocking and should-fix findings.
 
-## Phase 4 — Harness and rehearsal (BLOCKED)
+## Phase 4 — Harness and rehearsal (PASS)
 
 - [x] Adapt the H3 Malta runner and the SR-III-C connected harness into the H4 two-endpoint
   harness.
@@ -54,21 +54,24 @@ mutation has been performed. The physical tasks below are not authorized.
 - [x] Execute the full and focused rehearsals and preserve the evidence.
 - [x] Record the `tunsrc`, dedicated `h4a0` anchor, per-device `seg6_enabled`, service-veth
   addressing and Jayne `H4_HOSTFWD` findings.
-- [x] Record the rehearsal as **BLOCKED** at the external-ingress End.DT6/inner dataplane
-  and the authorized-SID positives; do not claim PASS.
-- [ ] Resolve the external-ingress End.DT6/inner delivery and re-run H4-A..H4-G to PASS.
-- [ ] Re-run the abort drill and normal removal after the dataplane passes.
-- [ ] Re-review the harness and evidence.
+- [x] Root-cause the 37/27 failure: seg6 `ENCAP` input redirect before `FORWARD` plus the
+  wrong service-egress hook; corrected the policy placement and the inner-chain ingress.
+- [x] Re-run H4-A..H4-G to PASS: two clean runs at 92 pass / 0 fail / 4 classified
+  observations; preserve the evidence.
+- [x] Re-run the abort drill (`H4_ABORTED checkpoint=H4-B`, verified teardown) and normal
+  removal; verify sysctls, tunsrc, routes, links, namespaces and module absence. Evidence:
+  `manifests/h4/evidence/abort-drill.log`.
+- [x] Re-review the harness and evidence.
 
-## Phase 5 — Authorization package
+## Phase 5 — Authorization package (PASS — AWAITING OWNER)
 
-- [ ] Write `docs/phase-h4/README.md`, `topology.md`, `security-boundary.md`, `rehearsal.md`,
-  `runbook.md` and `results.md`.
-- [ ] Write `manifests/h4/candidate.json`, `gates.json`, `rehearsal.json` and `README.md`.
-- [ ] Add `scripts/ci/check-h4-manifests.py` and wire it into `make check`.
-- [ ] Update the documentation index, root README and CHANGELOG.
-- [ ] Run `make check`, the publication audit and the independent diff review.
-- [ ] Commit and push the preparation work to the existing draft PR.
+- [x] Write `docs/phase-h4/README.md`, `topology.md`, `security-boundary.md`, `rehearsal.md`,
+  `root-cause.md`, `transport-reassessment.md`, `runbook.md` and `results.md`.
+- [x] Write `manifests/h4/candidate.json`, `gates.json`, `rehearsal.json` and `README.md`.
+- [x] Add `scripts/ci/check-h4-manifests.py` and wire it into `make check`.
+- [x] Update the documentation index, root README and CHANGELOG.
+- [x] Run `make check`, the publication audit and the independent diff review.
+- [x] Commit and push the preparation work to the existing draft PR.
 - [ ] **Stop at the H4 authorization gate.**
 
 ## Phase 6 — Owner authorization (blocking)

@@ -1,6 +1,7 @@
 # H4 design — physical ER-X to modern Linux SRv6 interoperability
 
-Status: **PREPARED — OFF-DEVICE ONLY. THE OFF-DEVICE REHEARSAL IS BLOCKED.** No physical
+Status: **OFF-DEVICE REHEARSAL PASS. PHYSICAL EXECUTION IS NOT AUTHORIZED; THE OWNER
+GATE IS PREPARED — AWAITING OWNER.** No physical
 mutation, module insertion or active SRv6 service has been performed. Physical execution is
 not authorized by this document and the authorization gate is not requested.
 
@@ -289,6 +290,7 @@ A temporary chain `H4_BOUNDARY` is inserted first in mangle `PREROUTING`:
 -A H4_BOUNDARY -i <overlay> -s <jayne-transfer>/128 -d <erx-sid-1>/128 -m comment --comment h4-allow-svc1 -j ACCEPT
 -A H4_BOUNDARY -i <overlay> -s <jayne-transfer>/128 -d <erx-sid-3>/128 -m comment --comment h4-allow-svc2 -j ACCEPT
 -A H4_BOUNDARY -i <overlay> -s <jayne-transfer>/128 -d <erx-sid-2>/128 -m comment --comment h4-allow-endx -j ACCEPT
+-A H4_BOUNDARY -i <overlay> -s <jayne-transfer>/128 -d <erx-sid-4>/128 -m comment --comment h4-allow-unreach -j ACCEPT
 # Any other ER-X locator address from the trusted path, or any locator from any other ingress
 -A H4_BOUNDARY -i <overlay> -d <erx-locator> -m comment --comment h4-locator-drop -j DROP
 -A H4_BOUNDARY ! -i <overlay> -d <erx-locator> -m comment --comment h4-untrusted-drop -j DROP
@@ -297,8 +299,25 @@ A temporary chain `H4_BOUNDARY` is inserted first in mangle `PREROUTING`:
 # Never cover the underlay endpoints with the experimental catch-all
 -A H4_BOUNDARY -d <overlay-local>/128 -m comment --comment h4-underlay-local -j RETURN
 -A H4_BOUNDARY -d <overlay-peer>/128 -m comment --comment h4-underlay-peer -j RETURN
-# Catch-all for any other experimental locator
--A H4_BOUNDARY -d <experimental-supernet> -m comment --comment h4-supernet-drop -j DROP
+# Service egress: the inner packet is visible only here, before seg6_input encapsulates it
+-A H4_BOUNDARY -i h4e1i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4e1i -j ACCEPT
+-A H4_BOUNDARY -i h4e1i -d ff00::/8 -m comment --comment h4-svc-mcast-h4e1i -j ACCEPT
+-A H4_BOUNDARY -i h4e1i -d fe80::/10
+-A H4_BOUNDARY -i h4e1i -d 2001:db8:4e01::/64 -j ACCEPT -m comment --comment h4-svc-ll-h4e1i -j ACCEPT
+-A H4_BOUNDARY -i h4e2i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4e2i -j ACCEPT
+-A H4_BOUNDARY -i h4e2i -d ff00::/8 -m comment --comment h4-svc-mcast-h4e2i -j ACCEPT
+-A H4_BOUNDARY -i h4e2i -d fe80::/10
+-A H4_BOUNDARY -i h4e2i -d 2001:db8:4e02::/64 -j ACCEPT -m comment --comment h4-svc-ll-h4e2i -j ACCEPT
+-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4decoyi -j ACCEPT
+-A H4_BOUNDARY -i h4decoyi -d ff00::/8 -m comment --comment h4-svc-mcast-h4decoyi -j ACCEPT
+-A H4_BOUNDARY -i h4decoyi -d fe80::/10
+-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -j ACCEPT -m comment --comment h4-svc-ll-h4decoyi -j ACCEPT
+-A H4_BOUNDARY -i h4e1i -m comment --comment h4-svc-drop-h4e1i -j DROP
+-A H4_BOUNDARY -i h4e2i -m comment --comment h4-svc-drop-h4e2i -j DROP
+-A H4_BOUNDARY -i h4decoyi -m comment --comment h4-svc-drop-h4decoyi -j DROP
+# Return traffic to the service prefix and the documentation catch-all
+-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN
+-A H4_BOUNDARY -d 2001:db8::/32 -m comment --comment h4-doc-drop -j DROP
 ```
 
 The specific `ACCEPT` terminates the H4 chain for authorized experimental SIDs; the vendor
@@ -310,27 +329,23 @@ pre-install check enforces that.
 A temporary chain `H4_INNER` is inserted first in filter `FORWARD`:
 
 ```
-# Decapsulated inner traffic: only the service prefix to the matching service veth
--A H4_INNER -i <sid-anchor> -d 2001:db8:4000::/64 -o h4e1i -m comment --comment h4-inner-svc1 -j ACCEPT
--A H4_INNER -i <sid-anchor> -d 2001:db8:4000::/64 -o h4e2i -m comment --comment h4-inner-svc2 -j ACCEPT
--A H4_INNER -i <sid-anchor> -d 2001:db8:4000::/64 -o h4decoyi -m comment --comment h4-inner-decoy -j ACCEPT
+# Decapsulated inner traffic: only the service prefix to the matching service veth.
+# The real decap ingress is the underlay (eth0/h4j0u), not the End.DT6 route anchor.
+-A H4_INNER -i <underlay> -d 2001:db8:4000::/64 -o h4e1i -m comment --comment h4-inner-svc1 -j ACCEPT
+-A H4_INNER -i <underlay> -d 2001:db8:4000::/64 -o h4e2i -m comment --comment h4-inner-svc2 -j ACCEPT
+-A H4_INNER -i <underlay> -d 2001:db8:4000::/64 -o h4decoyi -m comment --comment h4-inner-decoy -j ACCEPT
 # Outer experimental transit, if it is ever seen at FORWARD, stays inside the domain
--A H4_INNER -i <sid-anchor> -d <erx-locator> -m comment --comment h4-inner-outer -j ACCEPT
--A H4_INNER -i <sid-anchor> -d <jayne-locator> -m comment --comment h4-inner-outer-remote -j ACCEPT
--A H4_INNER -i <sid-anchor> -m comment --comment h4-inner-drop -j DROP
-# Service-to-service traffic may only target the service prefix; no production leak
--A H4_INNER -i h4e1i -d 2001:db8:4000::/64 -m comment --comment h4-svc1-out -j ACCEPT
--A H4_INNER -i h4e2i -d 2001:db8:4000::/64 -m comment --comment h4-svc2-out -j ACCEPT
--A H4_INNER -i h4decoyi -d 2001:db8:4000::/64 -m comment --comment h4-decoy-out -j ACCEPT
+-A H4_INNER -i <underlay> -d <erx-locator> -m comment --comment h4-inner-outer -j ACCEPT
+-A H4_INNER -i <underlay> -d <jayne-locator> -m comment --comment h4-inner-outer-remote -j ACCEPT
+-A H4_INNER -i <underlay> -m comment --comment h4-inner-drop -j DROP
+# Service-egress policy lives in mangle PREROUTING above; FORWARD keeps the
+# post-decap inbound policy and the untrusted local inject.
 -A H4_INNER -i h4u0 -m comment --comment h4-untrusted-fwd -j DROP
--A H4_INNER -i h4e1i -m comment --comment h4-svc1-drop -j DROP
--A H4_INNER -i h4e2i -m comment --comment h4-svc2-drop -j DROP
--A H4_INNER -i h4decoyi -m comment --comment h4-decoy-drop -j DROP
 ```
 
-The decoy accept is required for the table-less-SID self-test: the self-test installs a SID
-without a `table`, the main table routes the decapsulated packet to `h4decoyi`, and the
-self-test must deliver before any H4-E negative is scored. Without that accept the decoy
+The decoy accept is required for the main-table SID self-test: the self-test installs the
+SID in table 254 (main), the main table routes the decapsulated packet to `h4decoyi`, and
+the self-test must deliver before any H4-E negative is scored. Without that accept the decoy
 would be unreachable and the negative would be vacuous. The `<overlay> -> h4u0` path is not
 accepted; untrusted injection is dropped in mangle `PREROUTING`, and any other `h4u0`
 traffic is dropped here.
@@ -516,9 +531,8 @@ not exist off-device.
 
 ## 8.5 Rehearsal findings (2026-12-01)
 
-The off-device rehearsal was executed and is **BLOCKED**. The findings below are harness
-and authorization facts that supersede the corresponding earlier assumptions; the candidate
-is unchanged.
+The off-device rehearsal now **passes**; the H4-R1 root cause was a harness
+policy-placement defect, not an SRv6 implementation defect. The candidate is unchanged.
 
 - The exact vendor artifact cannot load on the Malta reference kernel: the `-UBNT`
   localversion rebuild matches the vermagic, but the loader rejects the artifact with
@@ -528,19 +542,18 @@ is unchanged.
   The harness uses the H3-qualified `ip sr tunsrc set <overlay>` and records/restores the
   prior value. The route tables above show the intended source, not a literal `src`.
 - The `End.DT6` anchor is a dedicated experimental veth (`h4a0`) with `seg6_enabled=1`;
-  `seg6_enabled` is set on every experimental device, not only `all` and the underlay.
-  Service host addresses live on the service veths, not `lo`; Jayne uses `::21`, `::22` and
-  `::99` on its service veths.
-- Jayne's production-namespace `FORWARD` policy is **DROP** (Docker/tailscale). Forwarding
-  the experimental outer packets requires a temporary, prefix-scoped `H4_HOSTFWD` chain in
-  the host initial namespace. This is a production-firewall change and is part of the
-  authorization package, together with the host-wide forwarding/default-route preservation.
-- Full rehearsal: 37 pass / 27 fail. The underlay and
-  the negative boundary drops pass; the external-ingress End.DT6/inner dataplane and the
-  authorized-SID positives remain blocked. The same Malta module passes the isolated H3
-  tests, so this is a harness/topology adaptation block, not a changed candidate.
-- The physical authorization gate is **not requested** until the rehearsal passes and is
-  re-reviewed.
+  `seg6_enabled` is set on every experimental device. The post-decap inner chain is
+  anchored on the real ingress (`eth0`/`h4j0u`), not `h4a0`.
+- The kernel marks seg6 `ENCAP` lwtunnels with `LWTUNNEL_STATE_INPUT_REDIRECT`; a forwarded
+  service packet is encapsulated by `seg6_input()` before `FORWARD`. The service-egress
+  policy is therefore in mangle `PREROUTING` (with ND/MLD/link-local allowances), and
+  `FORWARD` carries only the post-decap inbound policy.
+- Two clean full runs pass at **92 pass / 0 fail / 4 classified observations** each. The
+  observations are two raw-injection `UNSUPPORTED` tool limitations, one
+  `NATIVE_REJECTION` and one `NOT_QUALIFIED` extension-header case; none is a security
+  PASS. The kernel-generated H4-B/H4-C/H4-D paths are the positive controls.
+- The physical authorization gate is **prepared and awaiting owner authorization**;
+  physical execution is not authorized.
 
 ## 9. Physical runbook outline
 
