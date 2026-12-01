@@ -29,6 +29,12 @@ ALLOWED_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
     "fec0::/10",       # deprecated site-local (QEMU-generated in evidence)
     "::/96",           # unspecified/loopback/IPv4-compatible reserved
 ))
+# The SR-IV-B FRR locator test derives this 24-bit block from the documented
+# 2001:db8:ffff::/48 locator; it is a lab artifact, not deployment addressing.
+TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "2001:d00::/24",
+))
+TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/")
 IPV6_TOKEN = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])")
 QEMU_MAC_PREFIXES = ("52:54:00:",)  # QEMU default NIC range
 # Official UISP documentation example addresses. They are documentation examples,
@@ -128,6 +134,11 @@ def ipv6_findings(text: str, path: str) -> list[dict]:
             token = match.group(0)
             if token.count(":") < 2:
                 continue
+            # Serial consoles wrap long commands with a leading '<'; a token
+            # immediately after it is a fragment of the wrapped address, not a
+            # standalone address.
+            if match.start() > 0 and line[match.start() - 1] == "<":
+                continue
             try:
                 addr = ipaddress.ip_address(token)
             except ValueError:
@@ -135,6 +146,9 @@ def ipv6_findings(text: str, path: str) -> list[dict]:
             if not isinstance(addr, ipaddress.IPv6Address):
                 continue
             if any(addr in net for net in ALLOWED_IPV6_NETS):
+                continue
+            if path.startswith(TEST_IPV6_PREFIXES) and \
+                    any(addr in net for net in TEST_IPV6_NETS):
                 continue
             mapped = addr.ipv4_mapped
             if mapped and (mapped.is_loopback or bool(ALLOWED_IPV4.match(str(mapped)))):
