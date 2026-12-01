@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4",
+  "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
+  "h3_execution_head": "032f4899f96ccf628d3ca32b9dcf65f0c542219f",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+    "changed": false
+  },
+  "transport": {
+    "selected": "existing isolated lab VXLAN",
+    "configuration_changed": false,
+    "private_addressing_committed": false,
+    "fallback": "temporary new VXLAN over the same underlay; existing VXLAN/SADR state unchanged",
+    "owner_approval": "PENDING"
+  },
+  "topology": {
+    "endpoints": [
+      "ER-X legacy 4.14.54 with the qualified standalone module",
+      "Jayne modern Linux native SRv6"
+    ],
+    "service_networks_per_endpoint": 2,
+    "service_prefix": "2001:db8:4000::/64",
+    "erx_locator": "2001:db8:9001:100::/64",
+    "jayne_locator": "2001:db8:9001:200::/64",
+    "tables": {
+      "erx": [
+        100,
+        101
+      ],
+      "jayne": [
+        200,
+        201
+      ]
+    },
+    "route_protocol_tag": 99,
+    "sid_anchor": "dedicated experimental veth (h4a0); seg6_enabled on all experimental devices",
+    "outer_source": "ip sr tunsrc set; the route src attribute is rejected by the qualified iproute2"
+  },
+  "rehearsal": {
+    "status": "BLOCKED",
+    "scope": "off-device Malta 4.14.54 MIPS reference and host native 6.8; not MT7621 hardware",
+    "exact_artifact_malta": {
+      "probe": "rejected by the Malta loader with relocation overflow",
+      "forced": false,
+      "fallback": "H3-qualified Malta reference module 5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
+      "evidence": "manifests/h4/evidence/exact-artifact-probe.log"
+    },
+    "quic": null,
+    "full_run": {
+      "pass": 37,
+      "fail": 27,
+      "evidence": "manifests/h4/evidence/rehearsal.log"
+    },
+    "blocked_dataplane": [
+      "H4-B ER-X to Jayne delivery and outer SRH evidence",
+      "H4-C Jayne to ER-X delivery and outer SRH evidence",
+      "H4-D multi-segment delivery and DA/SL evidence",
+      "H4-E service delivery, reverse direction and decoy self-test",
+      "H4-F PTB/PMTUD and ICMPv6 error evidence",
+      "H4-G trusted authorized-SID delivery and injected fragment delivery"
+    ],
+    "working": [
+      "H4-A underlay ICMPv6, neighbor discovery, MTU 1430 and locator routes",
+      "boundary locator/source/spoof/doc drops with counters",
+      "untrusted SID invocation drops with the staged MIPS injector and counters",
+      "host/guest setup, module load, EdgeOS ip/ip6tables runtime, normal module removal and teardown",
+      "the service-prefix RETURN in the outer boundary"
+    ],
+    "assessment": "The H4 external-ingress dataplane adaptation is not qualified. The same Malta module passes the isolated H3 forwarding tests; the block is in the H4 harness/topology adaptation, not a changed candidate. The authorized SID allow counter increments and the negatives pass with counters, but End.DT6 does not deliver the decapsulated inner packet. No physical execution is authorized.",
+    "root_cause_hypothesis": "The authorized SID allow counter increments, but End.DT6 does not deliver the decapsulated inner packet to the service receiver in the external-ingress topology; the H4_INNER inner-chain interface and the SID anchor have been aligned with the H3-qualified pattern without clearing the block. Further harness work is required before the gate."
+  },
+  "authorization": {
+    "off_device_preparation": true,
+    "physical_execution": false,
+    "owner_confirmed": false,
+    "maintenance_window": false,
+    "observer": false,
+    "recovery_rehearsed": false,
+    "shared_overlay_single_peer_confirmed": false,
+    "erx_production_firewall_authorized": false,
+    "jayne_host_forward_authorized": false,
+    "validator_residual_authorized": false
+  },
+  "physical_execution": false,
+  "production_ready": false,
+  "security_waiver": false,
+  "stock_core_residual": "unwaived",
+  "h4_performed": false,
+  "h5_started": false
+}

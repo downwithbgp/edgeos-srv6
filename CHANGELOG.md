@@ -3,6 +3,20 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4 — 2026-12-01
+
+- Prepare the ER-X to modern Linux SRv6 interoperability phase off-device: read-only
+  transport discovery, the two-endpoint/two-service topology, the boundary design and the
+  authorization runbook.
+- The existing isolated lab VXLAN is selected; no Unraid, VLAN, switch, VXLAN/SADR, BGP,
+  Kubernetes or FRR configuration is changed.
+- The exact vendor artifact is rejected by the Malta loader with `relocation overflow`; the
+  H3-qualified Malta reference module is used for the rehearsal, not forced.
+- Off-device rehearsal **BLOCKED**: full run 37 pass / 27 fail. The external-ingress End.DT6/inner dataplane and authorized-SID positives do not
+  pass. Physical execution is not authorized and the authorization gate is not requested.
+- No physical mutation; the stock-core validator residual remains unwaived; no security
+  waiver, production-readiness or interoperability claim is made.
+
 ## H3 — 2026-12-01
 
 - Execute the isolated physical H3 qualification on the production ER-X with the exact

@@ -1,0 +1,57 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# H4 Malta reference guest init.
+#
+# Loads the H3-qualified Malta 4.14.54 reference ipv6.ko, the IPv6 netfilter
+# modules and the H3-qualified Malta reference srv6_core.ko, stages the exact
+# EdgeOS 3.0.1 ip/ip6tables runtime, then starts a shell on the serial console.
+# The exact vendor candidate is not used here: it was probed and rejected by
+# the Malta loader with "relocation overflow"; loading is never forced.
+# This guest is disposable; no physical hardware is touched.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export LD_LIBRARY_PATH=/lib/mipsel-linux-gnu
+set -u
+
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /var/run /tmp /lib /sbin /usr/lib /test
+for applet in sh mount umount insmod rmmod lsmod dmesg poweroff reboot sleep \
+	cat echo grep ps kill mkdir chmod ln timeout ping6 ping awk sed sort \
+	head tail wc tr uname tar sha256sum; do
+	ln -sf busybox "/bin/$applet" 2>/dev/null || true
+done
+
+echo "H4_BOOT $(uname -a)"
+echo "H4_KERNEL_RELEASE $(uname -r)"
+
+if tar -xf /test/edgeos-runtime.tar -C / 2>/tmp/h4-runtime.err; then
+	echo "H4_EDGEOS_RUNTIME PASS"
+else
+	echo "H4_EDGEOS_RUNTIME FAIL $(cat /tmp/h4-runtime.err 2>/dev/null)"
+fi
+ln -sfn /lib/xtables /usr/lib/xtables 2>/dev/null || true
+if [ -x /sbin/ip ]; then
+	echo "H4_IP_VERSION $(/sbin/ip -V 2>&1)"
+else
+	echo "H4_IP_VERSION FAIL missing /sbin/ip"
+fi
+if [ -x /sbin/ip6tables ]; then
+	echo "H4_IPT_VERSION $(/sbin/ip6tables --version 2>&1)"
+else
+	echo "H4_IPT_VERSION FAIL missing /sbin/ip6tables"
+fi
+
+for mod in ipv6 x_tables ip6_tables ip6table_filter ip6table_mangle \
+	xt_comment srv6_core; do
+	if insmod "/lib/modules/$mod.ko" 2>"/tmp/h4-$mod.err"; then
+		echo "H4_MODULE_OK $mod"
+	else
+		echo "H4_MODULE_FAIL $mod $(cat "/tmp/h4-$mod.err" 2>/dev/null)"
+	fi
+done
+echo "H4_MODULES"
+grep -E 'srv6|ip6|xt_|x_tables' /proc/modules 2>/dev/null || true
+echo "H4_TAINT $(cat /proc/sys/kernel/tainted 2>/dev/null)"
+echo "H4_READY"
+exec sh

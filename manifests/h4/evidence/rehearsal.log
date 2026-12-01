@@ -1,0 +1,563 @@
+runtime tar: /home/vadim/edgeos-srv6/.work/h4/edgeos-runtime.tar (14223360 bytes)
+malta_initramfs=/home/vadim/edgeos-srv6/.work/h4/malta-h4.cpio.gz
+25119aca01247566faf7601b81f093b92e71b5d3c7825453ba2b6ad090114675  /home/vadim/edgeos-srv6/.work/h4/malta-h4.cpio.gz
+064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5  /home/vadim/edgeos-srv6/.work/h4/malta-h4/lib/modules/ipv6.ko
+5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486  /home/vadim/edgeos-srv6/.work/h4/malta-h4/lib/modules/srv6_core.ko
+kernelrelease=4.14.54
+
+HOST_SETUP_OK
+ 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+cdrom: Uniform CD-ROM driver Revision: 3.20
+e1000 0000:00:13.0 eth0: (PCI:33MHz:32-bit) 52:54:00:12:34:56
+e1000 0000:00:13.0 eth0: Intel(R) PRO/1000 Network Connection
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-12-01 12:41:21 UTC (1796128881)
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+H4_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+H4_KERNEL_RELEASE 4.14.54
+H4_EDGEOS_RUNTIME PASS
+H4_IP_VERSION ip utility, iproute2-ss171113
+H4_IPT_VERSION ip6tables v1.4.21
+NET: Registered protocol family 10
+Segment Routing with IPv6
+H4_MODULE_OK ipv6
+H4_MODULE_OK x_tables
+ip6_tables: (C) 2000-2006 Netfilter Core Team
+H4_MODULE_OK ip6_tables
+H4_MODULE_OK ip6table_filter
+H4_MODULE_OK ip6table_mangle
+H4_MODULE_OK xt_comment
+srv6_core: loading out-of-tree module taints kernel.
+H4_MODULE_OK srv6_core
+H4_MODULES
+srv6_core 15602 0 - Live 0xc0274000 (O)
+xt_comment 747 0 - Live 0xc0258000
+ip6table_mangle 1664 0 - Live 0xc0240000
+ip6table_filter 1385 0 - Live 0xc0228000
+ip6_tables 13090 2 ip6table_mangle,ip6table_filter, Live 0xc0210000
+x_tables 16939 4 xt_comment,ip6table_mangle,ip6table_filter,ip6_tables, Live 0xc01f0000
+ipv6 423899 12 srv6_core,ip6table_mangle,[permanent], Live 0xc0160000
+H4_TAINT 4096
+H4_READY
+GUEST[0]> sh /test/h4-legacy.sh setup
+GUEST[0]> sh /test/h4-legacy.sh check
+PASS: A: host->guest underlay ICMPv6 (8 ms
+
+--- 2001:db8:9000::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2004ms
+rtt min/avg/max/mdev = 1.553/7.667/19.670/8.487 ms)
+GUEST[0]> ping6 -c 3 -W 2 2001:db8:9000::2
+PASS: A: guest->host underlay ICMPv6 ( statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 2.405/9.787/23.428 ms
+/ # echo QZ2977867X3$?
+QZ2977867X30)
+GUEST[0]> ip link show eth0
+PASS: A: guest underlay MTU 1430 (ip link show eth0
+echo QZ2977867X4$?
+/ # ip link show eth0
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc )
+PASS: A: host underlay MTU 1430 (2573: br-h4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    )
+GUEST[0]> ip -6 route show 2001:db8:9001:200::/64
+PASS: A: guest route to Jayne locator (/ # ip -6 route show 2001:db8:9001:200::/64
+2001:db8:9001:200::/64 via 2001:db8:9000::2 dev eth0 proto 99 metric 1024 pref medium
+/ # echo QZ2977867X5$?
+QZ29)
+PASS: A: host route to ER-X locator (2001:db8:9001:100::/64 via 2001:db8:9000::1 dev br-h4 proto openr metric 1024 pref medium)
+GUEST[0]> sh /test/h4-legacy.sh check
+PASS: A: legacy boundary/SID state
+GUEST[0]> sh /test/h4-legacy.sh sniff b-outer eth0 h4-b 6 1
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5601 h4-b
+PASS: B: legacy sender transmitted
+FAIL: B: host allow counter incremented (0->0)
+FAIL: B: UDP delivered to Jayne service 1 (TIMEOUT port 5601)
+FAIL: B: inner UDP captured on Jayne (FRAME iface=h4j1s len=70 eth_proto=0x86dd
+SNIFF_RESULT matched=0 wanted=1)
+GUEST[0]> cat /tmp/h4/caps/b-outer.cap 2>/dev/null
+FAIL: B: outer SRH to Jayne End.DT6 captured (/ # cat /tmp/h4/caps/b-outer.cap 2>/dev/null
+/ # echo QZ2977867X9$?
+QZ2977867X90)
+GUEST[1]> sh /test/h4-legacy.sh tcp-client h4e1 2001:db8:4000::21 5602 h4-b-tcp
+
+/ # sh /test/h4-legacy.sh tcp-client h4e1 2001:db8:4000::21 5602 h4-b-tcp
+connect: Connection timed out
+/ # echo QZ2977867X10$?
+QZ2977867X101
+FAIL: B: TCP bidirectional to Jayne (TIMEOUT port 5602
+
+/ # sh /test/h4-legacy.sh tcp-client h4e1 2001:db8:4000::21 5602 h4-b-tcp
+connect: Connection timed out
+/ # echo QZ2977867X10$?
+QZ2977867X101)
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-allow-2001:db8:9001:100::1
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5611 8 > /tmp/h4/c-recv.out 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh sniff c-inner h4e1i h4-c 6 1
+PASS: C: modern sender transmitted
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-allow-2001:db8:9001:100::1
+FAIL: C: ER-X allow counter incremented (0->0)
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/c-recv.out 2>/dev/null
+FAIL: C: UDP delivered to ER-X service 1 (cat /tmp/h4/c-recv.out 2>/dev/null
+TIMEOUT port 5611
+/ # echo QZ2977867X22$?
+QZ2977867X220)
+FAIL: C: outer SRH to ER-X End.DT6 captured (SNIFF_RESULT matched=0 wanted=1)
+GUEST[0]> cat /tmp/h4/caps/c-inner.cap 2>/dev/null
+FAIL: C: inner UDP captured on ER-X (nner.cap 2>/dev/null
+echo QZ2977867X23$?
+/ # cat /tmp/h4/caps/c-inner.cap 2>/dev/null
+SNIFF_RESULT matched=0 wanted=1
+/ # echo QZ2977867X23$?
+QZ2977867X230)
+GUEST[0]> sh /test/h4-legacy.sh tcp-server h4e1 5612 8 > /tmp/h4/c-tcp.out 2>&1 &
+GUEST[0]> cat /tmp/h4/c-tcp.out 2>/dev/null
+FAIL: C: TCP bidirectional to ER-X (/ # cat /tmp/h4/c-tcp.out 2>/dev/null
+echo QZ2977867X25$?
+/ # echo QZ2977867X25$?
+QZ2977867X250
+/ # connect: Connection timed out)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5621 8 > /tmp/h4/d-recv.out 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh sniff d-outer eth0 h4-d 8 2
+PASS: D: multi-segment sender transmitted
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/d-recv.out 2>/dev/null
+FAIL: D: multi-segment delivery (cat /tmp/h4/d-recv.out 2>/dev/null
+TIMEOUT port 5621
+/ # echo QZ2977867X36$?
+QZ2977867X360
+/ #)
+GUEST[0]> cat /tmp/h4/caps/d-outer.cap 2>/dev/null
+FAIL: D: ER-X End.X ingress DA/SL (cat /tmp/h4/caps/d-outer.cap 2>/dev/null
+SNIFF_RESULT matched=0 wanted=2
+/ # echo QZ2977867X37$?
+QZ2977867X370
+/ #)
+FAIL: D: terminal DA/SL after End.X (cat /tmp/h4/caps/d-outer.cap 2>/dev/null
+SNIFF_RESULT matched=0 wanted=2
+/ # echo QZ2977867X37$?
+QZ2977867X370
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5631 6 > /tmp/h4/e1.out 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv h4e2 5632 6 > /tmp/h4/e2.out 2>&1 &
+PASS: E: service 1 and 2 senders
+GUEST[0]> cat /tmp/h4/e1.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e1.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e1.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e1.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e1.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e1.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e1.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e2.out 2>/dev/null
+FAIL: E: service 1 delivered to table 100 (cat /tmp/h4/e1.out 2>/dev/null
+TIMEOUT port 5631
+/ # echo QZrandom: crng init done
+2977867X46$?
+QZ2977867X460
+/ #)
+FAIL: E: service 2 delivered to table 101 (cat /tmp/h4/e2.out 2>/dev/null
+TIMEOUT port 5632
+/ # echo QZ2977867X47$?
+QZ2977867X470
+/ #)
+PASS: E: no unintended cross-service delivery (# echo QZrandom: crng init done
+2977867X46$?
+QZ2977867X460
+/ # cat /tmp/h4/e2.out 2>/dev/null
+TIMEOUT port 5632
+/ # echo QZ2977867X47$?
+QZ2977867X470
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh selftest-on
+GUEST[0]> sh /test/h4-legacy.sh recv h4decoy 5641 6 > /tmp/h4/e-decoy.out 2>&1 &
+PASS: E: table-less SID self-test sender
+GUEST[0]> cat /tmp/h4/e-decoy.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-decoy.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-decoy.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-decoy.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-decoy.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-decoy.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-decoy.out 2>/dev/null
+FAIL: E: decoy path self-test delivered (cat /tmp/h4/e-decoy.out 2>/dev/null
+TIMEOUT port 5641
+/ # echo QZ2977867X56$?
+QZ2977867X560
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh selftest-off
+GUEST[0]> ip -6 route del 2001:db8:4000::/64 table 100
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5642 6 > /tmp/h4/e-empty.out 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh recv h4decoy 5642 6 > /tmp/h4/e-empty-decoy.out 2>&1 &
+PASS: E: empty-table sender
+GUEST[0]> cat /tmp/h4/e-empty.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-empty.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-empty.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-empty.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-empty.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-empty.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/e-empty-decoy.out 2>/dev/null
+PASS: E: empty table blackholes without decoy fallback (-empty-decoy.out 2>/dev/null
+echo QZ2977867X67$?
+/ # cat /tmp/h4/e-empty-decoy.out 2>/dev/null
+TIMEOUT port 5642
+/ # echo QZ2977867X67$?
+QZ2977867X670
+/ #)
+GUEST[0]> ip -6 route add 2001:db8:4000::/64 dev h4e1i table 100 proto 99
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5651 h4-rev1
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::22 5652 h4-rev2
+FAIL: E: reverse service 1 delivered (TIMEOUT port 5651)
+FAIL: E: reverse service 2 delivered (TIMEOUT port 5652)
+GUEST[0]> ip -6 route del 2001:db8:4000::21/128 proto 99
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw
+PASS: F: withdrawal stops delivery (TIMEOUT port 5661)
+GUEST[0]> ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap segs 2001:db8:9001:200::1 dev eth0 proto 99
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover
+FAIL: F: restoration recovers delivery (TIMEOUT port 5662)
+GUEST[0]> ip link set h4e1i mtu 1280
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5663 5 > /tmp/h4/f-ptb.out 2>&1 &
+GUEST[0]> cat /tmp/h4/f-ptb.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-ptb.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-ptb.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-ptb.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-ptb.out 2>/dev/null
+PASS: F: PTB sender transmitted (SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-ptb)
+PASS: F: overlarge datagram not delivered (/ # cat /tmp/h4/f-ptb.out 2>/dev/null
+TIMEOUT port 5663
+/ # echo QZ2977867X81$?
+QZ2977867X810)
+FAIL: F: ICMPv6 Packet Too Big captured (
+FRAME iface=h4j1s len=78 eth_proto=0x86dd
+FRAME iface=h4j1s len=70 eth_proto=0x86dd
+FRAME iface=h4j1s len=86 eth_proto=0x86dd
+FRAME iface=h4j1s len=78 eth_proto=0x86dd
+SNIFF_RESULT matched=1 wanted=2)
+GUEST[0]> ip link set h4e1i mtu 1500
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5664 6 > /tmp/h4/f-pmtud.out 2>&1 &
+GUEST[0]> cat /tmp/h4/f-pmtud.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-pmtud.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-pmtud.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-pmtud.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-pmtud.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-pmtud.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-pmtud.out 2>/dev/null
+FAIL: F: PMTUD-sized delivery after restore (cat /tmp/h4/f-pmtud.out 2>/dev/null
+TIMEOUT port 5664
+/ # echo QZ2977867X90$?
+QZ2977867X900
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh unreach-on
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5665 5 > /tmp/h4/f-unreach.out 2>&1 &
+GUEST[0]> cat /tmp/h4/f-unreach.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-unreach.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-unreach.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-unreach.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/f-unreach.out 2>/dev/null
+PASS: F: unreachable sender transmitted
+PASS: F: unreachable destination not delivered
+FAIL: F: ICMPv6 unreachable captured (th_proto=0x86dd
+OUTER_IPV6 src=2001:db8:4000::21 dst=2001:db8:4000::11 nexthdr=17 hlim=64 tc=0 flow=0xb31d6 plen=18
+ INNER_UDP sport=54863 dport=5665 len=18 csum=0xdbc7
+SNIFF_RESULT matched=1 wanted=2)
+GUEST[0]> sh /test/h4-legacy.sh unreach-off
+GUEST[0]> sh /test/h4-legacy.sh debug
+G debug: 
+sh /test/h4-legacy.sh debug
+echo QZ2977867X99$?
+/ # sh /test/h4-legacy.sh debug
+H4_DEBUG_ROUTES
+2001:db8:4000::11  encap seg6 mode encap segs 1 [ 2001:db8:9001:200::1 ] dev eth0 proto 99 metric 1024 pref medium
+2001:db8:4000::12  encap seg6 mode encap segs 1 [ 2001:db8:9001:200::3 ] dev eth0 proto 99 metric 1024 pref medium
+2001:db8:4000::21  encap seg6 mode encap segs 1 [ 2001:db8:9001:200::1 ] dev eth0 proto 99 metric 1024 pref medium
+2001:db8:4000::22  encap seg6 mode encap segs 1 [ 2001:db8:9001:200::3 ] dev eth0 proto 99 metric 1024 pref medium
+2001:db8:4000::/64 dev h4decoyi proto 99 metric 1024 pref medium
+2001:db8:9001:100::1  encap seg6local action End.DT6 table 100 dev h4a0 proto 99 metric 1024 pref medium
+2001:db8:9001:100::2  encap seg6local action End.X nh6 2001:db8:9000::2 dev eth0 proto 99 metric 1024 pref medium
+2001:db8:9001:100::3  encap seg6local action End.DT6 table 101 dev h4a0 proto 99 metric 1024 pref medium
+2001:db8:9001:200::/64 via 2001:db8:9000::2 dev eth0 proto 99 metric 1024 pref medium
+H4_DEBUG_TABLE100
+2001:db8:4000::/64 dev h4e1i proto 99 metric 1024 pref medium
+H4_DEBUG_TABLE101
+2001:db8:4000::/64 dev h4e2i proto 99 metric 1024 pref medium
+H4_DEBUG_MANGLE
+-N H4_BOUNDARY
+-A H4_BOUNDARY -s 2001:db8:9002:2ff::2/128 -d 2001:db8:9001:100::1/128 -i eth0 -m comment --comment "h4-allow-2001:db8:9001:100::1" -j ACCEPT
+-A H4_BOUNDARY -s 2001:db8:9002:2ff::2/128 -d 2001:db8:9001:100::3/128 -i eth0 -m comment --comment "h4-allow-2001:db8:9001:100::3" -j ACCEPT
+-A H4_BOUNDARY -s 2001:db8:9002:2ff::2/128 -d 2001:db8:9001:100::2/128 -i eth0 -m comment --comment "h4-allow-2001:db8:9001:100::2" -j ACCEPT
+-A H4_BOUNDARY -d 2001:db8:9001:100::/64 -i eth0 -m comment --comment h4-locator-drop -j DROP
+-A H4_BOUNDARY -d 2001:db8:9001:100::/64 ! -i eth0 -m comment --comment h4-untrusted-drop -j DROP
+-A H4_BOUNDARY -d 2001:db8:9001:200::/64 -m comment --comment h4-remote-locator-drop -j DROP
+-A H4_BOUNDARY -d 2001:db8:9000::1/128 -m comment --comment h4-underlay-local -j RETURN
+-A H4_BOUNDARY -d 2001:db8:9000::2/128 -m comment --comment h4-underlay-peer -j RETURN
+-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN
+-A H4_BOUNDARY -d 2001:db8::/32 -m comment --comment h4-doc-drop -j DROP
+H4_DEBUG_FILTER
+-N H4_INNER
+-A H4_INNER -d 2001:db8:4000::/64 -i h4a0 -o h4e1i -m comment --comment h4-inner-svc1 -j ACCEPT
+-A H4_INNER -d 2001:db8:4000::/64 -i h4a0 -o h4e2i -m comment --comment h4-inner-svc2 -j ACCEPT
+-A H4_INNER -d 2001:db8:4000::/64 -i h4a0 -o h4decoyi -m comment --comment h4-inner-decoy -j ACCEPT
+-A H4_INNER -d 2001:db8:9001:100::/64 -i h4a0 -m comment --comment h4-inner-outer -j ACCEPT
+-A H4_INNER -d 2001:db8:9001:200::/64 -i h4a0 -m comment --comment h4-inner-outer-remote -j ACCEPT
+-A H4_INNER -i h4a0 -m comment --comment h4-inner-drop -j DROP
+-A H4_INNER -d 2001:db8:4000::/64 -i h4e1i -m comment --comment h4-svc1-out -j ACCEPT
+-A H4_INNER -d 2001:db8:4000::/64 -i h4e2i -m comment --comment h4-svc2-out -j ACCEPT
+-A H4_INNER -d 2001:db8:4000::/64 -i h4decoyi -m comment --comment h4-decoy-out -j ACCEPT
+-A H4_INNER -i h4u0 -m comment --comment h4-untrusted-fwd -j DROP
+-A H4_INNER -i h4e1i -m comment --comment h4-svc1-drop -j DROP
+-A H4_INNER -i h4e2i -m comment --comment h4-svc2-drop -j DROP
+-A H4_INNER -i h4decoyi -m comment --comment h4-decoy-drop -j DROP
+H4_DEBUG_SYSCTL
+1
+1
+H4_DEBUG_DONE
+/ # echo QZ2977867X99$?
+QZ2977867X990
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-allow-2001:db8:9001:100::1
+GUEST[0]> sh /test/h4-legacy.sh counter filter H4_INNER h4-inner-svc1
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5701 6 > /tmp/h4/g-srh.out 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh sniff g-outer eth0 h4-g-srh 6 1
+INJECT rc=0 h4-g-srh: INJECTED iface=br-h4 len=134 outer_dst=2001:db8:9001:100::1 srh=1 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-srh
+GUEST[0]> cat /tmp/h4/g-srh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-srh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-srh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-srh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-srh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-srh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-srh.out 2>/dev/null
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-allow-2001:db8:9001:100::1
+GUEST[0]> sh /test/h4-legacy.sh counter filter H4_INNER h4-inner-svc1
+PASS: G: allow counter incremented (0->1)
+FAIL: G: inner service counter incremented (0->0)
+GUEST[0]> cat /tmp/h4/caps/g-outer.cap 2>/dev/null
+G outer capture: 
+cat /tmp/h4/caps/g-outer.cap 2>/dev/null
+echo QZ2977867X113$?
+/ # cat /tmp/h4/caps/g-outer.cap 2>/dev/null
+FRAME iface=eth0 len=134 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9002:2ff::2 dst=2001:db8:9001:100::1 nexthdr=43 hlim=64 tc=0 flow=0x00000 plen=80 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:9001:100::1
+INNER_IPV6 src=2001:db8:4000::21 dst=2001:db8:4000::11 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=16
+ INNER_UDP sport=40000 dport=5701 len=16 csum=0x3c2d
+SNIFF_RESULT matched=1 wanted=1
+/ # echo QZ2977867X113$?
+QZ2977867X1130
+/ # 
+GUEST[0]> ip6tables -t mangle -L H4_BOUNDARY -v -n
+G boundary: ip6tables -t mangle -L H4_BOUNDARY -v -n
+Chain H4_BOUNDARY (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    1   120 ACCEPT     all      eth0   *       2001:db8:9002:2ff::2  2001:db8:9001:100::1  /* h4-allow-2001:db8:9001:100::1 */
+    0     0 ACCEPT     all      eth0   *       2001:db8:9002:2ff::2  2001:db8:9001:100::3  /* h4-allow-2001:db8:9001:100::3 */
+    0     0 ACCEPT     all      eth0   *       2001:db8:9002:2ff::2  2001:db8:9001:100::2  /* h4-allow-2001:db8:9001:100::2 */
+    0     0 DROP       all      eth0   *       ::/0                 2001:db8:9001:100::/64  /* h4-locator-drop */
+    0     0 DROP       all      !eth0  *       ::/0                 2001:db8:9001:100::/64  /* h4-untrusted-drop */
+    0     0 DROP       all      *      *       ::/0                 2001:db8:9001:200::/64  /* h4-remote-locator-drop */
+    6   624 RETURN     all      *      *       ::/0                 2001:db8:9000::1     /* h4-underlay-local */
+    0     0 RETURN     all      *      *       ::/0                 2001:db8:9000::2     /* h4-underlay-peer */
+    7   439 RETURN     all      *      *       ::/0                 2001:db8:4000::/64   /* h4-service-return */
+    3   216 DROP       all      *      *       ::/0                 2001:db8::/32        /* h4-doc-drop */
+/ # echo QZ2977867X114$?
+QZ2977867X1140
+FAIL: G: trusted SRH-bearing authorized SID delivered (cat /tmp/h4/g-srh.out 2>/dev/null
+TIMEOUT port 5701
+/ # echo QZ2977867X110$?
+QZ2977867X1100
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5702 6 > /tmp/h4/g-nosrh.out 2>&1 &
+INJECT rc=0 h4-g-nosrh: INJECTED iface=br-h4 len=112 outer_dst=2001:db8:9001:100::1 srh=0 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-nosrh
+GUEST[0]> cat /tmp/h4/g-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-nosrh.out 2>/dev/null
+FAIL: G: trusted SRH-less authorized SID delivered (recorded limitation) (cat /tmp/h4/g-nosrh.out 2>/dev/null
+TIMEOUT port 5702
+/ # echo QZ2977867X122$?
+QZ2977867X1220
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-untrusted-drop
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5703 5 > /tmp/h4/g-untrusted.out 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh inject h4u h4u1 -D ff:ff:ff:ff:ff:ff -d 2001:db8:9001:100::1 -s 2001:db8:bad::2 -r 2001:db8:9001:100::1 -u 2001:db8:4000::11 -p 5703 -M h4-g-untrusted
+GUEST[0]> cat /tmp/h4/g-untrusted.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted.out 2>/dev/null
+PASS: G: untrusted SRH-bearing SID dropped (cat /tmp/h4/g-untrusted.out 2>/dev/null
+TIMEOUT port 5703
+/ # echo QZ2977867X130$?
+QZ2977867X1300)
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-untrusted-drop
+PASS: G: untrusted-drop counter incremented (0->1)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5716 5 > /tmp/h4/g-untrusted-nosrh.out 2>&1 &
+GUEST[0]> sh /test/h4-legacy.sh inject h4u h4u1 -D ff:ff:ff:ff:ff:ff -d 2001:db8:9001:100::1 -s 2001:db8:bad::2 -u 2001:db8:4000::11 -p 5716 -M h4-g-untrusted-nosrh
+GUEST[0]> cat /tmp/h4/g-untrusted-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-untrusted-nosrh.out 2>/dev/null
+PASS: G: untrusted SRH-less SID dropped (-untrusted-nosrh.out 2>/dev/null
+echo QZ2977867X138$?
+TIMEOUT port 5716
+/ # echo QZ2977867X138$?
+QZ2977867X1380
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-locator-drop
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5704 5 > /tmp/h4/g-spoof.out 2>&1 &
+INJECT rc=0 h4-g-spoof: INJECTED iface=br-h4 len=136 outer_dst=2001:db8:9001:100::1 srh=1 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-spoof
+GUEST[0]> cat /tmp/h4/g-spoof.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-spoof.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-spoof.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-spoof.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-spoof.out 2>/dev/null
+PASS: G: spoofed-source SID dropped (cat /tmp/h4/g-spoof.out 2>/dev/null
+TIMEOUT port 5704
+/ # echo QZ2977867X145$?
+QZ2977867X1450
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5705 5 > /tmp/h4/g-locator.out 2>&1 &
+INJECT rc=0 h4-g-locator: INJECTED iface=br-h4 len=138 outer_dst=2001:db8:9001:100::98 srh=1 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-locator
+GUEST[0]> cat /tmp/h4/g-locator.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator.out 2>/dev/null
+PASS: G: unauthorized locator SID dropped (cat /tmp/h4/g-locator.out 2>/dev/null
+TIMEOUT port 5705
+/ # echo QZ2977867X151$?
+QZ2977867X1510
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-locator-drop
+PASS: G: locator-drop counter incremented (0->2)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5717 5 > /tmp/h4/g-locator-nosrh.out 2>&1 &
+INJECT rc=0 h4-g-locator-nosrh: INJECTED iface=br-h4 len=120 outer_dst=2001:db8:9001:100::98 srh=0 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-locator-nosrh
+GUEST[0]> cat /tmp/h4/g-locator-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator-nosrh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-locator-nosrh.out 2>/dev/null
+PASS: G: SRH-less unauthorized locator SID dropped (cat /tmp/h4/g-locator-nosrh.out 2>/dev/null
+TIMEOUT port 5717
+/ # echo QZ2977867X158$?
+QZ2977867X1580
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-doc-drop
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5706 5 > /tmp/h4/g-doc.out 2>&1 &
+INJECT rc=0 h4-g-doc: INJECTED iface=br-h4 len=110 outer_dst=2001:db8:eeee::1 srh=0 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-doc
+GUEST[0]> cat /tmp/h4/g-doc.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-doc.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-doc.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-doc.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-doc.out 2>/dev/null
+PASS: G: outside documentation locator dropped (cat /tmp/h4/g-doc.out 2>/dev/null
+TIMEOUT port 5706
+/ # echo QZ2977867X165$?
+QZ2977867X1650
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh counter mangle H4_BOUNDARY h4-doc-drop
+PASS: G: doc-drop counter incremented (3->4)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5711 8 > /tmp/h4/g-frag.out 2>&1 &
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag.out 2>/dev/null
+FAIL: G: sender-fragmented authorized datagram delivered (cat /tmp/h4/g-frag.out 2>/dev/null
+TIMEOUT port 5711
+/ # echo QZ2977867X175$?
+QZ2977867X1750)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5715 5 > /tmp/h4/g-frag-bad.out 2>&1 &
+GUEST[0]> cat /tmp/h4/g-frag-bad.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag-bad.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag-bad.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag-bad.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-frag-bad.out 2>/dev/null
+PASS: G: sender-fragmented unauthorized SID dropped (/ # cat /tmp/h4/g-frag-bad.out 2>/dev/null
+TIMEOUT port 5715
+/ # echo QZ2977867X181$?
+QZ2977867X1810)
+GUEST[0]> sh /test/h4-legacy.sh counter filter H4_INNER h4-inner-drop
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5712 5 > /tmp/h4/g-inner.out 2>&1 &
+INJECT rc=0 h4-g-inner: INJECTED iface=br-h4 len=136 outer_dst=2001:db8:9001:100::1 srh=1 exts=0 sl=0 inner_dst=2001:db8:9000::2 marker=h4-g-inner
+GUEST[0]> cat /tmp/h4/g-inner.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-inner.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-inner.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-inner.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-inner.out 2>/dev/null
+PASS: G: inner unpermitted destination dropped (cat /tmp/h4/g-inner.out 2>/dev/null
+TIMEOUT port 5712
+/ # echo QZ2977867X188$?
+QZ2977867X1880)
+GUEST[0]> sh /test/h4-legacy.sh counter filter H4_INNER h4-inner-drop
+FAIL: G: inner-drop counter incremented (0->0)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5713 6 > /tmp/h4/g-do.out 2>&1 &
+INJECT rc=0 h4-g-do: INJECTED iface=br-h4 len=141 outer_dst=2001:db8:9001:100::1 srh=1 exts=1 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-do
+GUEST[0]> cat /tmp/h4/g-do.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-do.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-do.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-do.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-do.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-do.out 2>/dev/null
+PASS: G: Destination Options behavior recorded (cat /tmp/h4/g-do.out 2>/dev/null
+TIMEOUT port 5713
+/ # echo QZ2977867X196$?
+QZ2977867X1960)
+GUEST[0]> sh /test/h4-legacy.sh recv h4e1 5714 6 > /tmp/h4/g-hbh.out 2>&1 &
+INJECT rc=0 h4-g-hbh: INJECTED iface=br-h4 len=142 outer_dst=2001:db8:9001:100::1 srh=1 exts=1 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-hbh
+GUEST[0]> cat /tmp/h4/g-hbh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-hbh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-hbh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-hbh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-hbh.out 2>/dev/null
+GUEST[0]> cat /tmp/h4/g-hbh.out 2>/dev/null
+PASS: G: Hop-by-Hop behavior recorded (cat /tmp/h4/g-hbh.out 2>/dev/null
+TIMEOUT port 5714
+/ # echo QZ2977867X203$?
+QZ2977867X2030
+/ #)
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+PASS: G: boundary rule hash captured (h rules-hash
+06417d01568f98708b3eea0b0ff2ef0b5d141583052d4c7a92f6ebace83545aa
+/ # echo QZ2977867X204$?
+QZ2977867X2040)
+GUEST[0]> sh /test/h4-legacy.sh cleanup
+GUEST[0]> rmmod srv6_core
+GUEST[0]> grep -q '^srv6_core ' /proc/modules && echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT
+PASS: teardown module removal ( H4_MOD
+ULE_ABSENT
+H4_MODULE_ABSENT
+/ # echo QZ2977867X207$?
+QZ2977867X2070)
+PASS: teardown (guest/host experimental state removed)
+H4_REHEARSAL_RESULT pass=37 fail=27
+RUN_RC=1

@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4",
+  "mode": "rehearsal",
+  "status": "BLOCKED",
+  "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
+  "h3_execution_head": "032f4899f96ccf628d3ca32b9dcf65f0c542219f",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "exact_artifact_malta": {
+    "kernel": "4.14.54-UBNT (separate H4 build tree)",
+    "kernel_vmlinux_sha256": "9e142bff128f03019c58b33ebc583349849425118b4e5666c2001c7066ef2af9",
+    "kernel_ipv6_sha256": "a948d09b34321b37ea81aa09b43c46cc36df6b021aa49a2267918effbfebd881",
+    "kernel_config_sha256": "b66b2d1cdb86118e0c6356f151ce96d4995789f1e002a525bc5ae19c80a99a96",
+    "probe_result": "REJECTED by the Malta loader: relocation overflow; insmod rc 1; not forced",
+    "forced": false
+  },
+  "fallback": {
+    "reason": "exact vendor artifact cannot load on Malta without forcing; documented fallback used, matching H3",
+    "kernel": "H3 Malta reference 4.14.54",
+    "kernel_vmlinux_sha256": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
+    "kernel_ipv6_sha256": "064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5",
+    "module": "H3-qualified Malta reference srv6_core.ko",
+    "module_sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486"
+  },
+  "runtime": {
+    "initramfs_sha256": "25119aca01247566faf7601b81f093b92e71b5d3c7825453ba2b6ad090114675",
+    "edgeos_ip_sha256": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
+    "edgeos_xtables_multi_sha256": "066b447c5c2165523724de7f71774d241ada7e9af8bafc2da55a61fa131dfc80",
+    "udp6_sha256": "2d4abfacc32cf3a5aa706fad5a0fe846a40493879a75f62bdafda73a3a1c6801",
+    "tcp6_sha256": "12e220b82b9b2b0f3774529dfd57f23869684cfabf1649d22ec909f074b26ac4",
+    "srv6sniff_sha256": "4011e136c4be7f6f72140a57f31f96977194c687a7dab17d7d4c62eebce2681b",
+    "sr6inject_sha256": "2d1266228e355c3a5f6d841fa9753666b76f15e96073559030e3dec250abd6ef"
+  },
+  "results": {
+    "full_run": {
+      "pass": 37,
+      "fail": 27,
+      "evidence": "manifests/h4/evidence/rehearsal.log",
+      "evidence_sha256": "87ad7331455a2720dce23bf54fe3816ab04383c2cef75c9e46de480cdb02fe30"
+    },
+    "exact_artifact_probe": {
+      "evidence": "manifests/h4/evidence/exact-artifact-probe.log",
+      "evidence_sha256": "404ffe22e4742148a0c5dd815e61027fe9dcb5873dffc699a1647e2452c25661"
+    }
+  },
+  "working": [
+    "H4-A underlay ICMPv6, neighbor discovery, MTU 1430 and locator routes",
+    "boundary locator-prefix, spoofed-source and documentation-locator drops with counters",
+    "untrusted SRH-bearing and SRH-less SID invocation drops with the staged MIPS injector and counters",
+    "host/guest setup, EdgeOS ip/ip6tables runtime, module load, normal module removal and teardown",
+    "the service-prefix RETURN in the outer boundary (the inner service prefix is no longer caught by the documentation catch-all)"
+  ],
+  "blocked": [
+    "H4-B ER-X to Jayne UDP/TCP delivery and outer SRH evidence",
+    "H4-C Jayne to ER-X UDP/TCP delivery and outer SRH evidence",
+    "H4-D multi-segment delivery and DA/SL evidence",
+    "H4-E service 1/2 delivery, reverse direction and decoy self-test",
+    "H4-F PTB/PMTUD and ICMPv6 unreachable evidence",
+    "H4-G trusted authorized-SID SRH-bearing/SRH-less delivery and injected fragment delivery"
+  ],
+  "assessment": "The H4 external-ingress dataplane adaptation is not qualified. The same Malta module passes the isolated H3 forwarding tests; the block is in the H4 harness/topology adaptation, not a changed candidate. The authorized SID allow counter increments and the negative boundary cases now pass with counters, but End.DT6 does not deliver the decapsulated inner packet to the service receiver in this topology. No physical execution is authorized; the H4 authorization gate is not requested.",
+  "next_required": [
+    "Resolve the external-ingress End.DT6/inner delivery in the off-device harness",
+    "Re-run the full rehearsal to PASS, including the boundary positive controls",
+    "Re-run the abort drill and normal removal",
+    "Re-review the harness and evidence",
+    "Only then request the owner authorization gate"
+  ],
+  "physical_authorized": false,
+  "security_waiver": false,
+  "production_ready": false
+}
