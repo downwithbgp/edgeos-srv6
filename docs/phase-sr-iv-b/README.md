@@ -16,7 +16,7 @@ Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
 | [`h2-runbook.md`](h2-runbook.md) | PREPARED, NOT AUTHORIZED | Hardened one-insertion H2 runbook |
 | [`frr-runtime.md`](frr-runtime.md) | PASS — ordinary static route through vtysh/mgmtd/staticd/zebra | zebra + mgmtd + staticd + vtysh and ordinary static route |
 | [`sid-anchor.md`](sid-anchor.md) | PASS — dummy/veth/eth0 unicast + End.DT6 forwarding; lo unreachable; transitions and teardown clean | dummy/Ethernet/veth/loopback anchor matrix |
-| `frr-sid.md` | pending | FRR SID programming and active-forwarding evidence |
+| [`frr-sid.md`](frr-sid.md) | PASS — classic table-based End.DT6 through vtysh/mgmtd/zebra/staticd with `sr0`; forwarding and withdrawal verified | FRR SID programming and active-forwarding evidence |
 | `firewall-gaps.md` | pending | SRH-less locator DROP, fragments and unauthorized SID |
 | `results.md` | pending | Decision gate, remaining prerequisites and owner actions |
 
