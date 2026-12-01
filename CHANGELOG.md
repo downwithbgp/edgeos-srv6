@@ -3,6 +3,18 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## Unreleased — H3
+
+- Prepare the isolated four-namespace veth harness for physical MT7621 SRv6 forwarding
+  qualification; no physical execution.
+- Record the exact EdgeOS `ip` compatibility: iproute2 `ss171113`, primary veth grammar,
+  netns, seg6/seg6local/End/End.X/End.DT6 and tunsrc.
+- Rehearse H3-A to H3-E and the abort drill on the Malta 4.14.54 reference: 146 pass,
+  0 fail, 6 reference-guest storage skips; clean teardown and normal removal.
+- Add the physical P0/P1 runbook, read-only invariant capture/comparison, candidate and
+  gate manifests. Every physical checkpoint is **NOT TESTED**; the decision gate is
+  **NOT REACHED**; physical execution is **NOT AUTHORIZED**.
+
 ## Unreleased — SR-IV
 
 - Establish the official repository structure, publication audit, licensing/provenance

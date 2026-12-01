@@ -12,3 +12,7 @@ manifests/sr-iv/evidence/*.log -whitespace
 manifests/sr-iv/evidence/* -whitespace
 
 manifests/sr-iv-b/evidence/*.log -whitespace
+
+manifests/h3/evidence/*.log -whitespace
+
+manifests/h3/evidence/* -whitespace

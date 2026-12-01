@@ -1,0 +1,92 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# H3 Malta reference guest init.
+#
+# Loads the Malta 4.14.54 reference ipv6.ko and srv6_core.ko, replaces the
+# guest ip with the exact EdgeOS 3.0.1 ip binary, runs the H3 harness, then
+# runs the deliberate abort drill and one normal removal.  This guest is
+# disposable; no physical hardware is touched.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export LD_LIBRARY_PATH=/lib/mipsel-linux-gnu
+set -u
+
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /var/run /tmp
+for applet in tar cmp cksum diff date cut df id readlink rm; do
+	ln -sf busybox "/bin/$applet" 2>/dev/null || true
+done
+
+echo "H3_BOOT $(uname -a)"
+echo "H3_KERNEL_RELEASE $(uname -r)"
+
+if tar -xf /test/edgeos-runtime.tar -C / 2>/tmp/h3-tar.err; then
+	echo "H3_EDGEOS_RUNTIME PASS"
+else
+	echo "H3_EDGEOS_RUNTIME FAIL $(cat /tmp/h3-tar.err 2>/dev/null)"
+fi
+if [ -x /sbin/ip ]; then
+	echo "H3_IP_VERSION $(/sbin/ip -V 2>&1)"
+else
+	echo "H3_IP_VERSION FAIL missing /sbin/ip"
+fi
+
+insmod /lib/modules/ipv6.ko 2>/tmp/h3-ipv6.err || \
+	echo "H3_IPV6_LOAD_FAIL $(cat /tmp/h3-ipv6.err 2>/dev/null)"
+insmod /lib/modules/srv6_core.ko 2>/tmp/h3-srv6.err || \
+	echo "H3_SRV6_LOAD_FAIL $(cat /tmp/h3-srv6.err 2>/dev/null)"
+echo "H3_MODULES"
+cat /proc/modules
+echo "H3_TAINT_BEFORE $(cat /proc/sys/kernel/tainted 2>/dev/null)"
+
+MAIN_LOG=/tmp/h3/logs/main
+DRILL_LOG=/tmp/h3/logs/drill
+mkdir -p "$MAIN_LOG" "$DRILL_LOG"
+
+H3_IP=/sbin/ip \
+H3_TOOLS=/test \
+H3_LOG_DIR="$MAIN_LOG" \
+H3_MODULE=srv6_core \
+	sh /test/h3-forwarding.sh >/tmp/h3/main.console 2>&1
+main_rc=$?
+cat /tmp/h3/main.console
+echo "H3_MAIN_RC=$main_rc"
+
+drill_rc=99
+if [ "$main_rc" -eq 0 ]; then
+	H3_IP=/sbin/ip \
+	H3_TOOLS=/test \
+	H3_LOG_DIR="$DRILL_LOG" \
+	H3_MODULE=srv6_core \
+	H3_HARNESS=/test/h3-forwarding.sh \
+		sh /test/abort-drill.sh B >/tmp/h3/drill.console 2>&1
+	drill_rc=$?
+	cat /tmp/h3/drill.console
+	[ -f "$DRILL_LOG/console" ] && cat "$DRILL_LOG/console"
+	echo "H3_DRILL_RC=$drill_rc"
+else
+	echo "H3_DRILL_SKIPPED main_rc=$main_rc"
+fi
+
+echo "H3_TAINT_AFTER $(cat /proc/sys/kernel/tainted 2>/dev/null)"
+refs=$(awk '$1 == "srv6_core" { print $3; exit }' /proc/modules 2>/dev/null)
+echo "H3_REFS_BEFORE_RMMOD=${refs:-absent}"
+if [ "${refs:-absent}" = "0" ]; then
+	rmmod srv6_core 2>/tmp/h3-rmmod.err
+	echo "H3_RMMOD_RC=$?"
+	if grep -q '^srv6_core ' /proc/modules 2>/dev/null; then
+		echo "H3_INIT_RMMOD FAIL $(cat /tmp/h3-rmmod.err 2>/dev/null)"
+	else
+		echo "H3_INIT_RMMOD PASS"
+	fi
+elif [ "${refs:-absent}" = "absent" ]; then
+	echo "H3_INIT_RMMOD ABSENT"
+else
+	echo "H3_INIT_RMMOD REFUSED refs=$refs"
+fi
+echo "H3_TAINT_FINAL $(cat /proc/sys/kernel/tainted 2>/dev/null)"
+echo "H3_DMESG_TAIL"
+dmesg | tail -40
+echo "H3_INIT_DONE"
+poweroff -f

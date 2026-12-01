@@ -30,7 +30,7 @@ MT7621; a configuration parser accepting a command is not kernel forwarding.
 | Exact vendor ABI build | **PASS (build only)** | Module built against the vendor `4.14.54-UBNT` tree with GCC 6.3.0, exact vermagic and validated imports. It has never been loaded on the target. |
 | Generic x86-64 4.14.54 runtime | **PASS** | Functional, negative, lifecycle, netfilter and isolation suites under KASAN, lockdep, RCU-debug and kmemleak. |
 | Generic MIPS Malta 4.14.54 runtime | **PASS** | End.DT6/End.X forwarding, multi-segment, withdrawal/recovery, table isolation, PMTUD and modern interop on a little-endian MIPS32r2 Malta guest. |
-| Physical MT7621 / ER-X | **NOT PERFORMED** | No module load/unload, no H2 execution, no firmware or bootloader change. |
+| Physical MT7621 / ER-X | **NOT PERFORMED** | No module load/unload, no H2 execution, no firmware or bootloader change. H3 physical execution is prepared but **NOT AUTHORIZED**; the off-device Malta rehearsal passes. |
 | Restricted firewall enforcement | **PASS for the restricted model** | Destination-locator prefix, ingress interface and inner-FORWARD policy are effective. SRH-presence negation is not expressible with the stock matcher; SRH-less End.DT6 is accepted; Hop-by-Hop forms are dropped by the native stack before the SID. The SR-IV gap tests (SRH-less locator DROP, fragments, counter-backed enforcement) were **NOT EXECUTED**; see [`docs/phase-sr-iv/firewall-gaps.md`](docs/phase-sr-iv/firewall-gaps.md). |
 | FRR 10.7.1 integration | **BLOCKED** | `mgmtd` is shipped (`bin/mgmtd`) but the SR-III-C probe started only zebra/staticd. No functional zebra+mgmtd+staticd runtime or SID route install has been demonstrated. |
 | Production readiness | **false** | The stock-core security residual is unwaived and no production security waiver exists. |
@@ -81,6 +81,7 @@ docs/research/            SR-I capability, provenance, config, symbols, security
 docs/phase-sr-ii/         implementation and runtime qualification
 docs/phase-sr-iii*/       gate-closure, root-cause and decision records
 docs/phase-sr-iv/         repository, recovery, candidate and control-plane records
+docs/phase-h3/            isolated forwarding harness, rehearsal, runbook and results
 docs/architecture/        ADR-0001 through ADR-0006
 spec/                     phase requirements, design and task ledgers
 LICENSES/                 GPL-2.0 and MIT texts
@@ -140,5 +141,6 @@ vendor source archives are not redistributed.
 | SR-III-B | Gate-closure candidates and exact vendor build | Exact ABI artifact; main gates still blocked |
 | SR-III-C | Root causes, MIPS forwarding, interop, FRR trace, firewall boundary | G5/G6/G7/G10 PASS; G9 BLOCKED; G8 restricted-model PASS; H2 BLOCKED |
 | SR-IV | Repository publication, recovery preparation, exact candidate, FRR runtime and SID anchor | In progress; H2 not authorized |
+| H3 | Isolated four-namespace forwarding harness, EdgeOS compatibility and Malta rehearsal | Off-device PASS; physical **NOT AUTHORIZED**; decision gate **NOT REACHED** |
 
 No release, tag, package or binary distribution exists.

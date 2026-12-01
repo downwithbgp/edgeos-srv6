@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "phase": "H3",
+  "baseline_commit": "15265b753da5640598399553c8d653f26339f63f",
+  "branch": "sr-iv-b/h2-readiness",
+  "target": {
+    "model": "ER-e50",
+    "soc": "MediaTek MT7621",
+    "firmware": "EdgeOS v3.0.1 build 5862409",
+    "running_image": "v3.0.1.5862409.250924.1407",
+    "kernel": "4.14.54-UBNT",
+    "iproute2": "ss171113"
+  },
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+    "changed": false
+  },
+  "authorization": {
+    "off_device_preparation": true,
+    "physical_execution": false,
+    "owner_confirmed": false,
+    "maintenance_window": false,
+    "observer": false,
+    "recovery_rehearsed": false
+  },
+  "edgeos_compatibility": {
+    "firmware_archive_sha256": "e3d3fe0697bc01d8d9347f3df2b38ce093c2db69f6fa8ea65170270d59a8fb3d",
+    "ip_sha256": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
+    "iproute2": "ss171113",
+    "primary_veth_grammar": "ip link add A type veth peer name B",
+    "primary_veth_grammar_accepted": true,
+    "fallback_grammar_used": false,
+    "record": "docs/phase-h3/edgeos-compatibility.md"
+  },
+  "module_dependencies": {
+    "veth": "CONFIG_VETH=m; stock veth.ko is present in the firmware rootfs; the SR-IV baseline recorded it loaded; confirm it is still loaded at P0; if absent, H3 is BLOCKED and a separately authorized owner action is required; the harness never loads it",
+    "dummy": "CONFIG_DUMMY=m; stock dummy.ko is present in the rootfs but is not loaded; not used by H3",
+    "additional_module_loads": "none",
+    "missing_veth_action": "BLOCKED; loading stock veth.ko requires separate owner authorization"
+  },
+  "tools": {
+    "builder": "scripts/h3/build-tools.sh",
+    "udp6": "2d4abfacc32cf3a5aa706fad5a0fe846a40493879a75f62bdafda73a3a1c6801",
+    "tcp6": "12e220b82b9b2b0f3774529dfd57f23869684cfabf1649d22ec909f074b26ac4",
+    "srv6sniff": "4011e136c4be7f6f72140a57f31f96977194c687a7dab17d7d4c62eebce2681b",
+    "rtnlprobe": "13d560a58ff437e5aa95ccdc043d33416f49b6c8f9bda4153fdf4aa86378c816"
+  },
+  "rehearsal": {
+    "status": "PASS",
+    "scope": "off-device Malta 4.14.54 MIPS reference; not MT7621 hardware",
+    "engine": "qemu-system-mipsel -M malta -cpu 34Kf -m 512",
+    "malta_vmlinux_sha256": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
+    "malta_ipv6_ko_sha256": "064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5",
+    "malta_module_sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
+    "edgeos_ip_sha256": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
+    "initramfs_sha256": "240fa7a8c73d7705a5976b6d29046acaecad4ad105f8cd0f3c21382e88a56f03",
+    "main_result": "146 PASS / 0 FAIL / 6 SKIP",
+    "abort_drill_result": "PASS",
+    "normal_removal_result": "PASS",
+    "evidence": "manifests/h3/evidence/malta-h3.log",
+    "evidence_sha256": "03763f6d2cbc2415033ca97ce447a369ca54c8afeb68281003ae9f80f557777a",
+    "abort_drill_evidence": "manifests/h3/evidence/abort-drill.log",
+    "abort_drill_sha256": "b3c0f7cf4348d03f1a9bb74087e418728f1df8beae8549626c77aa676e6d1708",
+    "record": "docs/phase-h3/rehearsal.md"
+  },
+  "checkpoints": {
+    "P0": "NOT TESTED",
+    "P1": "NOT TESTED",
+    "H3-A": "NOT TESTED",
+    "H3-B": "NOT TESTED",
+    "H3-C": "NOT TESTED",
+    "H3-D": "NOT TESTED",
+    "H3-E": "NOT TESTED",
+    "teardown": "NOT TESTED",
+    "decision": "NOT REACHED"
+  },
+  "invariant_tooling": {
+    "capture": "scripts/h3/capture-invariants.sh",
+    "compare": "scripts/h3/compare-invariants.py",
+    "private_capture_only": true,
+    "physical_min_storage_required": true
+  },
+  "physical_execution": false,
+  "h3_performed": false,
+  "production_ready": false,
+  "security_waiver": false,
+  "stock_core_residual": "unwaived"
+}

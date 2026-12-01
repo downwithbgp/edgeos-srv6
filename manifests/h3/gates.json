@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "phase": "H3",
+  "decision_gate": "docs/phase-h3/results.md",
+  "baseline_commit": "15265b753da5640598399553c8d653f26339f63f",
+  "branch": "sr-iv-b/h2-readiness",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "manifest": "manifests/h3/candidate.json"
+  },
+  "gates": {
+    "H3_SPEC": {
+      "status": "PASS",
+      "scope": "requirements, design, insertion gates, checkpoint definitions and teardown policy",
+      "evidence": "spec/h3/requirements.md,spec/h3/design.md,spec/h3/tasks.md"
+    },
+    "H3_HARNESS": {
+      "status": "PASS",
+      "scope": "four-namespace veth harness, fail-closed namespace guards, resource bounds, abort drill and Malta runner",
+      "evidence": "test/h3/h3-forwarding.sh,test/h3/abort-drill.sh,scripts/h3/run-malta-h3.sh,scripts/h3/build-tools.sh"
+    },
+    "H3_REHEARSAL": {
+      "status": "PASS",
+      "scope": "Malta 4.14.54 reference with the exact EdgeOS ip; H3-A to H3-E 146 pass / 0 fail / 6 storage skips; abort drill and normal removal PASS",
+      "evidence": "docs/phase-h3/rehearsal.md,manifests/h3/evidence/malta-h3.log,manifests/h3/evidence/abort-drill.log"
+    },
+    "H3_EDGEOS_COMPAT": {
+      "status": "PASS",
+      "scope": "iproute2 ss171113, primary veth grammar, seg6/seg6local/End/End.X/End.DT6, netns, tunsrc and utility record",
+      "evidence": "docs/phase-h3/edgeos-compatibility.md"
+    },
+    "H3_INVARIANT_TOOLING": {
+      "status": "PREPARED",
+      "scope": "read-only invariant capture and normalized comparison; not run against a physical production baseline",
+      "evidence": "scripts/h3/capture-invariants.sh,scripts/h3/compare-invariants.py"
+    },
+    "H3_RUNBOOK": {
+      "status": "PREPARED",
+      "scope": "P0/P1 gates, staging, checkpoint hook, observer, abort-preserve policy, normal removal, cleanup and evidence",
+      "evidence": "docs/phase-h3/runbook.md"
+    },
+    "H3_P0": {
+      "status": "NOT TESTED",
+      "scope": "physical pre-insertion gate; not executed",
+      "evidence": "docs/phase-h3/runbook.md"
+    },
+    "H3_P1": {
+      "status": "NOT TESTED",
+      "scope": "physical post-insertion gate; not executed",
+      "evidence": "docs/phase-h3/runbook.md"
+    },
+    "H3_A": {
+      "status": "NOT TESTED",
+      "scope": "physical baseline namespace forwarding; rehearsal only",
+      "evidence": "docs/phase-h3/results.md"
+    },
+    "H3_B": {
+      "status": "NOT TESTED",
+      "scope": "physical single-segment forwarding; rehearsal only",
+      "evidence": "docs/phase-h3/results.md"
+    },
+    "H3_C": {
+      "status": "NOT TESTED",
+      "scope": "physical multi-segment End/End.X/TCP; rehearsal only",
+      "evidence": "docs/phase-h3/results.md"
+    },
+    "H3_D": {
+      "status": "NOT TESTED",
+      "scope": "physical service isolation and recovery; rehearsal only",
+      "evidence": "docs/phase-h3/results.md"
+    },
+    "H3_E": {
+      "status": "NOT TESTED",
+      "scope": "physical MTU and error handling; rehearsal only",
+      "evidence": "docs/phase-h3/results.md"
+    },
+    "H3_TEARDOWN": {
+      "status": "NOT TESTED",
+      "scope": "physical namespace teardown and one normal removal; not executed",
+      "evidence": "docs/phase-h3/results.md"
+    },
+    "H3_DECISION": {
+      "status": "NOT REACHED",
+      "scope": "physical forwarding, isolation, teardown and invariant PASS required",
+      "evidence": "docs/phase-h3/results.md"
+    }
+  },
+  "decision": "prepared_awaiting_owner_authorization",
+  "h3_performed": false,
+  "physical_execution": false,
+  "owner_confirmed": false,
+  "recovery_rehearsed": false,
+  "security_waiver": false,
+  "stock_core_residual": "unwaived",
+  "production_ready": false,
+  "physical_mt7621": "NOT PERFORMED"
+}
