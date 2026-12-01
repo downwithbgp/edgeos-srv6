@@ -265,6 +265,13 @@ def cleanup_host(verify: bool = False) -> bool:
     return not left
 
 
+def save_h4j0_rules() -> None:
+    (WORK / "h4j0-boundary.rules").write_text(
+        host_out("ip netns exec h4j0 ip6tables -t mangle -S H4_BOUNDARY"))
+    (WORK / "h4j0-inner.rules").write_text(
+        host_out("ip netns exec h4j0 ip6tables -S H4_INNER"))
+
+
 def cleanup_guest() -> bool:
     if SERIAL is None:
         record("teardown guest experimental state", True, "no guest started")
@@ -520,30 +527,7 @@ def setup_host() -> None:
     # h4j0 SIDs, tables and encap routes.  The qualified iproute2 rejects
     # the route `src` attribute; use the H3-qualified tunsrc setting.
     host_ok(f"ip netns exec h4j0 ip sr tunsrc set {XFER_J0}")
-    h4j0 = [
-        f"ip -n h4j0 -6 route add {SERVICE} dev h4decoyi proto 99",
-        f"ip -n h4j0 -6 route add {SERVICE} dev h4j1i table 200 proto 99",
-        f"ip -n h4j0 -6 route add {SERVICE} dev h4j2i table 201 proto 99",
-        f"ip -n h4j0 -6 route add {JSID1}/128 encap seg6local action End.DT6 "
-        f"table 200 dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {JSIDX}/128 encap seg6local action End.X "
-        f"nh6 {XFER_HOST} dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {JSID3}/128 encap seg6local action End.DT6 "
-        f"table 201 dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {SVC1}/128 encap seg6 mode encap "
-        f"segs {SID1} dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {SVC2}/128 encap seg6 mode encap "
-        f"segs {SID3} dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {SVC1X}/128 encap seg6 mode encap "
-        f"segs {SIDX},{SID1} dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {ERX_LOC}::/64 via {XFER_HOST} "
-        f"dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {UL_HOST[:-3]}::/64 via {XFER_HOST} "
-        f"dev h4j0u proto 99",
-    ]
-    for cmd in h4j0:
-        if not host_ok(cmd):
-            raise RuntimeError(f"h4j0 setup: {cmd}")
+    # h4j0 routes/SIDs are installed after the boundary verification.
 
     # h4j0 sysctls and boundary.
     host_ok("ip netns exec h4j0 sh -c 'echo 1 > /proc/sys/net/ipv6/conf/all/forwarding; "
@@ -593,7 +577,8 @@ def setup_host() -> None:
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
             f"-d {SERVICE} -m comment --comment h4-service-return -j RETURN")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
-            f"-d {DOC} -m comment --comment h4-doc-drop -j DROP")
+            f"-i h4j0u -s {UL_GUEST} -m comment "
+            f"--comment h4-source-contain -j DROP")
     host_ok("ip netns exec h4j0 ip6tables -t mangle -I PREROUTING 1 "
             "-j H4_BOUNDARY")
 
@@ -610,6 +595,33 @@ def setup_host() -> None:
     host_ok("ip netns exec h4j0 ip6tables -A H4_INNER -i h4j0u "
             "-m comment --comment h4-inner-drop -j DROP")
     host_ok("ip netns exec h4j0 ip6tables -I FORWARD 1 -j H4_INNER")
+    save_h4j0_rules()
+
+    # h4j0 routes/SIDs, after the boundary is effective.
+    h4j0 = [
+        f"ip -n h4j0 -6 route add {SERVICE} dev h4decoyi proto 99",
+        f"ip -n h4j0 -6 route add {SERVICE} dev h4j1i table 200 proto 99",
+        f"ip -n h4j0 -6 route add {SERVICE} dev h4j2i table 201 proto 99",
+        f"ip -n h4j0 -6 route add {JSID1}/128 encap seg6local action End.DT6 "
+        f"table 200 dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {JSIDX}/128 encap seg6local action End.X "
+        f"nh6 {XFER_HOST} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {JSID3}/128 encap seg6local action End.DT6 "
+        f"table 201 dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {SVC1}/128 encap seg6 mode encap "
+        f"segs {SID1} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {SVC2}/128 encap seg6 mode encap "
+        f"segs {SID3} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {SVC1X}/128 encap seg6 mode encap "
+        f"segs {SIDX},{SID1} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {ERX_LOC}::/64 via {XFER_HOST} "
+        f"dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {UL_HOST[:-3]}::/64 via {XFER_HOST} "
+        f"dev h4j0u proto 99",
+    ]
+    for cmd in h4j0:
+        if not host_ok(cmd):
+            raise RuntimeError(f"h4j0 setup: {cmd}")
 
     # The lab namespace has no production firewall or forwarding dependency.
     log("LAB_SETUP_OK")
@@ -1304,7 +1316,7 @@ def test_g() -> None:
     expect("TIMEOUT" in rout, "G: SRH-less unauthorized locator SID dropped",
            rout.strip()[-120:])
 
-    doc_before = guest_counter("mangle", "H4_BOUNDARY", "h4-doc-drop")
+    doc_before = guest_counter("mangle", "H4_BOUNDARY", "h4-source-contain")
     guest_recv_bg("h4e1", 5706, 5, "g-doc")
     time.sleep(1)
     irc, iout = inject_host("h4-g-doc", "2001:db8:eeee::1", None, SVC1, 5706)
@@ -1313,8 +1325,8 @@ def test_g() -> None:
     rout = guest_recv_out("g-doc")
     expect("TIMEOUT" in rout, "G: outside documentation locator dropped",
            rout.strip()[-120:])
-    doc_after = guest_counter("mangle", "H4_BOUNDARY", "h4-doc-drop")
-    expect(doc_after > doc_before, "G: doc-drop counter incremented",
+    doc_after = guest_counter("mangle", "H4_BOUNDARY", "h4-source-contain")
+    expect(doc_after > doc_before, "G: source-containment counter incremented",
            f"{doc_before}->{doc_after}")
 
     # Sender-fragmented authorized datagram.
