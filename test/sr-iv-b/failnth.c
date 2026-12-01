@@ -269,8 +269,10 @@ static int mode_route(int n, const char *prefix, const char *iface)
 	status = read_fail_nth();
 	reset_fail_nth();
 	close(fd);
-	printf("ROUTE n=%d ack=%d errno=%d injected=%c prefix=%s iface=%s\n",
-	       n, ack, err, status == 0 ? 'Y' : 'N', prefix, iface);
+	const char *injected = (n == 0) ? "not-armed" : (status == 0 ? "yes" : "no");
+
+	printf("ROUTE n=%d ack=%d errno=%d injected=%s prefix=%s iface=%s\n",
+	       n, ack, err, injected, prefix, iface);
 	return (status == 0 && ack != 0) ? 0 : (status == 0 ? 3 : 1);
 }
 

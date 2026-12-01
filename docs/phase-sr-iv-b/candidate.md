@@ -37,9 +37,11 @@ No implementation change was required, so the candidate identity is unchanged.
 
 ## Notes and limits
 
-- The functional guest's embedded lifecycle pass flaked once at 17/18 (`TIMEOUT port 5801`)
-  while the functional suite itself passed 70/0/2. The lifecycle suite passed 18/18 in the
-  A2 run and in the isolation run; this is a QEMU timing flake, not a functional regression.
+- The functional and netfilter-raw guests each hit the same embedded lifecycle flake
+  (`TIMEOUT port 5801`, 17/18) while their profile suites passed; both guests ended
+  `SRIII_TEST_RC=1`. The lifecycle suite passed 18/18 in the A2 allocation-fault and
+  isolation runs. The receive-timeout widening landed before those runs and did not
+  eliminate the flake; it is a QEMU timing artifact, not a functional regression.
 - The netfilter_raw failures are the known SR-III-C G8 Hop-by-Hop extension-header
   limitations, not a new regression. The restricted locator/interface/inner-FORWARD model
   and its counters remain the qualified enforcement model.

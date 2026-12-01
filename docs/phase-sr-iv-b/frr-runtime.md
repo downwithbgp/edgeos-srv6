@@ -39,6 +39,12 @@ The ordinary static route therefore traversed vtysh → mgmtd → staticd → ze
 Recipe: [`evidence/frr-runtime/init`](../../manifests/sr-iv-b/evidence/frr-runtime/init).
 Full log: [`frr-runtime.log`](../../manifests/sr-iv-b/evidence/frr-runtime.log).
 
+The runtime root and the run are reproducible with
+[`scripts/sr-iv-b/build-malta-frr-runtime.sh`](../../scripts/sr-iv-b/build-malta-frr-runtime.sh)
+and [`scripts/sr-iv-b/run-malta-frr-runtime.sh`](../../scripts/sr-iv-b/run-malta-frr-runtime.sh);
+the inputs are the vendor FRR root, the Malta kernel and `srv6_core.ko`, the static MIPS
+BusyBox/ip, and the committed `evidence/frr-runtime/` configs and init.
+
 ## Caveats
 
 - `vtysh -c 'show version'` printed the build/usage line in this minimal build; it was not

@@ -15,6 +15,14 @@ MALTA_TREE="${MALTA_TREE:-$REPO/.work/sr-iii-b/linux-malta}"
 DUMMY_KO="${DUMMY_KO:-$MALTA_TREE/drivers/net/dummy.ko}"
 UDP6="${UDP6:-$REPO/.work/sr-iii-c/malta-tools/udp6}"
 
+if [ ! -f "$BASE/init" ]; then
+	"$REPO/scripts/sr-iv-b/build-malta-frr-runtime.sh" OUT="$BASE"
+fi
+if [ "$(realpath -m "$WORK")" = "$(realpath -m "$BASE")" ]; then
+	echo "WORK must differ from BASE" >&2
+	exit 1
+fi
+
 for f in "$BASE/init" "$BASE/sbin/ip" "$BASE/lib/modules/ipv6.ko" \
 	"$BASE/lib/modules/srv6_core.ko" "$MALTA_TREE/vmlinux" "$DUMMY_KO" \
 	"$UDP6"; do

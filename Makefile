@@ -10,11 +10,13 @@ check:
 	@python3 -m py_compile scripts/sr-iii/*.py
 	@python3 -m py_compile scripts/ci/*.py
 	@for f in scripts/sr-iii/*.sh test/sr-iii/*.sh test/sr-iii/init test/sr-iii-malta/init; do bash -n "$$f"; done
+	@for f in scripts/sr-iv-b/*.sh test/sr-iv-b/*.sh test/sr-iv-b/*-init; do bash -n "$$f"; done
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-c-manifests.py
 	@python3 scripts/ci/check-sr-iv-manifests.py
+	@python3 scripts/ci/check-sr-iv-b-manifests.py
 	@python3 scripts/ci/check-publication.py
 	@python3 scripts/ci/check-licenses.py
 	@python3 scripts/ci/check-docs.py

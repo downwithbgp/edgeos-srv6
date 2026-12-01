@@ -138,7 +138,8 @@ def ipv6_findings(text: str, path: str) -> list[dict]:
             # Serial consoles wrap long commands with a leading '<'; a token
             # immediately after it is a fragment of the wrapped address, not a
             # standalone address.
-            if match.start() > 0 and line[match.start() - 1] == "<":
+            if path.startswith("manifests/sr-iv-b/evidence/") and \
+                    match.start() > 0 and line[match.start() - 1] == "<":
                 continue
             try:
                 addr = ipaddress.ip_address(token)

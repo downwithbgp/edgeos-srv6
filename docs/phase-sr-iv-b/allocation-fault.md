@@ -55,14 +55,18 @@ action table set to 4242. Results:
 
 | N | Failure site | Cleanup |
 |---|---|---|
-| 1–2 | generic netlink/FIB (`__alloc_skb`, `fib6_new_table`) | no route; normal retry via the raw helper succeeded |
-| 3–6 | **`seg6_local_build_state+0x5d/0x170 [srv6_core]`** | no route; normal retry via the raw helper succeeded |
+| 1–2 | generic netlink (`__alloc_skb` in `netlink_sendmsg`) | no route; normal retry via the raw helper succeeded |
+| 3 | generic IPv6 route allocation (`dst_alloc` ← `ip6_route_info_create`) | no route; normal retry via the raw helper succeeded |
+| 4 | **`seg6_local_build_state+0x5d/0x170 [srv6_core]`** — the single module-specific construction failure | no route; normal retry via the raw helper succeeded |
+| 5–6 | generic FIB (`fib6_add_1`) | no route; normal retry via the raw helper succeeded |
 | 7–8 | non-fatal injection; route installed and removed normally | no residue |
 | 9–10 | post-install netlink ACK/notification allocation failure; route installed and removed normally | no residue |
 | 11 | no injection; route installed and removed normally | no residue |
 
 All six construction failures left no route, and all six normal retries (using the raw
-helper with injection disabled) installed a route that was then removed. The module
+helper with injection disabled) installed a route that was then removed. Only N=4 is in the
+module-specific `seg6_local_build_state`; the other five are generic netlink, IPv6 route
+allocation and FIB paths. The module
 reference count returned to zero and `rmmod` succeeded; there was no module-reference
 residue in the veth-anchored run.
 
@@ -74,7 +78,8 @@ raw-helper retry isolate and pass the module behavior.
 
 - Positive control: **PASS**.
 - Module-loading allocation failures: **PASS** (generic loader; cleanup and retry PASS).
-- SEG6LOCAL route-state construction failures: **PASS** (`seg6_local_build_state` reached).
+- SEG6LOCAL route-state construction failures: **PASS** (`seg6_local_build_state` reached
+  once at N=4; the other five construction failures are generic netlink/IPv6/FIB paths).
 - Error-path resource cleanup: **PASS** (no route left; retry succeeds).
 - Partial initialization rollback: **PASS** (registration-conflict test plus loader
   failures).
@@ -83,8 +88,11 @@ raw-helper retry isolate and pass the module behavior.
 - Injector state restoration: `fail-nth` reset, failslab probability/times/space reset,
   debugfs settings restored at each step.
 
-The lifecycle suite in the same guest passed 18/18 after the UDP receive timeout was widened
-from 5 s to 15 s to remove a QEMU timing flake; no functional assertion changed.
+The lifecycle suite passed 18/18 in the A2 allocation-fault and isolation runs. The
+functional and netfilter-raw guests each hit the same embedded lifecycle flake
+(`TIMEOUT port 5801`, 17/18) and ended `SRIII_TEST_RC=1`; the receive-timeout widening
+landed before those runs and did not eliminate the flake. It is a QEMU timing artifact,
+not a functional regression.
 
 ## Limitations
 

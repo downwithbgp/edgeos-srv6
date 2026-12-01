@@ -59,9 +59,8 @@ action, table and anchor:
 The staticd install path confirms the anchor selection: for End.DT6 it takes the default
 VRF's table and loopback, then `zclient_send_localsid` replaces the loopback with the
 hard-coded `sr0` interface (`DEFAULT_SRV6_IFNAME "sr0"`) because the Linux kernel does not
-permit attaching SIDs to loopback. `sr0` is the B2-qualified dummy anchor. No VRF device
-was created, and no VRF semantics were emulated: the classic table-based End.DT6 uses the
-default VRF's main table (254).
+permit attaching SIDs to loopback. `sr0` is the B2-qualified dummy anchor. The test topology did not create a VRF device; the
+installed SID uses the default VRF's main table (254), and no VRF semantics were emulated.
 
 ## Forwarding
 
@@ -100,7 +99,9 @@ failure.
 Evidence: [`manifests/sr-iv-b/evidence/frr-sid.log`](../../manifests/sr-iv-b/evidence/frr-sid.log).
 Harness: [`scripts/sr-iv-b/run-malta-frr-sid.sh`](../../scripts/sr-iv-b/run-malta-frr-sid.sh),
 [`test/sr-iv-b/frr-sid.sh`](../../test/sr-iv-b/frr-sid.sh),
-[`test/sr-iv-b/frr-sid-init`](../../test/sr-iv-b/frr-sid-init).
+[`test/sr-iv-b/frr-sid-init`](../../test/sr-iv-b/frr-sid-init). The B1 runtime root is
+assembled by [`scripts/sr-iv-b/build-malta-frr-runtime.sh`](../../scripts/sr-iv-b/build-malta-frr-runtime.sh);
+the B3 runner builds it if absent.
 
 ## Consequence
 

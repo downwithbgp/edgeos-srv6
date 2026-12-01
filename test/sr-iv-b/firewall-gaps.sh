@@ -172,7 +172,7 @@ fi
 if ! command -v ip6tables >/dev/null 2>&1; then
 	skip "ip6tables userspace unavailable"
 	result "$NAME"
-	exit 0
+	exit 1
 fi
 flush_policy
 

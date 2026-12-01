@@ -28,12 +28,12 @@ $IP -6 route flush table "$TABLE" 2>/dev/null || true
 if [ ! -e "$FN" ]; then
 	skip "fail-nth not available"
 	result fault
-	exit $?
+	exit 1
 fi
 if [ ! -d "$FS" ]; then
 	skip "failslab debugfs not available"
 	result fault
-	exit $?
+	exit 1
 fi
 
 echo "FAILNTH_PRESENT"

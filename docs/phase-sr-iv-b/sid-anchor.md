@@ -64,11 +64,13 @@ eth0:   2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev eth0 met
 lo:     unreachable 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev lo metric 1024 error 4294967168 pref medium
 ```
 
-Administrative down removed the SID route for every anchor and stopped forwarding. On
-administrative up the route was not restored automatically; reinstalling it restored
-forwarding. Deleting the dummy or veth device, or moving `eth0` out of the namespace,
-discarded the route and stopped forwarding; recreating the anchor and reinstalling the
-route restored it.
+Administrative down removed the SID route for every anchor; the forwarding test then timed
+out. After administrative up the test re-installed the route when it was absent and the
+forwarding test passed; the test does not separately assert whether the kernel auto-restored
+the route. Deleting the dummy or veth device, or moving `eth0` out of the namespace,
+discarded the route (the printed route line was empty); recreating the anchor and
+reinstalling the route restored forwarding. The admin-down case is the explicit
+forwarding-stops control.
 
 In every case the SID route is anchored on the named device, while the actual End.DT6
 output is selected by table 100 (`dev out0`). The anchor does not need to carry the

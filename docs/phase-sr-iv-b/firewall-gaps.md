@@ -49,21 +49,30 @@ not on SRH-presence matching.
 
 ### Fragmented encapsulated datagram
 
-A real 1800-byte UDP datagram sent from the source through the SRv6 ingress route fragments
-into two outer packets at the veth MTU; the first fragment carries the SRH and the second is
-a non-first fragment.
+The test sends a real 1800-byte UDP datagram through the SRv6 ingress route with the
+sender's socket MTU capped at 1280 bytes. The sender fragments the datagram before the SRv6
+encap; the ingress router encapsulates both fragments, so both outer packets carry the SRH
+and the policy sees two packets. This exercises fragmented encapsulated traffic at the
+PREROUTING policy.
+
+A true outer non-first-fragment variant (removing the 1280 cap so the outer packet itself
+fragments) was also attempted: the datagram was not delivered even without policy, and the
+policy saw one packet. That limitation is preserved in
+[`firewall-gaps-outer-frag.log`](../../manifests/sr-iv-b/evidence/firewall-gaps-outer-frag.log);
+the committed test does not claim outer non-first-fragment coverage.
 
 | Test | Result | Counter evidence |
 |---|---|---|
 | Fragmented datagram delivered without policy | PASS | receiver `RECEIVED 1800` |
 | Fragmented authorized SID delivered with specific allow + locator DROP | PASS | allow 2; locator DROP 0 |
-| First and non-first authorized fragments matched the allow | PASS | allow 2 |
+| Both sender fragments matched the allow | PASS | allow 2 |
 | Fragmented unallowed SID dropped | PASS | DROP 2; receiver timeout |
-| First and non-first unallowed fragments matched the DROP | PASS | DROP 2 |
+| Both sender fragments matched the DROP | PASS | DROP 2 |
 
-This closes the prior "first/non-first fragment" and "fragmented encapsulated traffic"
-gaps: both fragments reach the PREROUTING policy, the authorized fragments are delivered,
-and the unallowed fragments are dropped.
+This closes the prior "fragmented encapsulated traffic" gap for the sender-fragmented
+case: both sender fragments reach the PREROUTING policy, the authorized fragments are
+delivered, and the unallowed fragments are dropped. The outer non-first-fragment case
+remains a limitation, as recorded above.
 
 ### Unauthorized SID invocation
 

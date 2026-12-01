@@ -80,7 +80,7 @@ tsc: Fast TSC calibration failed
 tsc: Unable to calibrate against PIT
 tsc: HPET/PMTIMER calibration failed
 tsc: Marking TSC unstable due to could not calculate TSC khz
-Calibrating delay loop... 4050.94 BogoMIPS (lpj=8101888)
+Calibrating delay loop... 3297.28 BogoMIPS (lpj=6594560)
 pid_max: default: 4096 minimum: 301
 ACPI: Core revision 20170728
 ACPI: 1 ACPI AML tables successfully acquired and loaded
@@ -109,7 +109,7 @@ smp: Bringing up secondary CPUs ...
 x86: Booting SMP configuration:
 .... node  #0, CPUs:      #1
 smp: Brought up 1 node, 2 CPUs
-smpboot: Total of 2 processors activated (8003.58 BogoMIPS)
+smpboot: Total of 2 processors activated (7741.44 BogoMIPS)
 devtmpfs: initialized
 clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
 futex hash table entries: 16 (order: -2, 1024 bytes)
@@ -245,13 +245,13 @@ INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0
  INNER_UDP sport=40000 dport=5701 len=17 csum=0x0e18
 SNIFF_RESULT matched=1 wanted=1
 PASS: authorized SRH-bearing SID delivered
+random: fast init done
 COUNTER gaps_allow=1 gaps_locdrop=0
 PASS: authorized SID matched the allow rule
 PASS: authorized SID did not hit the locator DROP
 SNIFF gaps-nosrh: FRAME iface=r2l len=112 eth_proto=0x86dd
 OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::99 nexthdr=41 hlim=62 tc=0 flow=0x00000 plen=58
 INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=18
-random: fast init done
  INNER_UDP sport=40000 dport=5702 len=18 csum=0x09a1
 SNIFF_RESULT matched=1 wanted=1
 PASS: SRH-less packet to unallowed locator SID dropped
