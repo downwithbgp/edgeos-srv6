@@ -48,10 +48,35 @@ def normalize_firewall(text: str) -> str:
         if line.startswith("#"):
             continue
         line = re.sub(r"^\[[0-9]+:[0-9]+\] ", "", line)
+        # iptables-save prints dynamic packet/byte counters on the chain
+        # policy lines (`:INPUT ACCEPT [n:n]`) and, with -c, on rules.
+        line = re.sub(r" \[[0-9]+:[0-9]+\]$", "", line)
+        line = re.sub(r" \[[0-9]+:[0-9]+\] ", " ", line)
         line = line.rstrip()
         if line:
             lines.append(line)
     return "\n".join(lines)
+
+
+def normalize_vxlan(text: str) -> str:
+    # EdgeOS 4.14 `ip -d link show type vxlan` reports several uninitialised
+    # or dynamic fields (promiscuity, vxlan id, dstport, ageing, queue/GSO
+    # numbers).  Keep the interface identity, MTU/state, MAC, remote/local
+    # address, alias and flags; normalise only the garbage/dynamic numbers.
+    patterns = (
+        (r" promiscuity [0-9]+", ""),
+        (r" vxlan id [0-9]+", " vxlan id <dynamic>"),
+        (r" dstport [0-9]+", " dstport <dynamic>"),
+        (r" ageing [0-9]+", " ageing <dynamic>"),
+        (r" srcport [0-9]+ [0-9]+", " srcport <dynamic>"),
+        (r" numtxqueues [0-9]+", " numtxqueues <dynamic>"),
+        (r" numrxqueues [0-9]+", " numrxqueues <dynamic>"),
+        (r" gso_max_size [0-9]+", " gso_max_size <dynamic>"),
+        (r" gso_max_segs [0-9]+", " gso_max_segs <dynamic>"),
+    )
+    for pattern, replacement in patterns:
+        text = re.sub(pattern, replacement, text)
+    return "\n".join(line.rstrip() for line in text.splitlines() if line.strip())
 
 
 def normalize_modules(text: str) -> str:
@@ -107,6 +132,7 @@ NORMALIZERS = {
     "modules": normalize_modules,
     "bgp": normalize_bgp,
     "frr_processes": normalize_frr_procs,
+    "vxlan": normalize_vxlan,
 }
 
 

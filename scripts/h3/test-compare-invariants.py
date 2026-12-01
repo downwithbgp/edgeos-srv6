@@ -21,8 +21,11 @@ spec.loader.exec_module(compare_mod)
 
 
 def populate(directory: Path, *, route: str = "2001:db8:100::/64 via 2001:db8:13::2 dev eth1 expires 100sec",
-             firewall: str = "[1:2] -A INPUT -s 2001:db8::/32 -j ACCEPT",
-             bgp: str = "2001:db8::1 4 65000 10 20 0 0 00:01:00 Established") -> None:
+             firewall: str = ":INPUT ACCEPT [1:2]\n[1:2] -A INPUT -s 2001:db8::/32 -j ACCEPT",
+             bgp: str = "2001:db8::1 4 65000 10 20 0 0 00:01:00 Established",
+             vxlan: str = "20: vxlan900: <BROADCAST,MULTICAST,UP> mtu 1430\n"
+                          "    vxlan id 10 promiscuity 1 dstport 4789 ageing 300 "
+                          "numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535\n") -> None:
     values = {
         "identity": "Linux edgeos 4.14.54-UBNT\nEdgeOS v3.0.1\n",
         "config_hash": "abc  /config/config.boot\n",
@@ -41,7 +44,7 @@ def populate(directory: Path, *, route: str = "2001:db8:100::/64 via 2001:db8:13
         "firewall4": firewall + "\n",
         "firewall6": firewall + "\n",
         "bgp": "Neighbor V AS MsgRcv MsgSent TblVer InQ OutQ Up/Down State/PfxRcd\n" + bgp + "\n",
-        "vxlan": "vxlan0: <BROADCAST,MULTICAST,UP> mtu 1450\n",
+        "vxlan": vxlan,
     }
     for name, text in values.items():
         (directory / name).write_text(text)
@@ -63,8 +66,11 @@ def main() -> int:
         populate(baseline)
         populate(candidate,
                  route="2001:db8:100::/64 via 2001:db8:13::2 dev eth1 expires 50sec",
-                 firewall="[9:8] -A INPUT -s 2001:db8::/32 -j ACCEPT",
-                 bgp="2001:db8::1 4 65000 50 60 0 0 00:10:00 Established")
+                 firewall=":INPUT ACCEPT [9:8]\n[9:8] -A INPUT -s 2001:db8::/32 -j ACCEPT",
+                 bgp="2001:db8::1 4 65000 50 60 0 0 00:10:00 Established",
+                 vxlan="20: vxlan900: <BROADCAST,MULTICAST,UP> mtu 1430\n"
+                       "    vxlan id 99 promiscuity 2 dstport 9999 ageing 600 "
+                       "numtxqueues 2 numrxqueues 2 gso_max_size 65535 gso_max_segs 65534\n")
         result = compare_mod.compare(baseline, candidate)
         check("dynamic fields normalize to PASS", not any(result.values()))
 

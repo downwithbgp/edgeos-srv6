@@ -118,8 +118,9 @@ fi
 capture vxlan "$IP" -d link show type vxlan
 {
 	# shellcheck disable=SC2009  # pgrep is not guaranteed on EdgeOS
-	ps w 2>/dev/null | grep -E 'zebra|bgpd|staticd|mgmtd|watchfrr' |
-		grep -v grep || true
+	# BusyBox `ps w` shows only tty processes; `ps -ef` shows the daemons.
+	ps -ef 2>/dev/null | grep -E 'zebra|bgpd|staticd|mgmtd|watchfrr' |
+		grep -v grep | awk '{print $8}' || true
 } >"$OUT/frr_processes" 2>/dev/null || true
 
 # Sysctls and resources (resources are observational, not invariants).
