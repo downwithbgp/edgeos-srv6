@@ -33,7 +33,7 @@ Status is updated as work lands.
 | # | Task | Status | Evidence |
 |---|---|---|---|
 | B1 | Establish zebra+mgmtd+staticd+vtysh and an ordinary static route | PASS — clients 1/2; vtysh route in running config, `show ip route` and kernel RIB | `docs/phase-sr-iv-b/frr-runtime.md` |
-| B2 | Qualify the dummy SID anchor and refresh the anchor matrix | pending | `docs/phase-sr-iv-b/sid-anchor.md` |
+| B2 | Qualify the dummy SID anchor and refresh the anchor matrix | PASS — dummy/veth/eth0 unicast + End.DT6 forwarding; admin/removal/namespace transitions clean; lo unreachable | `docs/phase-sr-iv-b/sid-anchor.md` |
 | B3 | FRR SID programming and active-forwarding evidence | pending | `docs/phase-sr-iv-b/frr-sid.md` |
 | B4 | Execute the active-forwarding firewall gap tests | pending | `docs/phase-sr-iv-b/firewall-gaps.md` |
 

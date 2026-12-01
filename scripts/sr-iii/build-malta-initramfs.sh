@@ -9,6 +9,9 @@
 #   IPROUTE2_IP     statically linked MIPS ip binary
 #   MIPS_TOOLS_DIR  directory containing udp6, tcp6, srv6sniff, rtnlprobe
 #   OUT             output directory
+#   INIT_SCRIPT     optional /init override (default test/sr-iii-malta/init)
+#   EXTRA_MODULES   optional additional .ko files copied to /lib/modules
+#   EXTRA_TEST_FILES optional additional files copied to /test
 set -euo pipefail
 
 : "${MALTA_TREE:?set MALTA_TREE}"
@@ -18,6 +21,9 @@ set -euo pipefail
 : "${MIPS_TOOLS_DIR:?set MIPS_TOOLS_DIR}"
 OUT="${OUT:-$PWD/.work/sr-iii-c/malta-root}"
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+INIT_SCRIPT="${INIT_SCRIPT:-$REPO/test/sr-iii-malta/init}"
+EXTRA_MODULES="${EXTRA_MODULES:-}"
+EXTRA_TEST_FILES="${EXTRA_TEST_FILES:-}"
 KREL="$(make -s -C "$MALTA_TREE" ARCH=mips kernelrelease)"
 
 rm -rf "$OUT"
@@ -31,10 +37,16 @@ done
 cp "$IPROUTE2_IP" "$OUT/sbin/ip"
 cp "$MALTA_TREE/net/ipv6/ipv6.ko" "$OUT/lib/modules/ipv6.ko"
 cp "$MODULE_KO" "$OUT/lib/modules/srv6_core.ko"
+for ko in $EXTRA_MODULES; do
+	cp "$ko" "$OUT/lib/modules/$(basename "$ko")"
+done
 for tool in udp6 tcp6 srv6sniff rtnlprobe; do
 	cp "$MIPS_TOOLS_DIR/$tool" "$OUT/test/$tool"
 done
-cp "$REPO/test/sr-iii-malta/init" "$OUT/init"
+for f in $EXTRA_TEST_FILES; do
+	cp "$f" "$OUT/test/$(basename "$f")"
+done
+cp "$INIT_SCRIPT" "$OUT/init"
 printf 'root:x:0:0:root:/root:/bin/sh\n' > "$OUT/etc/passwd"
 printf 'root:x:0:\n' > "$OUT/etc/group"
 chmod +x "$OUT/init" "$OUT/test/"*
