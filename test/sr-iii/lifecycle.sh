@@ -122,10 +122,16 @@ fi
 
 echo "=== insertion side effects ==="
 before_routes="$($IP -6 route show)"
-before_sysctl="$(cat /proc/sys/net/ipv6/conf/all/forwarding 	/proc/sys/net/ipv6/conf/default/forwarding 2>/dev/null)"
+before_sysctl="$(cat /proc/sys/net/ipv6/conf/all/forwarding /proc/sys/net/ipv6/conf/default/forwarding 2>/dev/null)"
+before_rules="$($IP -6 rule show)"
+before_links="$($IP -br link)"
+before_etc="$(ls -l /etc 2>/dev/null)"
 if insmod /lib/modules/srv6_core.ko >/tmp/sr3-lc-load.out 2>&1; then
 	after_routes="$($IP -6 route show)"
-	after_sysctl="$(cat /proc/sys/net/ipv6/conf/all/forwarding 		/proc/sys/net/ipv6/conf/default/forwarding 2>/dev/null)"
+	after_sysctl="$(cat /proc/sys/net/ipv6/conf/all/forwarding /proc/sys/net/ipv6/conf/default/forwarding 2>/dev/null)"
+	after_rules="$($IP -6 rule show)"
+	after_links="$($IP -br link)"
+	after_etc="$(ls -l /etc 2>/dev/null)"
 	if [ "$before_routes" = "$after_routes" ]; then
 		ok "module insertion created no routes"
 	else
@@ -135,6 +141,21 @@ if insmod /lib/modules/srv6_core.ko >/tmp/sr3-lc-load.out 2>&1; then
 		ok "module insertion changed no forwarding sysctls"
 	else
 		bad "module insertion changed forwarding sysctls"
+	fi
+	if [ "$before_rules" = "$after_rules" ]; then
+		ok "module insertion created no RPDB rules"
+	else
+		bad "module insertion changed the RPDB"
+	fi
+	if [ "$before_links" = "$after_links" ]; then
+		ok "module insertion created no interfaces"
+	else
+		bad "module insertion changed interfaces"
+	fi
+	if [ "$before_etc" = "$after_etc" ]; then
+		ok "module insertion changed no /etc files"
+	else
+		bad "module insertion changed /etc"
 	fi
 else
 	bad "module load for lifecycle expansion: $(cat /tmp/sr3-lc-load.out)"

@@ -12,8 +12,8 @@ Draft PR: <https://github.com/downwithbgp/edgeos-srv6/pull/1>
 | [`recovery.md`](recovery.md) | PREPARED — not executed | Verified official recovery procedure, image identities, offline package and owner actions |
 | [`allocation-fault.md`](allocation-fault.md) | PASS | FAILSLAB root cause, positive control and fail-nth evidence |
 | [`candidate.md`](candidate.md) | PASS | Frozen candidate and functional/isolation/netfilter/MIPS/lifecycle suite refresh |
-| `h2-security-scope.md` | pending | Insertion-only exposure and experimental no-side-effect confirmation |
-| `h2-runbook.md` | pending | Hardened one-insertion H2 runbook |
+| [`h2-security-scope.md`](h2-security-scope.md) | PASS | Insertion-only exposure and experimental no-side-effect confirmation |
+| [`h2-runbook.md`](h2-runbook.md) | PREPARED, NOT AUTHORIZED | Hardened one-insertion H2 runbook |
 | `frr-runtime.md` | pending | zebra + mgmtd + staticd + vtysh and ordinary static route |
 | `sid-anchor.md` | pending | dummy/Ethernet/veth/loopback anchor matrix |
 | `frr-sid.md` | pending | FRR SID programming and active-forwarding evidence |

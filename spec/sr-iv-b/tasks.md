@@ -25,8 +25,8 @@ Status is updated as work lands.
 | A2d | Restore injector state and record normal teardown | PASS — refcount zero; module unloads | `manifests/sr-iv-b/evidence/allocation-fault.log` |
 | A3 | Rebuild the exact vendor candidate and confirm `25488f45...` | PASS — byte-identical rebuild | `manifests/sr-iv-b/candidate.json` |
 | A3b | Execute functional, isolation, interop, MIPS and lifecycle suites | PASS — functional 70/0/2, isolation 12/12, Malta 11/11, lifecycle 18/18; netfilter raw known HBH subgates | `manifests/sr-iv-b/candidate.json`; evidence logs |
-| A4 | Scope insertion-only H2 security precisely | pending | `docs/phase-sr-iv-b/h2-security-scope.md` |
-| A5 | Harden the H2 runbook | pending | `docs/phase-sr-iv-b/h2-runbook.md` |
+| A4 | Scope insertion-only H2 security precisely | PASS — lifecycle 21/21 with no routes/sysctls/RPDB/interfaces//etc changes | `docs/phase-sr-iv-b/h2-security-scope.md` |
+| A5 | Harden the H2 runbook | PREPARED — one insertion, observer, invariant/dynamic baseline, error actions, private logs | `docs/phase-sr-iv-b/h2-runbook.md` |
 
 ## Track B — FRR and active forwarding
 
