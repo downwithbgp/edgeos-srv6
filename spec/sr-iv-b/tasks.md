@@ -1,0 +1,50 @@
+# Phase SR-IV-B tasks
+
+Baseline `8717a03e42adb8b2ab55136bcc99fe8264aa67ab`; branch `sr-iv-b/h2-readiness`.
+Status is updated as work lands.
+
+## Setup
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| S1 | Create `sr-iv-b/h2-readiness` and draft PR against main | pending | branch; PR URL |
+| S2 | Publish the phase specification and task ledger | pending | `spec/sr-iv-b/` |
+
+## Track A — H2-critical prerequisites
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| A1 | Verify official e50 TFTP/bootloader documentation against the target | pending | `docs/phase-sr-iv-b/recovery.md` |
+| A1b | Obtain and hash the authentic e50 recovery images | pending | private recovery manifest |
+| A1c | Prepare the complete seven-scenario recovery sequence | pending | private runbook; public procedure |
+| A1d | Prepare the portable offline recovery package | pending | private portable package |
+| A1e | Identify owner physical actions | pending | public checklist |
+| A2 | Investigate why FAILSLAB did not trigger; prove a positive control | pending | `docs/phase-sr-iv-b/allocation-fault.md` |
+| A2b | Exercise module-load allocation failures and partial-init rollback | pending | fresh QEMU evidence |
+| A2c | Exercise route-state construction, cleanup and retry | pending | fresh QEMU evidence |
+| A2d | Restore injector state and record normal teardown | pending | fresh QEMU evidence |
+| A3 | Rebuild the exact vendor candidate and confirm `25488f45...` | pending | `manifests/sr-iv-b/candidate.json` |
+| A3b | Execute functional, isolation, interop, MIPS and lifecycle suites | pending | evidence logs |
+| A4 | Scope insertion-only H2 security precisely | pending | `docs/phase-sr-iv-b/h2-security-scope.md` |
+| A5 | Harden the H2 runbook | pending | `docs/phase-sr-iv-b/h2-runbook.md` |
+
+## Track B — FRR and active forwarding
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| B1 | Establish zebra+mgmtd+staticd+vtysh and an ordinary static route | pending | `docs/phase-sr-iv-b/frr-runtime.md` |
+| B2 | Qualify the dummy SID anchor and refresh the anchor matrix | pending | `docs/phase-sr-iv-b/sid-anchor.md` |
+| B3 | FRR SID programming and active-forwarding evidence | pending | `docs/phase-sr-iv-b/frr-sid.md` |
+| B4 | Execute the active-forwarding firewall gap tests | pending | `docs/phase-sr-iv-b/firewall-gaps.md` |
+
+## Gate and closeout
+
+| # | Task | Status | Evidence |
+|---|---|---|---|
+| G1 | Update gate manifest, traceability and results | pending | `manifests/sr-iv-b/` |
+| G2 | Independent review of the SR-IV-B diff | pending | review record |
+| G3 | Final report: HEAD, remote, PR URL, executed results, prerequisites and owner actions | pending | final message |
+
+Hard constraints: no H2, no physical module insertion/removal, no production configuration
+mutation, no reboot/reset/recovery-mode entry, no firmware/bootloader change, no forced
+loading/unloading or ABI bypass, no security waiver, no other-repository modification.
