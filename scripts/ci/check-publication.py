@@ -34,7 +34,8 @@ ALLOWED_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
 TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
     "2001:d00::/24",
 ))
-TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/")
+TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
+                      "scripts/ci/check-publication.py")
 IPV6_TOKEN = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])")
 QEMU_MAC_PREFIXES = ("52:54:00:",)  # QEMU default NIC range
 # Official UISP documentation example addresses. They are documentation examples,
