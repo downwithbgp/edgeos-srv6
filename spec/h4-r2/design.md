@@ -26,28 +26,46 @@ therefore mandatory.
 
 ## 2. Selected architecture
 
-### 2.1 Primary — IPvlan L2 on the existing VXLAN
+### 2.1 Selected — macvlan `private` on the existing VXLAN (re-selected on runtime evidence)
 
-- Create a temporary IPvlan L2 interface on `vxlan900c` in the initial namespace, with
-  MTU 1430; move it into the experimental `h4j0` namespace as `h4j0u`.
+The original selection was IPvlan L2. Runtime qualification **rejected IPvlan for this
+transport**: `ipvlan_handle_mode_l2()` dispatches unicast ingress with
+`ipvlan_addr_lookup(port, lyr3h, addr_type, true)` on the *destination* L3 address, so a
+frame whose destination is a SID (a `seg6local` route, never a slave address) matches no
+slave and is passed to the parent stack, where it is dropped. Creating the IPvlan
+succeeds; it simply cannot carry the transport. Measured with scoped counters: IPvlan L2
+SID-addressed transit delivery `transit=0`, macvlan `bridge`/`private` `transit=3`
+(`manifests/h4/evidence/r2-transport-selection.log`, driver
+`scripts/h4/run-transport-selection.py`).
+
+- Create a temporary macvlan `private` interface on `vxlan900c` in the initial namespace,
+  MTU 1430, and move it into the experimental `h4j0` namespace as `h4j0u`.
+  `private` is preferred: it blocks communication between the experimental attach and the
+  parent's own address, the strictest confinement available.
 - Assign a new experimental address in the existing lab ULA `/64` with `nodad`; do not
   reuse or move the existing `vxlan900c` address. The private value is supplied outside Git.
+  Suppress the automatic link-local: set `addr_gen_mode=1` in the target namespace before
+  `up` and `addrgenmode none` after the move (the setting does not survive the move alone).
 - Do not add initial-namespace locator routes, a host forwarding sysctl change, an
   `accept_ra` change, a default-route change, or an `H4_HOSTFWD` chain.
 - Keep all SRv6 routes, tables, SIDs, boundary/inner chains and service namespaces in
-  `h4j0`/the service namespaces. The only initial-namespace mutations are the temporary
-  IPvlan creation and its move; the VXLAN VNI/remote/local/MTU/port are unchanged.
-- The IPvlan shares the existing VXLAN MAC. The experimental namespace can therefore see
-  the existing lab L2 frames at the parent MAC; the `h4j0` boundary drops/returns them and
-  no initial-namespace forwarding is added. This is recorded as a trust-boundary
-  limitation of the single-peer lab.
-- The parent `promiscuity` stays 0; the IPvlan does not change the VXLAN flags.
+  `h4j0`/the service namespaces. The initial-namespace mutations are the temporary macvlan
+  creation and its move, plus the transient parent `promiscuity 1`; the VXLAN
+  VNI/remote/local/MTU/port/addresses and its permanent FDB entry are unchanged.
+- The macvlan has a distinct MAC, so the shared-MAC egress residual of the IPvlan plan
+  does not apply. The experimental namespace can still inject arbitrary frames into the lab
+  segment with that MAC, and the macvlan path runs below the parent netfilter, so the host
+  firewall does not see it. Bounded by the single-peer lab trust, the experimental
+  namespace and the H4 boundary; stated in the owner package.
+- The parent `promiscuity` is 1 while the macvlan exists and returns to 0 when it is
+  deleted; the rehearsal asserts both.
 
-### 2.2 Fallback — macvlan
+### 2.2 Rejected — IPvlan L2 (fallback is not automatic)
 
-If the IPvlan is unsuitable on the physical VXLAN, use a macvlan in `private` (preferred)
-or `bridge` mode with a distinct MAC. The macvlan makes the parent `promiscuity 1` while
-present; the flag returns to 0 after deletion. The fallback is not selected automatically.
+IPvlan is rejected for this transport on the evidence above, not for a configuration
+error. It remains the preferred mechanism only for an endpoint-addressed use, where the
+traffic's L3 destination is the attached address itself. Do not re-select it without a
+new measurement showing SID-addressed transit delivery.
 
 ### 2.3 Rehearsal transport
 

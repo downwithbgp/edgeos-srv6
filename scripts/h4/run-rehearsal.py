@@ -44,12 +44,37 @@ RUNTIME_TAR = WORK / "edgeos-runtime.tar"
 LOG = WORK / "rehearsal.log"
 SUMMARY = WORK / "rehearsal.json"
 LAB = "h4lab"
+HOSTNS = "h4host"
 SERIAL_PATH = WORK / "serial.sock"
 
 UL_GUEST = "2001:db8:9000::1"
 UL_HOST = "2001:db8:9000::2"
 XFER_HOST = "2001:db8:9002:2ff::1"
 XFER_J0 = "2001:db8:9002:2ff::2"
+# IPvlan transport: VXLAN underlay and the experimental IPvlan address.
+VX_TUN_A = "2001:db8:9f00::1"
+VX_TUN_B = "2001:db8:9f00::2"
+OVL_ADDR = "2001:db8:9000::3"
+SENTINEL = "h4-host-fwd-sentinel"
+TRANSPORT = "macvlan"
+UNDERLAY_J0 = OVL_ADDR       # h4j0u address and tunsrc
+ROUTE_NEXT_HOP = UL_GUEST    # h4j0 next hop toward the ER-X locator
+BOUNDARY_PEER = UL_GUEST     # underlay peer exempted from containment
+HOST_INVARIANTS: dict[str, str] = {}
+
+
+def set_transport(name: str) -> None:
+    """Select the underlay addressing for the chosen transport."""
+    global TRANSPORT, UNDERLAY_J0, BOUNDARY_PEER, ROUTE_NEXT_HOP
+    TRANSPORT = name
+    if name == "macvlan":
+        UNDERLAY_J0 = OVL_ADDR
+        BOUNDARY_PEER = UL_GUEST
+        ROUTE_NEXT_HOP = UL_GUEST
+    else:
+        UNDERLAY_J0 = XFER_J0
+        BOUNDARY_PEER = XFER_HOST
+        ROUTE_NEXT_HOP = XFER_HOST
 ERX_LOC = "2001:db8:9001:100"
 JAYNE_LOC = "2001:db8:9001:200"
 SID1 = ERX_LOC + "::1"
@@ -80,6 +105,9 @@ DRILL_FAIL = ""
 ABORTED = False
 RULES_HASH = None
 RULES_HASH_H0 = None
+INJECT = ""
+PRESERVE = False
+GUEST_EXTRA = ""
 
 
 def record(name: str, ok: bool, detail: str = "") -> None:
@@ -116,6 +144,11 @@ def host_ok(cmd: str, timeout: int = 60) -> bool:
     if r.returncode != 0:
         log(f"HOST FAILED rc={r.returncode}: {cmd}\n{r.stdout}")
     return r.returncode == 0
+
+
+def host_cmd(cmd: str, ns: str = HOSTNS, timeout: int = 60) -> bool:
+    """Run a command inside the initial-namespace stand-in."""
+    return host_ok(f"ip netns exec {ns} {cmd}", timeout)
 
 
 def host_out(cmd: str, timeout: int = 60) -> str:
@@ -249,7 +282,7 @@ def build_initramfs() -> None:
 
 def cleanup_host(verify: bool = False) -> bool:
     """Remove only experiment-owned namespaces; no host-global state."""
-    for name in ("h4j0", "h4j1", "h4j2", "h4decoy", LAB):
+    for name in ("h4j0", "h4j1", "h4j2", "h4decoy", HOSTNS, LAB):
         host(f"ip netns del {name} 2>/dev/null || true")
     try:
         SERIAL_PATH.unlink()
@@ -258,11 +291,77 @@ def cleanup_host(verify: bool = False) -> bool:
     if not verify:
         return True
     out = host_out("ip netns list")
-    left = [n for n in ("h4j0", "h4j1", "h4j2", "h4decoy", LAB)
+    left = [n for n in ("h4j0", "h4j1", "h4j2", "h4decoy", HOSTNS, LAB)
             if re.search(rf"(?m)^{re.escape(n)}\b", out)]
     record("teardown host experimental namespaces", not left,
            ",".join(left) if left else "none")
     return not left
+
+
+def sh_out(cmd: str, timeout: int = 60) -> str:
+    """Read-only command in the real initial namespace (never mutated)."""
+    r = subprocess.run(["sh", "-c", cmd], text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, timeout=timeout)
+    return r.stdout.strip()
+
+
+def normalise_routes(text: str) -> str:
+    """Drop RA-learned volatility from a route listing.
+
+    Kernel RA routes carry a countdown (`expires Nsec`) and a refresh time;
+    both change between snapshots without any local mutation.  The compared
+    properties are the prefix, next hop and device.
+    """
+    out = []
+    for line in text.splitlines():
+        line = re.sub(r"\sexpires\s+\S+", "", line)
+        line = re.sub(r"\shoplimit\s+\d+", "", line)
+        line = re.sub(r"\s+", " ", line).strip()
+        if line:
+            out.append(line)
+    return "\n".join(out)
+
+
+def initial_ns_snapshot() -> dict[str, str]:
+    """Read-only snapshot of the production initial namespace."""
+    return {
+        "all_forwarding": sh_out(
+            "cat /proc/sys/net/ipv6/conf/all/forwarding"),
+        "default_forwarding": sh_out(
+            "cat /proc/sys/net/ipv6/conf/default/forwarding"),
+        "all_accept_ra": sh_out("cat /proc/sys/net/ipv6/conf/all/accept_ra"),
+        "default_accept_ra": sh_out(
+            "cat /proc/sys/net/ipv6/conf/default/accept_ra"),
+        "default_routes": normalise_routes(
+            sh_out("ip -6 route show default")),
+        "hostfwd": sh_out("ip6tables -S 2>/dev/null | "
+                          "grep -c H4_HOSTFWD || true"),
+        "vxlan": sh_out("ip -d link show vxlan900c 2>/dev/null || "
+                        "echo absent"),
+        "vxlan_addr": sh_out("ip -6 addr show dev vxlan900c 2>/dev/null || "
+                             "echo absent"),
+        "vxlan_promisc": sh_out(
+            "cat /sys/class/net/vxlan900c/promiscuity 2>/dev/null || "
+            "echo absent"),
+    }
+
+
+def h4host_snapshot() -> dict[str, str]:
+    """Snapshot of the initial-namespace stand-in (h4host)."""
+    return {
+        "all_forwarding": host_out(
+            f"ip netns exec {HOSTNS} cat "
+            "/proc/sys/net/ipv6/conf/all/forwarding").strip(),
+        "default_routes": host_out(
+            f"ip netns exec {HOSTNS} ip -6 route show default").strip(),
+        "forward_policy": host_out(
+            f"ip netns exec {HOSTNS} ip6tables -S FORWARD").strip(),
+        "locator_routes": host_out(
+            f"ip netns exec {HOSTNS} ip -6 route show | grep 9001 || true"
+        ).strip(),
+        "sentinel": str(host_counter(HOSTNS, "filter", "FORWARD", SENTINEL))
+        if TRANSPORT == "macvlan" else "absent",
+    }
 
 
 def save_h4j0_rules() -> None:
@@ -273,27 +372,56 @@ def save_h4j0_rules() -> None:
 
 
 def cleanup_guest() -> bool:
+    """Ordered guest teardown.
+
+    A RETAIN result is a failed cleanup and is never converted into success.
+    The module is removed only after the protected state is gone and the
+    reference count has drained; removal is never forced.
+    """
     if SERIAL is None:
         record("teardown guest experimental state", True, "no guest started")
         return True
-    ok = True
     try:
-        rc, out = guest("sh /test/h4-legacy.sh cleanup", timeout=60)
+        prefix = ""
+        if INJECT == "guest-route":
+            prefix = "H4_FAIL_ROUTE_DEL=1 "
+        elif INJECT == "guest-sysctl":
+            prefix = "H4_FAIL_SYSCTL_RESTORE=1 "
+        elif INJECT == "guest-boundary-set":
+            prefix = "H4_FAIL_BOUNDARY_SET=1 "
+        rc, out = guest(f"{prefix}sh /test/h4-legacy.sh cleanup", timeout=60)
         clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
+        if not clean and "H4_LEGACY_CLEANUP RETAIN" in out:
+            record_status("teardown guest experimental state", "RETAINED",
+                          out.strip()[-120:])
+            record("teardown module removal", False,
+                   "not attempted: protective boundary retained")
+            return False
         record("teardown guest experimental state", clean, out.strip()[-120:])
-        ok = ok and clean
+        if not clean:
+            record("teardown module removal", False,
+                   "not attempted: cleanup incomplete")
+            return False
+        rc, out = guest("sh /test/h4-legacy.sh module-refs", timeout=30)
+        match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
+        refs = match.group(1) if match else "unknown"
+        if refs != "0":
+            record("teardown module drain", False,
+                   f"references not drained ({refs}); removal not attempted")
+            record("teardown module removal", False, "deferred")
+            return False
+        record("teardown module drain", True, "0 references")
         rc, out = guest("rmmod srv6_core", timeout=30)
         rc2, out2 = guest("grep -q '^srv6_core ' /proc/modules && "
                           "echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT",
                           timeout=30)
         mod = rc == 0 and "H4_MODULE_ABSENT" in out2
         record("teardown module removal", mod, out2.strip()[-80:])
-        ok = ok and mod
+        return mod
     except Exception as exc:  # noqa: BLE001
         log(f"guest cleanup exception: {exc}")
         record("teardown guest experimental state", False, str(exc))
-        ok = False
-    return ok
+        return False
 
 
 def stop_guest() -> None:
@@ -313,10 +441,181 @@ def stop_guest() -> None:
         QEMU = None
 
 
-def cleanup() -> bool:
-    ok = cleanup_guest()
-    stop_guest()
+def h4j0_routes_present() -> list[str]:
+    out = host_out("ip -n h4j0 -6 route show proto 99")
+    return [line for line in out.splitlines() if line.strip()]
+
+
+def teardown_host() -> bool:
+    """Ordered host-side teardown.
+
+    The protective boundary is never removed while protected forwarding state
+    remains reachable.  A failure retains the boundary and stops.
+    """
+    ok = True
+    # 1. Stop experiment-owned userspace.
+    host("pkill -f 'h4/host-tools' 2>/dev/null || true")
+    host("pkill -f 'ip netns exec h4j0 ping' 2>/dev/null || true")
+    # 2. Exact experiment-owned SID and service routes.
+    sid_routes = [f"{JSID1}/128", f"{JSIDX}/128", f"{JSID3}/128"]
+    svc_routes = [f"{SVC1}/128", f"{SVC2}/128", f"{SVC1X}/128"]
+    if INJECT == "host-route":
+        record("teardown host SID/service routes", False,
+               "injected route-removal failure")
+        record_status("teardown host", "RETAINED",
+                      "protective boundary retained (route-removal failure)")
+        return False
+    for spec in sid_routes + svc_routes:
+        host(f"ip -n h4j0 -6 route del {spec} proto 99 2>/dev/null || true")
+    left = [s for s in sid_routes + svc_routes
+            if host_out(f"ip -n h4j0 -6 route show {s} proto 99").strip()]
+    record("teardown host SID/service routes removed", not left,
+           ",".join(left) if left else "exact routes absent")
+    if left:
+        record_status("teardown host", "RETAINED",
+                      "protective boundary retained (routes present)")
+        return False
+    # 3. No SID is locally invocable.
+    invocable = []
+    for sid in (JSID1, JSIDX, JSID3):
+        out = host_out(f"ip -n h4j0 -6 route get {sid} 2>&1")
+        if "seg6local" in out or "End." in out:
+            invocable.append(sid)
+    record("teardown host SIDs not invocable", not invocable,
+           ",".join(invocable) if invocable else "no End/End.X route remains")
+    # 4. Remaining experiment-owned forwarding state.
+    for cmd in (
+        f"ip -n h4j0 -6 route del {SERVICE} proto 99",
+        f"ip -n h4j0 -6 route del {SERVICE} table 200 proto 99",
+        f"ip -n h4j0 -6 route del {SERVICE} table 201 proto 99",
+        f"ip -n h4j0 -6 route del {ERX_LOC}::/64 proto 99",
+        f"ip -n h4j0 -6 route del {SELFTEST}/128 proto 99",
+    ):
+        host(f"{cmd} 2>/dev/null || true")
+    leftover = h4j0_routes_present()
+    record("teardown host remaining forwarding state removed", not leftover,
+           "; ".join(leftover)[:200] if leftover else "no proto 99 route")
+    # 5. Restore temporary settings while the boundary remains.
+    if INJECT == "host-sysctl":
+        record("teardown host sysctl restoration", False,
+               "injected sysctl-restoration failure")
+        record_status("teardown host", "RETAINED",
+                      "protective boundary retained (restoration failure)")
+        return False
+    for cmd in (
+        "echo 0 > /proc/sys/net/ipv6/conf/all/forwarding",
+        "echo 0 > /proc/sys/net/ipv6/conf/all/seg6_enabled",
+        "echo 0 > /proc/sys/net/ipv6/conf/h4j0u/forwarding",
+        "echo 0 > /proc/sys/net/ipv6/conf/h4j0u/seg6_enabled",
+        "ip sr tunsrc set ::",
+    ):
+        host(f"ip netns exec h4j0 sh -c '{cmd}'")
+    restored = host_out("ip netns exec h4j0 cat "
+                        "/proc/sys/net/ipv6/conf/all/forwarding").strip()
+    record("teardown host settings restored under the boundary",
+           restored == "0", f"all.forwarding={restored}")
+    # 6. Experiment-owned interfaces, then namespaces.
+    host("ip -n h4j0 link del h4j0u 2>/dev/null || true")
+    record("teardown host experiment interfaces removed",
+           "h4j0u" not in host_out("ip -n h4j0 link show"),
+           "macvlan removed before the namespace")
+    if TRANSPORT == "macvlan":
+        parent = host_out(f"ip -n {HOSTNS} -d link show vx900j")
+        expect("promiscuity 0" in parent,
+               "teardown host macvlan parent promiscuity restored",
+               parent.strip()[:160])
+    # 7. The boundary rule set must match the saved set before deletion.
+    if not (WORK / "h4j0-boundary.rules").exists():
+        record("teardown host boundary set verified", True,
+               "no boundary was installed")
+        gone = True
+        record("teardown host boundary removed after forwarding exposure",
+               gone, "nothing to remove")
+        exposed = h4j0_routes_present()
+        record("teardown host no experimental forwarding exposure",
+               not exposed, "; ".join(exposed)[:200] if exposed else "none")
+        now = initial_ns_snapshot()
+        for key in ("all_forwarding", "default_forwarding", "all_accept_ra",
+                    "default_accept_ra", "default_routes", "hostfwd",
+                    "vxlan", "vxlan_addr", "vxlan_promisc"):
+            expect(now[key] == HOST_INVARIANTS.get(key),
+                   f"teardown production invariant unchanged: {key}",
+                   (now[key] or "empty")[:120])
+        ok = ok and not left and not leftover and not exposed
+        ok = cleanup_host(verify=True) and ok
+        return ok
+    saved_b = (WORK / "h4j0-boundary.rules").read_text().strip()
+    saved_i = (WORK / "h4j0-inner.rules").read_text().strip()
+    cur_b = host_out("ip netns exec h4j0 ip6tables -t mangle -S H4_BOUNDARY").strip()
+    cur_i = host_out("ip netns exec h4j0 ip6tables -S H4_INNER").strip()
+    if INJECT == "host-boundary-set":
+        cur_b = cur_b + "\n-A H4_BOUNDARY -m comment --comment injected -j DROP"
+    if cur_b != saved_b or cur_i != saved_i:
+        record("teardown host boundary set verified", False,
+               "rule-set mismatch; boundary retained")
+        record_status("teardown host", "RETAINED",
+                      "protective boundary retained (rule-set mismatch)")
+        return False
+    record("teardown host boundary set verified", True,
+           "matches the saved exact rule set")
+    # 8. Remove the boundary jumps and chains after exposure is gone.
+    host("ip netns exec h4j0 ip6tables -t mangle -D PREROUTING -j H4_BOUNDARY")
+    host("ip netns exec h4j0 ip6tables -t mangle -F H4_BOUNDARY")
+    host("ip netns exec h4j0 ip6tables -t mangle -X H4_BOUNDARY")
+    host("ip netns exec h4j0 ip6tables -D FORWARD -j H4_INNER")
+    host("ip netns exec h4j0 ip6tables -F H4_INNER")
+    host("ip netns exec h4j0 ip6tables -X H4_INNER")
+    # A missing chain makes ip6tables exit non-zero; its error text goes to
+    # stderr, which host_out() merges, so test the exit status, not the text.
+    gone = (host("ip netns exec h4j0 ip6tables -t mangle -S H4_BOUNDARY"
+                 ).returncode != 0
+            and host("ip netns exec h4j0 ip6tables -S H4_INNER"
+                     ).returncode != 0)
+    record("teardown host boundary removed after forwarding exposure", gone,
+           "exact chains and jumps absent")
+    # 9. No experimental forwarding exposure remains.
+    exposed = h4j0_routes_present()
+    record("teardown host no experimental forwarding exposure", not exposed,
+           "; ".join(exposed)[:200] if exposed else "none")
+    # 10. Compare the initial-namespace and stand-in invariants.
+    stand = h4host_snapshot()
+    if TRANSPORT == "macvlan":
+        expect(stand["all_forwarding"] == HOST_INVARIANTS.get(
+            "stand_all_forwarding", "0"),
+            "teardown host stand-in forwarding unchanged",
+            f"{stand['all_forwarding']}")
+        expect(stand["default_routes"] == HOST_INVARIANTS.get(
+            "stand_default_routes", ""),
+            "teardown host stand-in default routes unchanged",
+            stand["default_routes"] or "none")
+        expect(stand["locator_routes"] == "",
+               "teardown host stand-in has no locator route",
+               stand["locator_routes"] or "none")
+        expect(stand["sentinel"] == "0",
+               "teardown host FORWARD sentinel never incremented",
+               stand["sentinel"])
+    now = initial_ns_snapshot()
+    before = HOST_INVARIANTS
+    for key in ("all_forwarding", "default_forwarding", "all_accept_ra",
+                "default_accept_ra", "default_routes", "hostfwd", "vxlan",
+                "vxlan_addr", "vxlan_promisc"):
+        expect(now[key] == before.get(key),
+               f"teardown production invariant unchanged: {key}",
+               (now[key] or "empty")[:120])
+    ok = ok and not left and not leftover and not exposed and gone
     ok = cleanup_host(verify=True) and ok
+    return ok
+
+
+def cleanup() -> bool:
+    if PRESERVE:
+        record_status("teardown (preserve mode)", "PRESERVED",
+                      "lab state retained for inspection; not a cleanup PASS")
+        return True
+    guest_ok = cleanup_guest()
+    stop_guest()
+    host_ok_ = teardown_host()
+    ok = guest_ok and host_ok_
     record("teardown", ok,
            "all experimental state removed" if ok else "residual state")
     return ok
@@ -456,8 +755,19 @@ def start_guest() -> None:
     log(out[-2000:])
 
 
+def guest_env() -> str:
+    """Environment for the guest harness under the selected transport."""
+    extra = f"{GUEST_EXTRA} " if GUEST_EXTRA else ""
+    if TRANSPORT == "macvlan":
+        return (f"{extra}H4_LOCAL={UL_GUEST} H4_PEER={OVL_ADDR} "
+                f"H4_PEER_XFER={OVL_ADDR} H4_TRANSFER_ROUTE=0 ")
+    return extra
+
+
 def setup_guest(skip_inner: bool = False) -> None:
-    prefix = "H4_SKIP_INNER=1 " if skip_inner else ""
+    prefix = guest_env()
+    if skip_inner:
+        prefix += "H4_SKIP_INNER=1 "
     rc, out = guest(f"{prefix}sh /test/h4-legacy.sh setup", timeout=180)
     if rc != 0:
         log(out[-3000:])
@@ -468,12 +778,54 @@ def setup_guest(skip_inner: bool = False) -> None:
         raise RuntimeError("guest check failed")
 
 
-def setup_host() -> None:
-    cleanup_host()
-    for name in (LAB, "h4j0", "h4j1", "h4j2", "h4decoy"):
-        if not host_ok(f"ip netns add {name}"):
-            raise RuntimeError(f"netns {name}")
-        host_ok(f"ip netns exec {name} ip link set lo up")
+def transport_cmds() -> tuple[list[str], list[str]]:
+    """Return the (h4lab, h4host) commands for the selected transport.
+
+    macvlan: h4lab holds the legacy bridge, the tap and the lab-side VXLAN
+    endpoint; h4host stands in for Jayne's initial namespace with the other
+    VXLAN endpoint, its existing lab address, the FORWARD sentinel and the
+    macvlan that is moved into h4j0.  No forwarding sysctl is changed.
+
+    Macvlan rather than IPvlan is selected on runtime evidence: `ipvlan`
+    L2 dispatches ingress by destination L3 address, so a frame addressed to a
+    SID matches no slave and is passed to the parent stack, where it is
+    dropped.  The macvlan dispatches by destination MAC and delivers those
+    transit frames.  The cost is a temporary parent `promiscuity 1`, restored
+    when the macvlan is deleted.
+    """
+    if TRANSPORT == "macvlan":
+        lab_cmds = [
+            "ip link add br-h4 type bridge",
+            "ip link set br-h4 mtu 1430 up",
+            "ip link add vx-e type veth peer name vx-j",
+            "ip link set vx-j netns " + HOSTNS,
+            "ip link set vx-e up",
+            f"ip -6 addr add {VX_TUN_A}/64 dev vx-e",
+            f"ip link add vx900e type vxlan id 900 local {VX_TUN_A} "
+            f"remote {VX_TUN_B} dev vx-e dstport 4789",
+            "ip link set vx900e mtu 1430 up",
+            "ip link set vx900e master br-h4",
+        ]
+        host_cmds = [
+            "ip link set vx-j up",
+            f"ip -6 addr add {VX_TUN_B}/64 dev vx-j",
+            f"ip link add vx900j type vxlan id 900 local {VX_TUN_B} "
+            f"remote {VX_TUN_A} dev vx-j dstport 4789",
+            "ip link set vx900j mtu 1430 up",
+            f"ip -6 addr add {UL_HOST}/64 dev vx900j nodad",
+            # The initial-namespace stand-in keeps its recorded forwarding
+            # value, gets a default-DROP FORWARD policy and a counted
+            # sentinel.  Nothing here forwards H4 traffic.
+            "ip6tables -P FORWARD DROP",
+            f"ip6tables -A FORWARD -m comment --comment {SENTINEL} -j DROP",
+            # Macvlan (private) on the existing VXLAN, then moved into h4j0.
+            # The link-local is suppressed in the target namespace before
+            # `up`.  Private mode blocks macvlan<->parent traffic, which is
+            # the strictest confinement available.
+            "ip link add link vx900j name h4j0u type macvlan mode private",
+            "ip link set h4j0u netns h4j0",
+        ]
+        return lab_cmds, host_cmds
     lab_cmds = [
         "ip link add br-h4 type bridge",
         "ip link set br-h4 mtu 1430 up",
@@ -494,6 +846,19 @@ def setup_host() -> None:
         "echo 1 > /proc/sys/net/ipv6/conf/h4j0h/forwarding",
         "echo 1 > /proc/sys/net/ipv6/conf/all/seg6_enabled",
     ]
+    return lab_cmds, []
+
+
+def setup_host() -> None:
+    cleanup_host()
+    names = [LAB, "h4j0", "h4j1", "h4j2", "h4decoy"]
+    if TRANSPORT == "macvlan":
+        names.append(HOSTNS)
+    for name in names:
+        if not host_ok(f"ip netns add {name}"):
+            raise RuntimeError(f"netns {name}")
+        host_ok(f"ip netns exec {name} ip link set lo up")
+    lab_cmds, host_cmds = transport_cmds()
     for ns, dev, addr in (
         ("h4j1", "h4j1i", "2001:db8:4a01::1/64"),
         ("h4j2", "h4j2i", "2001:db8:4a02::1/64"),
@@ -511,6 +876,26 @@ def setup_host() -> None:
     for cmd in lab_cmds:
         if not lab_ok(cmd):
             raise RuntimeError(f"lab setup: {cmd}")
+    for cmd in host_cmds:
+        if not host_cmd(cmd):
+            raise RuntimeError(f"host setup: {cmd}")
+    if TRANSPORT == "macvlan":
+        for cmd in (
+            "ip netns exec h4j0 sh -c 'echo 1 > "
+            "/proc/sys/net/ipv6/conf/default/addr_gen_mode'",
+            "ip -n h4j0 link set h4j0u addrgenmode none",
+            "ip -n h4j0 link set h4j0u mtu 1430 up",
+            f"ip -n h4j0 -6 addr add {OVL_ADDR}/64 dev h4j0u nodad",
+        ):
+            if not host_ok(cmd):
+                raise RuntimeError(f"macvlan setup: {cmd}")
+        out = host_out("ip -n h4j0 -d link show h4j0u")
+        if "macvlan mode private" not in out or "addrgenmode none" not in out:
+            raise RuntimeError(f"macvlan attributes: {out.strip()[:200]}")
+        parent = host_out(f"ip -n {HOSTNS} -d link show vx900j")
+        if "promiscuity 1" not in parent:
+            raise RuntimeError(
+                f"macvlan parent promiscuity not raised: {parent.strip()[:200]}")
 
     # Service endpoints.
     host_ok("ip -n h4j1 -6 addr add 2001:db8:4a01::2/64 dev h4j1s")
@@ -526,7 +911,7 @@ def setup_host() -> None:
 
     # h4j0 SIDs, tables and encap routes.  The qualified iproute2 rejects
     # the route `src` attribute; use the H3-qualified tunsrc setting.
-    host_ok(f"ip netns exec h4j0 ip sr tunsrc set {XFER_J0}")
+    host_ok(f"ip netns exec h4j0 ip sr tunsrc set {UNDERLAY_J0}")
     # h4j0 routes/SIDs are installed after the boundary verification.
 
     # h4j0 sysctls and boundary.
@@ -539,6 +924,16 @@ def setup_host() -> None:
         host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
                 f"-i h4j0u -s {UL_GUEST} -d {sid}/128 -m comment "
                 f"--comment h4-allow-{sid} -j ACCEPT")
+    if TRANSPORT == "macvlan":
+        # Multi-segment chain: End.X at the ER-X forwards the next segment
+        # back toward the experimental underlay, so h4j0 receives a frame
+        # addressed to the ER-X terminal SID with the experimental tunsrc as
+        # source.  Admit exactly those next segments ahead of the
+        # remote-locator drop; anything else stays dropped below.
+        for sid in (SID1, SID3):
+            host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i h4j0u -s {OVL_ADDR} -d {sid}/128 -m comment "
+                    f"--comment h4-nextseg-{sid} -j ACCEPT")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
             f"-i h4j0u -d {JAYNE_LOC}::/64 -m comment "
             f"--comment h4-locator-drop -j DROP")
@@ -549,9 +944,9 @@ def setup_host() -> None:
             f"-d {ERX_LOC}::/64 -m comment --comment h4-remote-locator-drop "
             f"-j DROP")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
-            f"-d {XFER_J0}/128 -m comment --comment h4-underlay-local -j RETURN")
+            f"-d {UNDERLAY_J0}/128 -m comment --comment h4-underlay-local -j RETURN")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
-            f"-d {XFER_HOST}/128 -m comment --comment h4-underlay-peer -j RETURN")
+            f"-d {BOUNDARY_PEER}/128 -m comment --comment h4-underlay-peer -j RETURN")
     # Service-egress policy: PREROUTING, before the seg6 input redirect
     # encapsulates the forwarded service packet and makes FORWARD see the
     # outer SRv6 packet.
@@ -576,6 +971,14 @@ def setup_host() -> None:
                 f"-i {dev} -m comment --comment h4-svc-drop-{dev} -j DROP")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
             f"-d {SERVICE} -m comment --comment h4-service-return -j RETURN")
+    # Neighbor discovery for the experimental underlay endpoint is required
+    # for the transport itself.  The solicitation is sent to the solicited-node
+    # multicast group, not to the unicast underlay address, so the underlay
+    # RETURN rules above cannot exempt it.  Scope the exemption to the overlay
+    # interface and ICMPv6 Neighbor Solicitation only.
+    host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+            f"-i h4j0u -p ipv6-icmp --icmpv6-type 135 -m comment "
+            f"--comment h4-nd-solicit -j RETURN")
     host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
             f"-i h4j0u -s {UL_GUEST} -m comment "
             f"--comment h4-source-contain -j DROP")
@@ -605,7 +1008,7 @@ def setup_host() -> None:
         f"ip -n h4j0 -6 route add {JSID1}/128 encap seg6local action End.DT6 "
         f"table 200 dev h4j0u proto 99",
         f"ip -n h4j0 -6 route add {JSIDX}/128 encap seg6local action End.X "
-        f"nh6 {XFER_HOST} dev h4j0u proto 99",
+        f"nh6 {ROUTE_NEXT_HOP} dev h4j0u proto 99",
         f"ip -n h4j0 -6 route add {JSID3}/128 encap seg6local action End.DT6 "
         f"table 201 dev h4j0u proto 99",
         f"ip -n h4j0 -6 route add {SVC1}/128 encap seg6 mode encap "
@@ -614,11 +1017,12 @@ def setup_host() -> None:
         f"segs {SID3} dev h4j0u proto 99",
         f"ip -n h4j0 -6 route add {SVC1X}/128 encap seg6 mode encap "
         f"segs {SIDX},{SID1} dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {ERX_LOC}::/64 via {XFER_HOST} "
-        f"dev h4j0u proto 99",
-        f"ip -n h4j0 -6 route add {UL_HOST[:-3]}::/64 via {XFER_HOST} "
+        f"ip -n h4j0 -6 route add {ERX_LOC}::/64 via {ROUTE_NEXT_HOP} "
         f"dev h4j0u proto 99",
     ]
+    if TRANSPORT != "macvlan":
+        h4j0.append(f"ip -n h4j0 -6 route add {UL_HOST[:-3]}::/64 via "
+                    f"{XFER_HOST} dev h4j0u proto 99")
     for cmd in h4j0:
         if not host_ok(cmd):
             raise RuntimeError(f"h4j0 setup: {cmd}")
@@ -644,6 +1048,34 @@ def host_sniff(ns: str | None, iface: str, marker: str, tmo: int = 6,
     return host_popen(ns, "srv6sniff",
                       ["-i", iface, "-m", marker, "-t", str(tmo),
                        "-c", str(count)])
+
+
+def host_wait_port(ns: str, port: int, proto: str,
+                   timeout: float = 8.0) -> bool:
+    """Wait until a socket is bound in a host namespace."""
+    want = f"{port:04X}"
+    end = time.time() + timeout
+    while time.time() < end:
+        if host(f"ip netns exec {ns} grep -qi ':{want} ' /proc/net/{proto}"
+                ).returncode == 0:
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def guest_wait_port(port: int, proto: str, netns: str | None = None,
+                    timeout: float = 8.0) -> bool:
+    """Wait until a socket is bound inside the guest (and netns)."""
+    want = f" {port:04X} "
+    prefix = f"ip netns exec {netns} " if netns else ""
+    end = time.time() + timeout
+    while time.time() < end:
+        rc, _ = guest(f"{prefix}/bin/grep -i ':{want.strip()} ' "
+                      f"/proc/net/{proto}", timeout=20)
+        if rc == 0:
+            return True
+        time.sleep(0.2)
+    return False
 
 
 def host_recv(ns: str, port: int, tmo: int = 6):
@@ -853,22 +1285,66 @@ def drill(cp: str) -> None:
 
 
 def test_a() -> None:
-    r = lab(f"ping -6 -c 3 -W 2 {UL_GUEST}")
-    expect(r.returncode == 0 and "3 received" in r.stdout,
-           "A: host->guest underlay ICMPv6", r.stdout.strip()[-160:])
-    rc, out = guest(f"ping6 -c 3 -W 2 {UL_HOST}", timeout=30)
-    expect(rc == 0 and ("3 packets received" in out or "3 received" in out),
-           "A: guest->host underlay ICMPv6", out.strip()[-160:])
+    if TRANSPORT == "macvlan":
+        h = host(f"ip netns exec h4j0 ping -6 -c 3 -W 3 {UL_GUEST}")
+        expect(h.returncode == 0 and "3 received" in h.stdout,
+               "A: experimental->guest underlay ICMPv6",
+               h.stdout.strip()[-160:])
+        rc, out = guest(f"ping6 -c 3 -W 3 {UNDERLAY_J0}", timeout=30)
+        expect(rc == 0 and ("3 packets received" in out or
+                            "3 received" in out),
+               "A: guest->experimental underlay ICMPv6",
+               out.strip()[-160:])
+        out = host_out("ip -n h4j0 -d link show h4j0u")
+        expect("mtu 1430" in out and "macvlan mode private" in out
+               and "addrgenmode none" in out,
+               "A: macvlan transport MTU/mode/link-local suppression",
+               out.strip()[:160])
+        out = host_out("ip netns exec h4j0 ip -6 addr show dev h4j0u")
+        expect(UNDERLAY_J0 in out and "fe80" not in out,
+               "A: macvlan experimental address without link-local",
+               out.strip()[:160])
+        out = host_out(f"ip -n h4j0 -6 route show {ERX_LOC}::/64")
+        expect(ERX_LOC in out, "A: experimental route to ER-X locator",
+               out.strip()[:160])
+    else:
+        r = lab(f"ping -6 -c 3 -W 2 {UL_GUEST}")
+        expect(r.returncode == 0 and "3 received" in r.stdout,
+               "A: host->guest underlay ICMPv6", r.stdout.strip()[-160:])
+        rc, out = guest(f"ping6 -c 3 -W 2 {UL_HOST}", timeout=30)
+        expect(rc == 0 and ("3 packets received" in out or "3 received" in out),
+               "A: guest->host underlay ICMPv6", out.strip()[-160:])
+        out = lab_out("ip link show br-h4")
+        expect("mtu 1430" in out, "A: host underlay MTU 1430", out.strip()[:120])
+        out = lab_out(f"ip -6 route show {ERX_LOC}::/64")
+        expect(ERX_LOC in out, "A: host route to ER-X locator", out.strip()[:160])
     _, out = guest("ip link show eth0")
     expect("mtu 1430" in out, "A: guest underlay MTU 1430", out.strip()[:120])
-    out = lab_out("ip link show br-h4")
-    expect("mtu 1430" in out, "A: host underlay MTU 1430", out.strip()[:120])
     _, out = guest(f"ip -6 route show {JAYNE_LOC}::/64")
     expect(JAYNE_LOC in out, "A: guest route to Jayne locator", out.strip()[:160])
-    out = lab_out(f"ip -6 route show {ERX_LOC}::/64")
-    expect(ERX_LOC in out, "A: host route to ER-X locator", out.strip()[:160])
+    if TRANSPORT == "macvlan":
+        out = host_out(f"ip netns exec {HOSTNS} ip -6 addr show dev vx900j")
+        expect(UL_HOST in out and "fe80" in out,
+               "A: stand-in keeps its existing VXLAN address",
+               out.strip()[:160])
+        expect(host_out(f"ip netns exec {HOSTNS} ip -6 route show default") == "",
+               "A: stand-in has no default route",
+               host_out(f"ip netns exec {HOSTNS} ip -6 route show default")
+               or "none")
+        expect(host_out(f"ip netns exec {HOSTNS} cat "
+                        "/proc/sys/net/ipv6/conf/all/forwarding").strip() ==
+               HOST_INVARIANTS.get("stand_all_forwarding", "0"),
+               "A: stand-in forwarding unchanged",
+               HOST_INVARIANTS.get("stand_all_forwarding", "0"))
+        expect(host_counter(HOSTNS, "filter", "FORWARD", SENTINEL) == 0,
+               "A: stand-in FORWARD sentinel never incremented",
+               str(host_counter(HOSTNS, "filter", "FORWARD", SENTINEL)))
+        expect(host_out(f"ip netns exec {HOSTNS} ip6tables -S | "
+                        "grep -c H4_HOSTFWD || true").strip() in ("0", ""),
+               "A: no H4_HOSTFWD chain on the stand-in", "absent")
     rc, out = guest("sh /test/h4-legacy.sh check", timeout=30)
-    expect(rc == 0 and "H4_LEGACY_CHECK PASS" in out,
+    expect(rc == 0 and "H4_LEGACY_CHECK_PASS" not in out and
+           "H4_LEGACY_CHECK PASS" in out,
            "A: legacy boundary/SID state")
 
 
@@ -898,12 +1374,23 @@ def test_b() -> None:
 
     # TCP in the same direction.
     srv = host_popen("h4j1", "tcp6", ["server", "5602", "8"])
-    time.sleep(1)
+    if not host_wait_port("h4j1", 5602, "tcp6"):
+        record("B: TCP server ready", False, "server did not bind")
+        raise RuntimeError("H4-B TCP server readiness failure")
+    record("B: TCP server ready", True, "port 5602 bound")
+    syn = host_sniff("h4j1", "h4j1s", "h4-b-tcp", 8, 1)
     rc, out = guest(f"sh /test/h4-legacy.sh tcp-client h4e1 "
                     f"{SVC1.replace('::11', '::21')} 5602 h4-b-tcp", timeout=30)
     sout = host_stop(srv, 10)
+    scap = host_stop(syn)
     expect(rc == 0 and "TCP_REPLY OK" in out and "RECEIVED" in sout,
            "B: TCP bidirectional to Jayne", (sout + out).strip()[-200:])
+    if rc != 0 or "TCP_REPLY OK" not in out:
+        log("B tcp capture: " + scap.strip()[-600:])
+        log("B tcp allow SID1: " + str(host_counter(
+            "h4j0", "mangle", "H4_BOUNDARY", "h4-allow-" + JSID1)))
+        log("B tcp h4j0 routes: " + host_out(
+            "ip -n h4j0 -6 route show 2001:db8:4000::/64"))
 
 
 def test_c() -> None:
@@ -930,7 +1417,10 @@ def test_c() -> None:
     # TCP in the same direction.
     guest_bg("sh /test/h4-legacy.sh tcp-server h4e1 5612 8",
              "/tmp/h4/c-tcp.out")
-    time.sleep(1)
+    if not guest_wait_port(5612, "tcp6", "h4e1"):
+        record("C: TCP server ready", False, "server did not bind")
+        raise RuntimeError("H4-C TCP server readiness failure")
+    record("C: TCP server ready", True, "port 5612 bound")
     r = subprocess.run(["sudo", "-n", "ip", "netns", "exec", "h4j1",
                         str(HOST_TOOLS / "tcp6"), "client",
                         SVC1, "5612", "h4-c-tcp"], text=True,
@@ -943,13 +1433,18 @@ def test_c() -> None:
 
 def test_d() -> None:
     marker = "h4-d"
-    guest_recv_bg("h4e1", 5621, 8, "d-recv")
+    rid = recv_start("d", "h4e1", 5621, 6)
+    ready, detail = recv_wait_ready(rid)
+    if not ready:
+        record("D: multi-segment receiver ready", False, detail)
+        raise RuntimeError("H4-D receiver readiness failure")
+    record("D: multi-segment receiver ready", True, detail)
     guest_sniff("d-outer", "eth0", marker, 8, 2)
-    time.sleep(1)
     out = host_send("h4j1", SVC1X, 5621, marker)
     expect("SENT" in out, "D: multi-segment sender transmitted")
-    rout = guest_recv_out("d-recv")
-    expect("RECEIVED" in rout, "D: multi-segment delivery", rout.strip()[-160:])
+    collected, parts = recv_collect(rid, 24)
+    kind, detail = recv_classify(collected, parts)
+    expect(kind == "DELIVERED", "D: multi-segment delivery", detail)
     cap = guest_cap("d-outer")
     expect(f"dst={SIDX}" in cap and "sl=1" in cap,
            "D: ER-X End.X ingress DA/SL", cap.strip()[-240:])
@@ -1012,24 +1507,56 @@ def test_e() -> None:
     rc, out = host_ok("ip netns exec h4j0 ip -6 route add 2001:db8:4000::99/128 "
                       f"encap seg6 mode encap segs {SELFTEST} dev h4j0u proto 99"), ""
     expect(rc, "E: decoy encap route installed")
-    rc, out = guest("sh /test/h4-legacy.sh selftest-on", timeout=30)
+    # selftest-on installs a boundary allow scoped to $PEER_XFER, so it must
+    # run with the same transport environment as setup.
+    rc, out = guest(f"{guest_env()}sh /test/h4-legacy.sh selftest-on",
+                    timeout=30)
     expect(rc == 0 and "H4_LEGACY_SELFTEST_ON PASS" in out,
            "E: main-table SID self-test installed", out.strip()[-120:])
     rc, out = guest(f"ip -6 route show table 254 {SELFTEST}/128")
     expect(rc == 0 and "End.DT6" in out,
            "E: main-table SID route present", out.strip()[-140:])
-    guest_recv_bg("h4decoy", 5641, 6, "e-decoy")
-    time.sleep(1)
+    rid = recv_start("e-decoy", "h4decoy", 5641, 6)
+    ready, detail = recv_wait_ready(rid)
+    if not ready:
+        record("E: decoy receiver ready", False, detail)
+        raise RuntimeError("H4-E decoy receiver readiness failure")
+    record("E: decoy receiver ready", True, detail)
+    outer = guest_sniff("e-decoy-outer", "eth0", "h4-selftest", 6)
     out = host_send("h4j1", DECOY, 5641, "h4-selftest")
     expect("SENT" in out, "E: table-less SID self-test sender")
-    rd = guest_recv_out("e-decoy")
-    expect("RECEIVED" in rd and "h4-selftest" in rd,
-           "E: decoy path self-test delivered", rd.strip()[-120:])
+    collected, parts = recv_collect(rid, 24)
+    kind, detail = recv_classify(collected, parts)
+    expect(kind == "DELIVERED" and "h4-selftest" in parts.get("out", ""),
+           "E: decoy path self-test delivered", detail)
+    if kind != "DELIVERED":
+        log("E decoy route: " + host_out(
+            "ip -n h4j0 -6 route show 2001:db8:4000::99/128"))
+        log("E decoy get: " + host_out(
+            "ip -n h4j0 -6 route get 2001:db8:4000::99"))
+        log("E decoy neigh: " + host_out(
+            "ip -n h4j0 -6 neigh show dev h4j0u"))
+        log("E decoy j0 counter: " + str(host_counter(
+            "h4j0", "mangle", "H4_BOUNDARY", "h4-svc-out-h4j1i")))
+        log("E decoy outer capture: " + guest_cap("e-decoy-outer")[-500:])
+        log("E decoy counters: locator-drop=" + str(guest_counter(
+            "mangle", "H4_BOUNDARY", "h4-locator-drop")) +
+            " source-contain=" + str(guest_counter(
+                "mangle", "H4_BOUNDARY", "h4-source-contain")) +
+            " untrusted=" + str(guest_counter(
+                "mangle", "H4_BOUNDARY", "h4-untrusted-drop")))
+        log("E decoy guest rules head: " + guest(
+            "ip6tables -t mangle -S H4_BOUNDARY")[1][:900])
+        log("E decoy guest route: " + guest(
+            "ip -6 route show table 254 2001:db8:9001:100::99/128")[1][-300:])
     sel = guest_counter("mangle", "H4_BOUNDARY", "h4-selftest-allow")
     dec = guest_counter("filter", "H4_INNER", "h4-inner-decoy")
     expect(sel > 0, "E: decoy SID allow counter incremented", str(sel))
     expect(dec > 0, "E: decoy inner counter incremented", str(dec))
-    rc, out = guest("sh /test/h4-legacy.sh selftest-off", timeout=30)
+    # selftest-off deletes the same $PEER_XFER-scoped rule, so it needs the
+    # identical transport environment.
+    rc, out = guest(f"{guest_env()}sh /test/h4-legacy.sh selftest-off",
+                    timeout=30)
     expect(rc == 0 and "H4_LEGACY_SELFTEST_OFF PASS" in out,
            "E: main-table SID self-test removed", out.strip()[-120:])
     host_ok("ip netns exec h4j0 ip -6 route del 2001:db8:4000::99/128 proto 99")
@@ -1408,9 +1935,10 @@ def test_g() -> None:
 
 
 def inject_host(marker: str, dst: str, segs: list[str] | None,
-                inner_dst: str, port: int, src: str = XFER_J0,
+                inner_dst: str, port: int, src: str | None = None,
                 exts: str | None = None) -> tuple[int, str]:
-    args = ["-i", "br-h4", "-d", dst, "-D", GUEST_MAC, "-s", src,
+    args = ["-i", "br-h4", "-d", dst, "-D", GUEST_MAC,
+            "-s", src or UNDERLAY_J0,
             "-u", inner_dst, "-p", str(port), "-M", marker]
     if segs:
         args += ["-r", ",".join(segs), "-l", "0", "-t", "2001:db8:4000::21"]
@@ -1425,7 +1953,7 @@ def inject_host(marker: str, dst: str, segs: list[str] | None,
 
 
 def main() -> int:
-    global LOG_FILE, DRILL_FAIL, ABORTED
+    global LOG_FILE, DRILL_FAIL, ABORTED, INJECT, PRESERVE, GUEST_EXTRA
     parser = argparse.ArgumentParser()
     parser.add_argument("--drill-fail", default="")
     parser.add_argument("--skip-build", action="store_true")
@@ -1433,15 +1961,37 @@ def main() -> int:
     parser.add_argument("--skip-inner", action="store_true")
     parser.add_argument("--repeat-f", type=int, default=1,
                         help="repeat the H4-F checkpoint")
+    parser.add_argument("--transport", default="macvlan",
+                        choices=("macvlan", "direct"))
+    parser.add_argument("--inject", default="",
+                        choices=("", "guest-route", "guest-sysctl",
+                                 "guest-boundary-set", "host-route",
+                                 "host-sysctl", "host-boundary-set"))
+    parser.add_argument("--preserve", action="store_true",
+                        help="retain lab state instead of cleaning up")
+    parser.add_argument("--guest-env", default="",
+                        help="extra environment for the guest harness")
+    parser.add_argument("--summary-out", default="",
+                        help="write the summary JSON to this path")
     args = parser.parse_args()
     DRILL_FAIL = args.drill_fail
+    INJECT = args.inject
+    PRESERVE = args.preserve
+    GUEST_EXTRA = args.guest_env
+    set_transport(args.transport)
     WORK.mkdir(parents=True, exist_ok=True)
     LOG_FILE = open(LOG, "wb")
+    HOST_INVARIANTS.update(initial_ns_snapshot())
     try:
         if not args.skip_build:
             build_runtime()
             build_initramfs()
         setup_host()
+        if TRANSPORT == "macvlan":
+            stand = h4host_snapshot()
+            HOST_INVARIANTS["stand_all_forwarding"] = stand["all_forwarding"]
+            HOST_INVARIANTS["stand_default_routes"] = stand["default_routes"]
+            log(f"H4_STANDIN_FORWARDING {stand['all_forwarding']}")
         start_guest()
         setup_guest(args.skip_inner)
         for name, fn in (("A", test_a), ("B", test_b), ("C", test_c),
@@ -1479,6 +2029,10 @@ def main() -> int:
         "malta_module": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
         "malta_kernel": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
         "exact_artifact_malta": "REJECTED relocation overflow; fallback used; not forced",
+        "transport": TRANSPORT,
+        "guest_env": GUEST_EXTRA,
+        "inject": INJECT,
+        "preserve": PRESERVE,
         "aborted": ABORTED,
         "drill_fail": DRILL_FAIL,
         "results": RESULTS,
@@ -1486,6 +2040,8 @@ def main() -> int:
         "fail": failed,
         "other": other,
     }, indent=2) + "\n")
+    if args.summary_out:
+        Path(args.summary_out).write_text(SUMMARY.read_text())
     return 0 if failed == 0 else 1
 
 

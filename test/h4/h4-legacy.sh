@@ -279,6 +279,14 @@ install_boundary() {
 	$IPT -t mangle -A H4_BOUNDARY -d "$SERVICE" \
 		-m comment --comment h4-service-return -j RETURN || \
 		fail "boundary service return"
+	# Neighbor discovery for the underlay peer is required for the transport
+	# itself.  A solicitation is sent to the solicited-node multicast group,
+	# not to the unicast underlay address, so the underlay RETURN rules above
+	# cannot exempt it.  Scope the exemption to the underlay interface and
+	# ICMPv6 Neighbor Solicitation only.
+	$IPT -t mangle -A H4_BOUNDARY -i "$UL" -p ipv6-icmp \
+		--icmpv6-type 135 -m comment --comment h4-nd-solicit \
+		-j RETURN || fail "boundary nd solicitation"
 	$IPT -t mangle -A H4_BOUNDARY -i "$UL" -s "$PEER_XFER" \
 		-m comment --comment h4-source-contain -j DROP || \
 		fail "boundary source containment"
@@ -652,6 +660,11 @@ rules_hash() {
 	} | sha256sum | awk '{print $1}'
 }
 
+module_refs() {
+	n=$(awk '$1 == "srv6_core" {print $3}' /proc/modules 2>/dev/null)
+	echo "H4_MODULE_REFS ${n:-absent}"
+}
+
 counter() {
 	# counter mangle|filter CHAIN COMMENT
 	table=$1
@@ -840,6 +853,7 @@ debug)
 selftest-on) selftest_on ;;
 selftest-off) selftest_off ;;
 rules-hash) rules_hash ;;
+module-refs) module_refs ;;
 counter) shift; counter "$@" ;;
 counter-mangle) shift; counter mangle "$@" ;;
 counter-filter) shift; counter filter "$@" ;;
@@ -857,7 +871,7 @@ set-mtu) shift; set_mtu "$@" ;;
 unreach-on) add_unreachable_sid ;;
 unreach-off) del_unreachable_sid ;;
 *)
-	echo "usage: $0 {setup|cleanup|check|selftest-on|selftest-off|rules-hash|counter|sniff|show-cap|send|recv|recv-bg|recv-state|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
+	echo "usage: $0 {setup|cleanup|check|selftest-on|selftest-off|rules-hash|module-refs|counter|sniff|show-cap|send|recv|recv-bg|recv-state|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
 	exit 2
 	;;
 esac
