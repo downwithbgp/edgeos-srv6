@@ -35,6 +35,7 @@ CLIENT_ADDR=${H5_CLIENT_ADDR:-2001:db8:5001::21}
 CLIENT_PREFIX=${H5_CLIENT_PREFIX:-2001:db8:5001}
 UNDERLAY=${H5_UNDERLAY:-vxlan900}
 RETURN_VIA=${H5_RETURN_VIA:-}
+PEER_MAC=${H5_PEER_MAC:-}
 LOGDIR=${H5_LOG_DIR:-/tmp/h4/h5}
 ROUTE_PROTO=${H5_ROUTE_PROTO:-98}
 
@@ -77,6 +78,10 @@ stop_servers() {
 baseline_setup() {
 	[ -n "$RETURN_VIA" ] || {
 		fail "H5_RETURN_VIA is required"
+		return 1
+	}
+	[ -n "$PEER_MAC" ] || {
+		fail "H5_PEER_MAC is required"
 		return 1
 	}
 	if chain_exists; then
@@ -147,8 +152,20 @@ baseline_setup() {
 		proto "$ROUTE_PROTO" || {
 		fail "native reverse route"; return 1;
 	}
+	$IP -6 neigh replace "$RETURN_VIA" lladdr "$PEER_MAC" \
+		dev "$UNDERLAY" || {
+		fail "underlay peer neighbor"; return 1;
+	}
 
 	$IPT -t mangle -N H5_BOUNDARY || { fail "H5_BOUNDARY create"; return 1; }
+	$IPT -t mangle -A H5_BOUNDARY -i "$BASELINE_IFACE" \
+		-p ipv6-icmp --icmpv6-type 135 -j ACCEPT || {
+		fail "H5 receiver NS allow"; return 1;
+	}
+	$IPT -t mangle -A H5_BOUNDARY -i "$BASELINE_IFACE" \
+		-p ipv6-icmp --icmpv6-type 136 -j ACCEPT || {
+		fail "H5 receiver NA allow"; return 1;
+	}
 	$IPT -t mangle -A H5_BOUNDARY -i "$UNDERLAY" \
 		-s "$RETURN_VIA/128" -p ipv6-icmp --icmpv6-type 136 \
 		-m comment --comment h5-underlay-na -j ACCEPT || {
@@ -214,6 +231,14 @@ baseline_check() {
 	$IPT -t mangle -S H5_BOUNDARY 2>/dev/null | \
 		grep -q -- 'h5-underlay-na' || {
 		fail "H5 underlay NA rule missing"; rc=1;
+	}
+	$IPT -t mangle -S H5_BOUNDARY 2>/dev/null | \
+		grep -q -- '--icmpv6-type 136' || {
+		fail "H5 ICMPv6 type 136 rule missing"; rc=1;
+	}
+	$IP -6 neigh show "$RETURN_VIA" dev "$UNDERLAY" 2>/dev/null | \
+		grep -q "$PEER_MAC" || {
+		fail "underlay peer neighbor missing"; rc=1;
 	}
 	$IPT -t mangle -S PREROUTING 2>/dev/null | \
 		grep -q -- '-j H5_BOUNDARY' || {

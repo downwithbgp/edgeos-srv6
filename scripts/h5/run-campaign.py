@@ -636,6 +636,7 @@ class H5Campaign:
         self.baseline_cleanup_ok = False
         self.srv6_cleanup_ok = False
         self.h5_staged = False
+        self.h5_peer_mac = ""
 
     # -- campaign metadata -------------------------------------------------
     def plan(self) -> dict:
@@ -839,6 +840,8 @@ class H5Campaign:
 
     def setup_h5_host(self) -> None:
         """Create the dedicated Jayne client h5j1 and its H5 chains."""
+        if not self.h4.ERX_MAC:
+            raise CampaignError("H4_ERX_MAC is not set")
         cmds = [
             f"ip netns add {H5_CLIENT_NS}",
             f"ip -n {H5_CLIENT_NS} link set lo up",
@@ -864,6 +867,8 @@ class H5Campaign:
             f"proto {H5_ROUTE_PROTO}",
             f"ip -n h4j0 -6 route add {H5_CLIENT_ADDR}/128 "
             f"dev {H5_CLIENT_IFACE} proto {H5_ROUTE_PROTO}",
+            f"ip -n h4j0 -6 neigh replace {self.h4.ERX_UL_ADDR} "
+            f"lladdr {self.h4.ERX_MAC} dev h4j0u",
             "ip netns exec h4j0 ip6tables -t mangle -N H5_BOUNDARY",
             "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
             f"-i h4j0u -s {self.h4.ERX_UL_ADDR}/128 "
@@ -890,6 +895,11 @@ class H5Campaign:
         for cmd in cmds:
             if not self.h4.mod.host_ok(cmd):
                 raise CampaignError(f"H5 Jayne baseline setup failed: {cmd}")
+        mac_out = self.h4.mod.host_out("ip -n h4j0 link show h4j0u")
+        mac = re.search(r"link/ether ([0-9a-fA-F:]{17})", mac_out)
+        if not mac:
+            raise CampaignError("H5 h4j0u MAC unavailable")
+        self.h5_peer_mac = mac.group(1)
         h4_route = self.h4.mod.host_out(
             f"ip -n h4j0 -6 route show {H5_BASELINE_ADDR}/128")
         h4_reverse = self.h4.mod.host_out(
@@ -900,6 +910,8 @@ class H5Campaign:
             "ip netns exec h4j0 ip6tables -t mangle -S H5_BOUNDARY")
         inner = self.h4.mod.host_out(
             "ip netns exec h4j0 ip6tables -S H5_INNER")
+        neigh = self.h4.mod.host_out(
+            f"ip -n h4j0 -6 neigh show {self.h4.ERX_UL_ADDR} dev h4j0u")
         problems = []
         if H5_BASELINE_ADDR not in h4_route:
             problems.append("h4j0 baseline route")
@@ -911,6 +923,8 @@ class H5Campaign:
             problems.append("H5_BOUNDARY request rule")
         if f"-s {H5_CLIENT_ADDR}/128" not in inner:
             problems.append("H5_INNER request rule")
+        if self.h4.ERX_MAC not in neigh:
+            problems.append("h4j0u underlay neighbor")
         if problems:
             raise CampaignError(
                 "H5 Jayne baseline check failed: " + ", ".join(problems)
@@ -918,7 +932,8 @@ class H5Campaign:
                 + f"h4_reverse={h4_reverse.strip()!r} "
                 + f"client_route={client_route.strip()!r} "
                 + f"mangle={mangle.strip()[-400:]!r} "
-                + f"inner={inner.strip()[-400:]!r}")
+                + f"inner={inner.strip()[-400:]!r} "
+                + f"neigh={neigh.strip()!r}")
 
     def h5_harness(self, action: str, timeout: int = 60) -> tuple[int, str]:
         """Run the staged H5 harness in the ER-X main namespace."""
@@ -932,6 +947,7 @@ class H5Campaign:
             f"H5_CLIENT_PREFIX={H5_CLIENT_PREFIX} "
             f"H5_UNDERLAY={self.h4.ERX_UL} "
             f"H5_RETURN_VIA={self.h4.MACVLAN_ADDR} "
+            f"H5_PEER_MAC={self.h5_peer_mac} "
             f"H5_ROUTE_PROTO={H5_ROUTE_PROTO} H5_LOG_DIR=/tmp/h4/h5 ")
         return self.h4.guest(f"{env}sh /tmp/h4/h5-harness.sh {action}",
                              timeout=timeout)
@@ -947,6 +963,7 @@ class H5Campaign:
             f"H5_CLIENT_PREFIX={H5_CLIENT_PREFIX} "
             f"H5_UNDERLAY={self.h4.ERX_UL} "
             f"H5_RETURN_VIA={self.h4.MACVLAN_ADDR} "
+            f"H5_PEER_MAC={self.h5_peer_mac} "
             f"H5_ROUTE_PROTO={H5_ROUTE_PROTO} H5_LOG_DIR=/tmp/h4/h5 ")
         rc, out = self.h4.guest(
             f"{env}sh /tmp/h4/h5-harness.sh baseline-setup", timeout=60)

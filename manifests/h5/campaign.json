@@ -11,7 +11,7 @@
   "transport": "existing isolated lab VXLAN VNI 900; macvlan private",
   "h5_harness": {
     "path": "test/h5/h5-harness.sh",
-    "sha256": "e283e0d6a8a50480dabe08db9655cb0cc39ec9dba6dbccf95791289ff833ff09"
+    "sha256": "d43ab37af861f00b048fb5952524c759e53705e2f337a0298dbc5dd1cf2e36fb"
   },
   "retired_h5_harness": {
     "path": "test/h5/h5-harness.sh",
@@ -167,11 +167,28 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 0
+      },
+      {
+        "attempt": 3,
+        "execution_head": "39f96cb353b28742dcf05ac79346a9e2a2e319a6",
+        "started": "2026-12-02T14:12:16Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: the H5 underlay-NA rules received no packets; the h4j0u underlay neighbor and the ER-X receiver-veth ND remained unresolved; the H4 source containment/documentation drop blocks the underlay ND. Add exact static underlay neighbors on both hosts and allow the receiver-veth ND in H5_BOUNDARY.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:15:13Z",
+        "evidence": "private H5 run attempt 3; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
       }
     ],
-    "physical_setup_cycles": 4,
-    "module_insertion_cycles": 2,
+    "physical_setup_cycles": 6,
+    "module_insertion_cycles": 3,
     "performance_exposure_s": 0,
-    "status": "ATTEMPT 2 HARNESS_DEFECT — UNDERLAY NA FIX; RETRY WITHIN WINDOW"
+    "status": "ATTEMPT 3 HARNESS_DEFECT — STATIC UNDERLAY NEIGHBORS + RECEIVER ND FIX; RETRY WITHIN WINDOW"
   }
 }

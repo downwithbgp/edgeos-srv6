@@ -24,6 +24,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -211,7 +212,15 @@ def patch_h4(h4) -> None:
     h4.refuse_existing_state = lambda: None
     h4.physical_resource_gate = lambda phase, raise_on_fail=True: True
     h4.headroom_gate = lambda phase, staged: True
-    h4.setup_host = local_setup
+    def setup_host_local() -> None:
+        local_setup()
+        r = run(["sudo", "-n", "ip", "link", "show", UNDERLAY_ERX])
+        m = re.search(r"link/ether ([0-9a-fA-F:]{17})", r.stdout)
+        if not m:
+            raise RuntimeError("local underlay MAC unavailable")
+        h4.ERX_MAC = m.group(1)
+
+    h4.setup_host = setup_host_local
     h4.stage_guest = lambda: 0
     h4.capture_erx = lambda label: True
     h4.insert_module = lambda: None
