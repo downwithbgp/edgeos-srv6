@@ -3,6 +3,20 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H6 native EdgeOS SRv6 extension — 2026-12-02
+
+- Added the reviewed H6 specification, native `service srv6` and `show srv6`
+  templates, a transactional Perl reconciler with owned state, and read-only
+  `status`/`routes`/`sids`/`segment-lists`/`firewall`/`module`/`config`
+  commands with health and exit codes.
+- Added exact-artifact `edgeos-srv6-kmod` (`mipsel`) and `edgeos-srv6` (`all`)
+  packages, deterministic build/validation tooling and `manifests/h6/package.json`.
+- Added `docs/phase-h6/` architecture, configuration, security, packaging,
+  operations, limitations and qualification records, plus `examples/h6/`.
+- H6 is implemented and off-device qualification is in progress; physical
+  installation, persistent configuration and external SID exposure are not
+  authorized.
+
 ## H5 measured partial campaign — 2026-12-02
 
 - Renewed the H5 campaign under time-bounded standing authorization and corrected the

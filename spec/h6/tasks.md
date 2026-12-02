@@ -1,16 +1,17 @@
 # H6 — implementation and qualification tasks (firewall-fidelity revision)
 
-Status: **SPEC IN REVIEW.** H5 remains PARTIAL — MEASURED AND SAFETY-LIMITED.
-H2–H4 remain PASS. No physical installation, persistent router configuration,
-external SID exposure, H5 saturation, H7 or release is authorized.
+Status: **IMPLEMENTED — OFF-DEVICE QUALIFICATION IN PROGRESS.** H5 remains
+PARTIAL — MEASURED AND SAFETY-LIMITED. H2–H4 remain PASS. No physical
+installation, persistent router configuration, external SID exposure, H5
+saturation, H7 or release is authorized.
 
 ## 1. Spec and review
 
 - [x] Write `spec/h6/requirements.md`.
 - [x] Write `spec/h6/design.md`.
 - [x] Write this task list.
-- [ ] Run an independent review of the H6 spec and resolve blocking findings.
-- [ ] Record the reviewed spec HEAD in `docs/phase-h6/qualification.md`.
+- [x] Run an independent review of the H6 spec and resolve blocking findings.
+- [x] Record the reviewed spec HEAD in `docs/phase-h6/qualification.md`.
 
 ## 2. Native configuration model
 
@@ -132,17 +133,17 @@ removal refuses while enabled; upgrade preserves state; recovery preserved.
 
 ## 5. Operations, examples and documentation
 
-- [ ] Create `templates/op/show/srv6/` and `show srv6`
+- [x] Create `templates/op/show/srv6/` and `show srv6`
       status/routes/sids/segment-lists/firewall/module/config.
-- [ ] Add `--json` status and health/exit codes.
-- [ ] Add `examples/h6/` valid and invalid configurations.
-- [ ] Write `docs/phase-h6/architecture.md`, `configuration.md`, `security.md`,
+- [x] Add `--json` status and health/exit codes.
+- [x] Add `examples/h6/` valid and invalid configurations.
+- [x] Write `docs/phase-h6/architecture.md`, `configuration.md`, `security.md`,
       `packaging.md`, `operations.md`, `limitations.md`,
       `qualification.md`.
-- [ ] Register `docs/phase-h6/` in `scripts/ci/check-docs.py` and the
+- [x] Register `docs/phase-h6/` in `scripts/ci/check-docs.py` and the
       publication audit; link from `docs/README.md` and `CHANGELOG.md`.
 - [ ] Add `manifests/h6/qualification.json` and the package manifest.
-- [ ] Carry residuals by name: SRH presence, SRH-less packet to authorized
+- [x] Carry residuals by name: SRH presence, SRH-less packet to authorized
       SID, HBH subgates, unqualified outer non-first-fragment, H4 `h4u0`
       deviation, no LOCAL chain.
 
