@@ -93,6 +93,20 @@ class StagingBudgetTests(unittest.TestCase):
         self.assertNotIn("RUNTIME_TAR", body)
         self.assertIn("verify_target_utilities", body)
 
+    def test_parse_staging_kb_ignores_the_echoed_buffer(self):
+        out = ("QZ123X57\nroot@EdgeRouter:~# du -sk /tmp/h4 | awk '{print $1}'\n"
+               "5240\t/tmp/h4\nroot@...# echo QZ123X57$?\nQZ123X570\n")
+        self.assertEqual(self.p.parse_staging_kb(out), 5240)
+
+    def test_parse_staging_kb_absent_is_minus_one(self):
+        self.assertEqual(self.p.parse_staging_kb("no du output\n"), -1)
+
+    def test_cleanup_commands_use_the_committed_harness_path(self):
+        source = (HERE / "run-physical.py").read_text(encoding="utf-8")
+        self.assertNotIn("/test/h4/h4-legacy.sh", source)
+        self.assertIn('guest("sh /test/h4-legacy.sh cleanup"', source)
+        self.assertIn('guest("sh /test/h4-legacy.sh module-refs"', source)
+
     def test_staged_footprint_budget_accepts_estimate_and_refuses_overflow(self):
         self.assertTrue(self.p.staging_budget_ok(self.p.STAGING_ESTIMATE_KB))
         self.assertTrue(self.p.staging_budget_ok(
@@ -265,7 +279,7 @@ class AbortPathTests(unittest.TestCase):
         self.scripted([
             ("test -e /tmp/h4/h4-legacy.sh",
              "STAGED=yes\nMODULE=no\nNS=no\n"),
-            ("sh /test/h4/h4-legacy.sh cleanup",
+            ("sh /test/h4-legacy.sh cleanup",
              "H4_LEGACY_CLEANUP PASS\n"),
             ("test -e /tmp/h4 && echo STAGE_PRESENT",
              "STAGE_ABSENT\nMODULE_ABSENT\nNS_ABSENT\n"),

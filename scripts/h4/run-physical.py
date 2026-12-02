@@ -345,8 +345,7 @@ def stage_guest() -> int:
     if rc != 0 or not line_token("TOOLS_OK", out):
         raise RuntimeError("staged tools incomplete")
     rc, out = guest("du -sk /tmp/h4 | awk '{print $1}'")
-    match = re.search(r"(\d+)", out)
-    staged_kb = int(match.group(1)) if match else -1
+    staged_kb = parse_staging_kb(out)
     mod.log(f"H4_PHYSICAL_STAGING_KB {staged_kb if staged_kb >= 0 else 'unavailable'}")
     if not staging_budget_ok(staged_kb):
         raise RuntimeError(
@@ -502,7 +501,7 @@ def cleanup_guest() -> bool:
                        "no experiment namespace")
             return clean
         if staged:
-            rc, out = guest("sh /test/h4/h4-legacy.sh cleanup", timeout=120)
+            rc, out = guest("sh /test/h4-legacy.sh cleanup", timeout=120)
             clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
             if not clean and "H4_LEGACY_CLEANUP RETAIN" in out:
                 mod.record_status("teardown guest experimental state",
@@ -541,7 +540,7 @@ def cleanup_guest() -> bool:
             mod.record("teardown residual state", residual_clean,
                        "independent verification after staging removal")
             return removed and post_ok and residual_clean
-        rc, out = guest("sh /test/h4/h4-legacy.sh module-refs", timeout=30)
+        rc, out = guest("sh /test/h4-legacy.sh module-refs", timeout=30)
         match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
         refs = match.group(1) if match else "unknown"
         if refs != "0":
@@ -696,6 +695,12 @@ def physical_resource_gate(phase: str, raise_on_fail: bool = True) -> bool:
                f"root={values['rootfs_free_kb']} "
                f"tmp={values['tmp_free_kb']} load={values['load']}")
     return True
+
+
+def parse_staging_kb(out: str) -> int:
+    """Parse the du -sk /tmp/h4 output line, not the echoed command buffer."""
+    match = re.search(r"(?m)^(\d+)\s+/tmp/h4\r?$", out)
+    return int(match.group(1)) if match else -1
 
 
 def staging_budget_ok(staged_kb: int) -> bool:
