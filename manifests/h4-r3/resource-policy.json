@@ -124,5 +124,35 @@
   "threshold_proposal": {
     "status": "NOT APPROVED; separate owner decision required",
     "observation": "The physical run's staging alone breached the 96 MB pre-mutation floor, and the measured module/topology/capture delta was about 10 MB. The corrected staging removes the duplicate runtime tar after extraction (measured 15,831,040 bytes no longer duplicated on the target); no other runtime pruning is implemented, and the next run must still demonstrate the approved 96 MB runtime floor. No lower threshold is adopted by this phase."
+  },
+  "staging_budget": {
+    "units": "kB",
+    "peak_staging_allocated_kb": 5240,
+    "staging_estimate_kb": 5376,
+    "staging_tolerance_kb": 512,
+    "experiment_delta_kb": 10304,
+    "safety_margin_kb": 2048,
+    "required_starting_mem_available_kb": 116032,
+    "pre_insertion_required_mem_available_kb": 110656,
+    "measured_physical_baseline_kb": 117364,
+    "headroom_at_measured_baseline_kb": 1332,
+    "derivation": "required_starting = runtime_abort_floor (98304) + staging_estimate (5376) + measured experiment delta (10304) + safety margin (2048) = 116032 kB; the observed physical baseline was 117364 kB, leaving 1332 kB. pre_insertion_required = floor + measured experiment delta + margin = 110656 kB; after staging at the observed baseline 112124 kB remains, leaving 1468 kB. The floor is unchanged; the estimate, delta and margin are planning values, not thresholds.",
+    "measured_vs_estimated": {
+      "measured": [
+        "physical baseline MemAvailable 117364 kB",
+        "experiment-window delta 10304 kB"
+      ],
+      "estimated": [
+        "staging allocation 5240 kB (page-rounded from artifact sizes)",
+        "safety margin 2048 kB"
+      ]
+    },
+    "composition": {
+      "static_timeout_busybox_kb": 2476,
+      "mips_tools_kb": 2700,
+      "module_harness_wrapper_invariants_kb": 64,
+      "target_userspace_reused": "/sbin/ip, /bin/ping6, /sbin/ip6tables, busybox df/cut (sha256-verified)"
+    },
+    "enforcement": "The physical controller checks the required starting headroom before any staging and the required pre-insertion headroom immediately before insmod; a shortfall aborts before mutation. After staging it measures du -sk /tmp/h4 and refuses to insert when the measured footprint exceeds the estimate plus tolerance."
   }
 }

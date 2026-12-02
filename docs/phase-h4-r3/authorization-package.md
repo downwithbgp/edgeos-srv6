@@ -27,8 +27,13 @@ successful H4-B–H4-G and teardown evidence is preserved and is not downgraded.
   still runs fail-closed.
 - **Resource gates:** starting, pre-mutation, runtime warning/abort and post-teardown gates
   are enforced actively, not sampled. A violated gate prevents the next checkpoint.
-- **Staging and evidence:** the duplicate runtime tar is removed after extraction; evidence
-  is collected before staging removal; the post-teardown gate runs after it.
+- **Staging and evidence:** the 15.8 MB runtime tar and the 15.4 MB extracted duplicate
+  are gone. The target's own EdgeOS 3.0.1 userspace (`/sbin/ip`, `/bin/ping6`,
+  `/sbin/ip6tables`, BusyBox `df`/`cut`) is reused under sha256 verification and the run
+  refuses on any mismatch; only the experiment's files are staged (5,240 kB allocated,
+  5,376 kB planning estimate). The static bounded `timeout` is staged only because EdgeOS
+  has none. Evidence is collected before staging removal and the post-teardown gate runs
+  after it.
 - **Preflight:** stale module, stale namespace and stale `/tmp/h4` are refused rather than
   silently cleaned.
 - **No change** to the candidate, kernel module, mutation manifest, transport, firewall
@@ -50,12 +55,17 @@ custody are as previously approved. The readable boundary is in
 | Pre-mutation | Same as starting | `manifests/h4-r3/resource-policy.json` |
 | Runtime abort | Same floors, evaluated before and after every checkpoint | Same |
 | Runtime warning | `MemAvailable` < 131,072 kB, rootfs < 122,880 kB, `/tmp` < 81,920 kB or load ≥ 4 → `WARN` only | Explicit headroom, not a redefinition |
+| Starting headroom | `MemAvailable` ≥ 116,032 kB = floor 98,304 + staging 5,376 + measured delta 10,304 + margin 2,048; checked before any staging | `manifests/h4-r3/resource-policy.json` `staging_budget` |
+| Pre-insertion headroom | `MemAvailable` ≥ 110,656 kB = floor + delta + margin; checked immediately before `insmod` with the measured staging substituted | Same |
 | Post-teardown | Same floors, after the experiment staging is removed | Same |
 
 The failed run's staging alone dropped `MemAvailable` to 84,376 kB before mutation and the
-runtime minimum was 74,072 kB; the corrected staging removes the 15,831,040-byte duplicate
-tar. No threshold is lowered, and the failed run is not reclassified. A threshold change,
-if wanted, requires a separate owner decision.
+runtime minimum was 74,072 kB. The corrected package's planned peak is 5,376 kB against a
+117,364 kB measured baseline: 116,032 kB required before staging (1,332 kB headroom) and
+110,656 kB required before insertion (1,468 kB headroom after the measured 5,240 kB
+staging). The post-staging `du -sk /tmp/h4` is checked against the budget before the
+single `insmod`. No threshold is lowered, and the failed run is not reclassified. A
+threshold change, if wanted, requires a separate owner decision.
 
 ## 5. Abort behaviour
 

@@ -63,3 +63,39 @@ observations; they are not promoted to security PASS.
   `g-hbh.out` and the R3 full-run logs on Jayne.
 - The R3 publication-safe regression summary is
   [`../../manifests/h4-r3/regression.json`](../../manifests/h4-r3/regression.json).
+
+## 6. Accounting for the 38 classified observations
+
+Each final rehearsal records `148 PASS / 0 FAIL / 38 classified` (identical in both
+runs). The machine-readable accounting is
+[`../../manifests/h4-r3/classification.json`](../../manifests/h4-r3/classification.json).
+
+| Category | Classifications | Count | Why |
+|---|---|---|---|
+| Resource/operational | `NOT_APPLICABLE` ×34 | 34 | The Malta initramfs does not expose the ER-X `rootfs`/`/tmp` floors: 2 at starting, 2 pre-mutation, 28 at runtime pre/post A–G, 2 post-teardown. The physical controller evaluates the storage floors on the target. |
+| Resource warnings | none | 0 | No runtime warning threshold was crossed in either run; warnings would be recorded `WARN` and never abort. |
+| Packet-behaviour limitations | 2 `UNSUPPORTED`, 1 `NATIVE_REJECTION`, 1 `NOT_QUALIFIED` | 4 | The two raw-injection cases, the Destination Options case and the Hop-by-Hop case in H4-G. |
+| **Total** | | **38** | |
+
+### Reconciliation with the physical report
+
+The physical H4-G record has four classified observations: two raw-injection deliveries
+(`OBSERVED`), one Destination Options delivery (`OBSERVED`) and one Hop-by-Hop
+`NOT_QUALIFIED` case. The reference records the same four cases as 2 `UNSUPPORTED`
+(no decap), 1 `NATIVE_REJECTION` (dropped after the boundary allow) and 1
+`NOT_QUALIFIED` (dropped before the boundary allow).
+
+| Case | Physical (recorded) | Reference (recorded) | Preserved outcome |
+|---|---|---|---|
+| Raw SRH-bearing, authorized SID | `OBSERVED` delivered | `UNSUPPORTED` | Distinct environment-specific results; not reconciled into a shared PASS |
+| Raw SRH-less, authorized SID | `OBSERVED` delivered | `UNSUPPORTED` | Same |
+| Destination Options | `OBSERVED` delivered | `NATIVE_REJECTION` | Same |
+| Hop-by-Hop | `NOT_QUALIFIED` | `NOT_QUALIFIED` | Both not qualified; no delivery, no allow-counter increment |
+
+The discriminating variables are the injector path (physical macvlan with the ER-X
+destination MAC vs the reference bridge with the broadcast MAC) and the kernel build.
+The physical deliveries show the physical kernel's End.DT6 decapsulating frames the
+reference kernel does not; they do not establish a production security property, are
+not promoted to a security PASS, and the stock-core validator residual remains
+unwaived. No discriminating cross-environment test exists yet, and R3 performs no
+physical retry to obtain one.

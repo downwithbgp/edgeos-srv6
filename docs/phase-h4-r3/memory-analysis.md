@@ -37,7 +37,11 @@ read-only evidence, not a retrospective change to the failed run.
 | Kernel module memory | not isolated | unavailable |
 
 The staging runtime (including the duplicate 15.8 MB runtime tar) and its tmpfs/page-cache
-footprint account for the largest measured component. The slab/SUnreclaim values are
+footprint account for the largest measured component. That duplicate is removed in the
+corrected package: the target userspace is reused under hash verification and only the
+experiment's own files are staged (5,240 kB allocated; see
+[`staging-footprint.md`](staging-footprint.md)). The ER-X measurements remain the only
+evidence for MT7621 memory; the Malta guest's values are not used for that purpose. The slab/SUnreclaim values are
 unchanged within measurement noise; there is **no evidence of a leak**. No production
 cache was dropped and no unrelated workload was terminated.
 

@@ -14,7 +14,8 @@ its checkpoint/receiver/counter/teardown assertions, and adds:
 - the committed physical session parser (CRLF + line-anchored tokens);
 - the EdgeOS-compatible bounded ``h4-ping6`` wrapper;
 - mandatory checkpoint abort and active resource gates;
-- the minimal physical staging (runtime tar extracted then removed);
+- the minimal physical staging (the target's own qualified userspace is
+  reused under sha256 verification; only the experiment's files are staged);
 - evidence collection to Jayne before staging removal;
 - the fail-closed teardown and production-invariant comparisons.
 """
@@ -51,11 +52,24 @@ ERX_MAC = os.environ.get("H4_ERX_MAC", "")
 UNDERLAY_PREFIX = os.environ.get("H4_UNDERLAY_PREFIX", "")
 
 CANDIDATE_SHA = "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
+# The target already runs the exact EdgeOS 3.0.1 (ER-e50.v3.0.1.5862409)
+# userspace that the previous run staged.  Reuse it, bound by these hashes;
+# any mismatch refuses the run instead of duplicating 15 MB in tmpfs.
+FIRMWARE_UTILS = {
+    "/sbin/ip": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
+    "/bin/ping6": "7bd2619104f0e900cee477c0313d3d11068424ab09a1fc5cc2cabfff04b38e4c",
+    "/sbin/ip6tables": "066b447c5c2165523724de7f71774d241ada7e9af8bafc2da55a61fa131dfc80",
+    "/bin/busybox": "9d7ca334562a333de391f7b0337ddbfe223229055dc2adf00c56ac1d4b12d770",
+}
+# Planning budget: page-allocated staging (5,240 kB) plus directory overhead.
+STAGING_ESTIMATE_KB = 5376
+STAGING_TOLERANCE_KB = 512
+EXPERIMENT_DELTA_KB = 10304   # measured in the physical H4 run
+SAFETY_MARGIN_KB = 2048
 HARNESS_PATH = REPO / "test" / "h4" / "h4-legacy.sh"
 WRAPPER_PATH = REPO / "test" / "h4" / "h4-ping6"
 CANDIDATE_LOCAL = REPO / ".work" / "sr-iv-b" / "module-mips" / "srv6_core.ko"
 MIPS_TOOLS = REPO / ".work" / "h4" / "tools"
-RUNTIME_TAR = REPO / ".work" / "h4" / "edgeos-runtime.tar"
 STATIC_BUSYBOX = REPO / ".work" / "sr-iii-c" / "malta-root" / "bin" / "busybox"
 WORK = Path(os.environ.get("H4_PHYSICAL_WORK",
                            Path.home() / "edgeos-srv6-private" / "h4" / "run"))
@@ -209,7 +223,8 @@ def guest_env() -> str:
     return (f"H4_UNDERLAY={ERX_UL} H4_LOCAL={ERX_UL_ADDR} "
             f"H4_PEER={MACVLAN_ADDR} H4_PEER_XFER={MACVLAN_ADDR} "
             "H4_TRANSFER_ROUTE=0 H4_ALL_SEG6=0 H4_UL_SEG6=0 "
-            "H4_SKIP_TUNSRC=1 H4_PING6=/bin/ping6 "
+            "H4_SKIP_TUNSRC=1 H4_IP=/sbin/ip H4_IP6TABLES=/sbin/ip6tables "
+            "H4_PING6=/bin/ping6 "
             f"H4_TIMEOUT=/tmp/h4/bin/timeout H4_TEST_PREFIX={UNDERLAY_PREFIX} ")
 
 
@@ -223,9 +238,8 @@ def open_session() -> None:
         raise RuntimeError(f"root shell unavailable: {out[-300:]}")
     rc, out = guest(
         "export PATH=/tmp/h4/bin:/sbin:/usr/sbin:/usr/bin:/bin; "
-        "export LD_LIBRARY_PATH=/tmp/h4/runtime/lib/mipsel-linux-gnu:"
-        "/tmp/h4/runtime/lib; "
-        "export H4_IP6TABLES=/tmp/h4/bin/ip6tables H4_TOOLS=/tmp/h4/bin "
+        "export H4_IP=/sbin/ip H4_IP6TABLES=/sbin/ip6tables "
+        "H4_TOOLS=/tmp/h4/bin "
         f"H4_UNDERLAY={ERX_UL} H4_LOCAL={ERX_UL_ADDR} "
         f"H4_PEER={MACVLAN_ADDR} H4_PEER_XFER={MACVLAN_ADDR} "
         "H4_TRANSFER_ROUTE=0 H4_ALL_SEG6=0 H4_UL_SEG6=0 H4_SKIP_TUNSRC=1 "
@@ -256,32 +270,60 @@ def _ssh(cmd: str, timeout: int = 30) -> subprocess.CompletedProcess:
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
 
 
-def stage_guest() -> None:
-    """Stage the minimal physical artifacts; remove the duplicate runtime tar."""
-    r = _ssh("mkdir -p /tmp/h4/bin /tmp/h4/runtime /tmp/h4/caps "
-             "/tmp/h4/prior /tmp/h4/private")
+def verify_target_utilities() -> None:
+    """Bind the run to the target's own qualified EdgeOS userspace."""
+    rc, out = guest(
+        "sha256sum /sbin/ip /bin/ping6 /sbin/ip6tables /bin/busybox")
+    missing = [path for path, sha in FIRMWARE_UTILS.items()
+               if not re.search(
+                   rf"(?m)^{re.escape(sha)}\s+{re.escape(path)}$", out)]
+    if rc != 0 or missing:
+        raise RuntimeError(
+            "target userspace does not match the qualified EdgeOS 3.0.1 "
+            "firmware: " + (", ".join(missing) or out[-300:]))
+    mod.record("staging target utilities verified", True,
+               ",".join(FIRMWARE_UTILS))
+
+
+def stage_guest() -> int:
+    """Stage only the experiment's own files; reuse the target userspace.
+
+    The previous package uploaded a 15.8 MB runtime tar and extracted a
+    15.4 MB duplicate into tmpfs.  The target already runs the exact
+    firmware userspace, so it is reused under hash verification and only
+    the experiment's own artifacts (module, harness, wrapper, tools,
+    invariant script and, because EdgeOS has no ``timeout``, the static
+    bounded-timeout BusyBox) are staged.
+    """
+    r = _ssh("mkdir -p /tmp/h4/bin /tmp/h4/caps /tmp/h4/prior /tmp/h4/private")
     if r.returncode != 0:
         raise RuntimeError(f"staging mkdir: {r.stdout[-300:]}")
-    if not RUNTIME_TAR.is_file():
-        mod.build_runtime()
-    _scp(RUNTIME_TAR, "/tmp/h4/edgeos-runtime.tar")
+    verify_target_utilities()
     _scp(CANDIDATE_LOCAL, "/tmp/h4/srv6_core.ko")
     _scp(HARNESS_PATH, "/tmp/h4/h4-legacy.sh")
     _scp(WRAPPER_PATH, "/tmp/h4/bin/h4-ping6")
     for name in ("sr6inject", "srv6sniff", "udp6", "tcp6"):
         _scp(MIPS_TOOLS / name, f"/tmp/h4/bin/{name}")
-    _scp(STATIC_BUSYBOX, "/tmp/h4/bin/busybox")
     _scp(REPO / "scripts" / "h3" / "capture-invariants.sh",
          "/tmp/h4/bin/capture-invariants.sh")
     rc, out = guest(
-        "tar -xf /tmp/h4/edgeos-runtime.tar -C /tmp/h4/runtime && "
-        "rm -f /tmp/h4/edgeos-runtime.tar && "
-        "ln -sf busybox /tmp/h4/bin/timeout && "
-        "ln -sf ../runtime/sbin/ip6tables /tmp/h4/bin/ip6tables && "
-        "chmod +x /tmp/h4/bin/* /tmp/h4/h4-legacy.sh && "
-        "echo H4_STAGE_OK", timeout=120)
+        "if command -v timeout >/dev/null 2>&1; then "
+        "ln -sf \"$(command -v timeout)\" /tmp/h4/bin/timeout; "
+        "echo TIMEOUT_PRESENT; else echo TIMEOUT_ABSENT; fi")
+    if line_token("TIMEOUT_ABSENT", out):
+        _scp(STATIC_BUSYBOX, "/tmp/h4/bin/busybox")
+        guest("ln -sf busybox /tmp/h4/bin/timeout")
+    rc, out = guest(
+        "/tmp/h4/bin/timeout -t 1 sh -c 'exit 0' >/dev/null 2>&1 "
+        "&& echo TIMEOUT_BB || { /tmp/h4/bin/timeout 1 sh -c 'exit 0' "
+        ">/dev/null 2>&1 && echo TIMEOUT_CORE || echo TIMEOUT_FAIL; }")
+    if rc != 0 or not (line_token("TIMEOUT_BB", out)
+                       or line_token("TIMEOUT_CORE", out)):
+        raise RuntimeError(f"timeout provider failed: {out[-300:]}")
+    rc, out = guest("chmod +x /tmp/h4/bin/* /tmp/h4/h4-legacy.sh && "
+                    "echo H4_STAGE_OK")
     if rc != 0 or not line_token("H4_STAGE_OK", out):
-        raise RuntimeError(f"staging extract failed: {out[-500:]}")
+        raise RuntimeError(f"staging failed: {out[-500:]}")
     rc, out = guest(
         "sha256sum /tmp/h4/srv6_core.ko /tmp/h4/h4-legacy.sh "
         "/tmp/h4/bin/h4-ping6")
@@ -297,25 +339,29 @@ def stage_guest() -> None:
     rc, out = guest(
         "test -x /tmp/h4/bin/sr6inject && test -x /tmp/h4/bin/srv6sniff "
         "&& test -x /tmp/h4/bin/udp6 && test -x /tmp/h4/bin/tcp6 "
-        "&& test -x /tmp/h4/bin/ip6tables && test -x /tmp/h4/bin/timeout "
-        "&& test -x /tmp/h4/bin/h4-ping6 && "
-        "echo TOOLS_OK")
+        "&& test -x /sbin/ip && test -x /sbin/ip6tables "
+        "&& test -x /bin/ping6 && test -x /tmp/h4/bin/timeout "
+        "&& test -x /tmp/h4/bin/h4-ping6 && echo TOOLS_OK")
     if rc != 0 or not line_token("TOOLS_OK", out):
         raise RuntimeError("staged tools incomplete")
     rc, out = guest("du -sk /tmp/h4 | awk '{print $1}'")
-    staging_kb = re.search(r"(\d+)", out)
-    mod.log(f"H4_PHYSICAL_STAGING_KB {staging_kb.group(1) if staging_kb else 'unavailable'}")
-    rc, out = guest("/bin/ping6 -V; /tmp/h4/runtime/sbin/ip6tables -V")
+    match = re.search(r"(\d+)", out)
+    staged_kb = int(match.group(1)) if match else -1
+    mod.log(f"H4_PHYSICAL_STAGING_KB {staged_kb if staged_kb >= 0 else 'unavailable'}")
+    if not staging_budget_ok(staged_kb):
+        raise RuntimeError(
+            f"staged footprint {staged_kb} kB exceeds the budget "
+            f"{STAGING_ESTIMATE_KB}+{STAGING_TOLERANCE_KB} kB")
+    rc, out = guest("/sbin/ip -V; /bin/ping6 -V; /sbin/ip6tables -V")
     mod.log("H4_PHYSICAL_STAGE_RUNTIME " + out.strip().replace("\n", " | ")[-400:])
     rc, out = guest("cat /proc/sys/kernel/tainted")
     mod.log(f"H4_PREINSMOD_TAINT {out.strip()}")
-
+    return staged_kb
 
 def capture_erx(label: str) -> bool:
     rc, out = guest(
         "sudo -n env PATH=/tmp/h4/bin:/sbin:/usr/sbin:/usr/bin:/bin "
-        "LD_LIBRARY_PATH=/tmp/h4/runtime/lib/mipsel-linux-gnu:"
-        "/tmp/h4/runtime/lib H3_IP=/sbin/ip H3_MODULE=srv6_core "
+        "H3_IP=/sbin/ip H3_MODULE=srv6_core "
         f"H3_VTYSH=vtysh vbash /tmp/h4/bin/capture-invariants.sh {label} "
         f"/tmp/h4/private/invariants/{label}", timeout=120)
     ok = rc == 0 and f"H3_INVARIANTS_OK label={label}" in out
@@ -536,6 +582,36 @@ def physical_resource_gate(phase: str, raise_on_fail: bool = True) -> bool:
                f"mem={values['mem_available_kb']} "
                f"root={values['rootfs_free_kb']} "
                f"tmp={values['tmp_free_kb']} load={values['load']}")
+    return True
+
+
+def staging_budget_ok(staged_kb: int) -> bool:
+    """True when the measured staging stays within the planned budget."""
+    return 0 <= staged_kb <= STAGING_ESTIMATE_KB + STAGING_TOLERANCE_KB
+
+
+def required_start_kb(floor_kb: int, staging_kb: int,
+                      delta_kb: int = EXPERIMENT_DELTA_KB,
+                      margin_kb: int = SAFETY_MARGIN_KB) -> int:
+    """MemAvailable required before staging so the run stays above the floor."""
+    return floor_kb + staging_kb + delta_kb + margin_kb
+
+
+def headroom_gate(phase: str, staging_kb: int) -> bool:
+    """Check required headroom before staging and before insertion."""
+    floor = int(mod.RESOURCE_POLICY.get("phases", {})
+                .get("runtime_abort", {}).get("mem_available_kb_min", 0))
+    values = physical_resource_state()
+    name = f"headroom gate {phase}"
+    need = required_start_kb(floor, staging_kb)
+    ok = (values is not None and floor > 0
+          and values["mem_available_kb"] >= need)
+    detail = (f"mem={values['mem_available_kb'] if values else 'unavailable'} "
+              f"need>={need} floor={floor} staging={staging_kb} "
+              f"delta={EXPERIMENT_DELTA_KB} margin={SAFETY_MARGIN_KB}")
+    mod.record(name, ok, detail)
+    if not ok:
+        raise mod.CheckpointFailure(name)
     return True
 
 
@@ -982,8 +1058,18 @@ def preflight() -> int:
         rc, stage_out = guest("test -e /tmp/h4 && echo STALE || echo CLEAN")
         stage_ok = line_token("CLEAN", stage_out)
         print("H4_PREFLIGHT_STAGE " + ("CLEAN" if stage_ok else "STALE"))
+        rc, util_out = guest(
+            "sha256sum /sbin/ip /bin/ping6 /sbin/ip6tables /bin/busybox")
+        util_missing = [path for path, sha in FIRMWARE_UTILS.items()
+                        if not re.search(
+                            rf"(?m)^{re.escape(sha)}\s+{re.escape(path)}$",
+                            util_out)]
+        util_ok = rc == 0 and not util_missing
+        print("H4_PREFLIGHT_TARGET_UTILS "
+              + ("PASS" if util_ok else "FAIL " + ",".join(util_missing)))
         print("H4_PREFLIGHT_RESOURCE " + json.dumps(state, sort_keys=True))
-        ok = state is not None and module_ok and ns_ok and local_ok and stage_ok
+        ok = (state is not None and module_ok and ns_ok and local_ok
+              and stage_ok and util_ok)
         print("H4_PREFLIGHT_PASS" if ok else "H4_PREFLIGHT_FAIL")
         return 0 if ok else 1
     except Exception as exc:  # noqa: BLE001
@@ -1010,9 +1096,11 @@ def execute(args) -> int:
     try:
         open_session()
         physical_resource_gate("starting")
+        headroom_gate("pre-staging", STAGING_ESTIMATE_KB)
         setup_host()
-        stage_guest()
+        staged_kb = stage_guest()
         physical_resource_gate("pre-mutation")
+        headroom_gate("pre-insertion", staged_kb)
         capture_erx("pre")
         insert_module()
         setup_guest()

@@ -26,6 +26,11 @@ sampler:
 
 - `starting` after the SSH session is established and before the Jayne setup/staging.
 - `pre-mutation` after staging and before the single `insmod`.
+- `headroom pre-staging` before any staging: `MemAvailable` must cover the runtime floor,
+  the planned staging (5,376 kB), the measured experiment delta (10,304 kB) and the
+  2,048 kB safety margin (116,032 kB in total).
+- `headroom pre-insertion` immediately before `insmod`: the same sum with the measured
+  staging footprint substituted for the estimate (110,656 kB at the observed baseline).
 - `runtime` before and after every checkpoint (the Malta guest enforces memory/load and
   classifies target storage as `NOT_APPLICABLE`; the ER-X enforces all four directly).
 - `post-teardown` after the module removal and after the experiment's own staging has been
@@ -59,13 +64,16 @@ the ER-X.
 ## 4. Physical evidence and staging reduction
 
 The original physical run's measured timeline is in
-[`memory-analysis.md`](memory-analysis.md). The staging alone breached the 96 MB
+[`memory-analysis.md`](memory-analysis.md); the corrected package is itemized in
+[`staging-footprint.md`](staging-footprint.md). The staging alone breached the 96 MB
 pre-mutation floor; the runtime minimum was 74,072 kB; the post-removal follow-up was
-117,164 kB. The physical controller now stages the runtime, removes the duplicate runtime
-tar immediately, uses the exact EdgeOS BusyBox `df`/`cut`, collects evidence to Jayne
-before staging removal, and evaluates the post-teardown gate after the staging is gone.
-The remaining runtime requirement can only be demonstrated by the next owner-authorized
-physical run.
+117,164 kB. The package is now reduced from a 36,068 kB planned peak (15,831,040-byte
+runtime tar plus a 15,400 kB extracted duplicate) to 5,376 kB by reusing the target's own
+sha256-verified EdgeOS 3.0.1 userspace and staging only the experiment's files; the
+static bounded `timeout` remains because EdgeOS has none. The controller checks the
+required starting headroom before staging, the pre-insertion headroom immediately before
+`insmod`, and the measured `du -sk /tmp/h4` footprint against the budget. The remaining
+runtime requirement can only be demonstrated by the next owner-authorized physical run.
 
 The original physical run is **FAIL**; it is not retrospectively compliant. A lower
 runtime threshold is a separate owner decision and is not adopted here.

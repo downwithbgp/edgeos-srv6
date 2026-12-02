@@ -26,6 +26,7 @@ check:
 	@sh test/h4/test-h4-ping6.sh
 	@python3 scripts/h4/test_physical_session.py
 	@python3 scripts/h4/test_checkpoint_contract.py
+	@python3 scripts/h4/test_staging_budget.py
 	@python3 scripts/h3/test-compare-invariants.py
 	@python3 scripts/ci/check-publication.py
 	@python3 scripts/ci/check-licenses.py

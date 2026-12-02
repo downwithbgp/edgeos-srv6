@@ -3,6 +3,27 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4-R3 resource feasibility closure — 2026-12-02
+
+- Resolve the remaining staging-feasibility question without a physical retry. The
+  previous package duplicated a 15,831,040-byte runtime tar and a 15,400 kB extracted
+  runtime in tmpfs (measured Shmem attribution 31,392 kB against a 96 MB floor).
+- Itemize the package, measure the real ELF closure (11 files, 2,917 kB) and reduce
+  the planned peak from 36,068 kB to 5,376 kB by reusing the target's own EdgeOS 3.0.1
+  userspace (`/sbin/ip`, `/bin/ping6`, `/sbin/ip6tables`, BusyBox `df`/`cut`) under
+  sha256 verification, staging only the experiment's files and keeping the static
+  bounded `timeout` only because EdgeOS has none.
+- Enforce the required headroom before staging (116,032 kB) and immediately before
+  insertion (110,656 kB) against the measured 117,364 kB baseline, with a post-staging
+  `du -sk` budget check; the runtime floor is unchanged and no threshold is relaxed.
+- Account for all 38 classified observations (34 Malta storage-floor exemptions, 0
+  warnings, 4 packet-behaviour limitations) and reconcile the physical `OBSERVED`
+  deliveries with the reference `UNSUPPORTED`/`NATIVE_REJECTION` outcomes without
+  promoting anything to a security PASS.
+- Verification: 12 staging-budget tests including a scripted staging rehearsal, make
+  check, publication audit and a complete clean rehearsal at 148/0/38 on the reduced
+  tree. No physical mutation, module insertion, threshold change, waiver or H5.
+
 ## H4-R3 off-device remediation — 2026-12-02
 
 - Correct the physical FAIL without a physical retry. The EdgeOS root shell `ping6` alias

@@ -18,9 +18,10 @@ re-run. R3 performed no physical mutation or retry.
   84,376 kB before the module was present; the runtime minimum was 74,072 kB. The five
   explicit gates are enforced actively; the injected resource abort starts no B–G. The
   failed run is not redefined as compliant.
-- **Staging/evidence:** the physical controller stages the runtime, removes the duplicate
-  tar, collects evidence to Jayne before staging removal, and runs the post-teardown gate
-  after the staging is gone.
+- **Staging/evidence:** the physical controller reuses the target's own verified
+  EdgeOS 3.0.1 userspace and stages only the experiment's files, cutting the planned peak
+  from 36,068 kB to 5,376 kB; evidence is collected to Jayne before staging removal and
+  the post-teardown gate runs after the staging is gone.
 - **Parser:** CRLF normalization and whole-line token matching remove the two pre-mutation
   false aborts; 16 regression tests cover them.
 - **Boundary observations:** the four physical/reference differences are recorded as
@@ -36,6 +37,7 @@ re-run. R3 performed no physical mutation or retry.
 | H4_R3_RESOURCES | PASS — active gates, injected resource abort, memory analysis |
 | H4_R3_BOUNDARY | PREPARED — analysis only; no security PASS; residual unwaived |
 | H4_R3_REGRESSION | PASS — two clean full runs 148/0/38, injections and drills |
+| H4_R3_FEASIBILITY | PASS — package itemized, reduced to 5,240 kB, budget enforced |
 | H4_R3_CONTROLLER | PREPARED — owner-guarded; not executed |
 | H4_R3_REVIEW | PASS — independent review, blocking findings resolved |
 | H4_R3_OWNER_GATE | **RENEWED AUTHORIZATION REQUIRED** |
@@ -51,6 +53,7 @@ The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it
 | [`checkpoint-enforcement.md`](checkpoint-enforcement.md) | Root cause of the continued run, corrected abort contract and injected evidence |
 | [`memory-analysis.md`](memory-analysis.md) | Physical memory timeline, attribution and unavailable measurements |
 | [`resource-policy.md`](resource-policy.md) | Five resource phases, active enforcement, injection and threshold proposal |
+| [`staging-footprint.md`](staging-footprint.md) | Exact staged package, itemized footprint, reuse verification and the conservative budget |
 | [`boundary-observations.md`](boundary-observations.md) | Reference vs physical raw-injection and extension-header dispositions |
 | [`regression.md`](regression.md) | Two clean full runs, injected aborts, drills and reference-environment corrections |
 | [`review.md`](review.md) | Independent-review findings and resolution |
