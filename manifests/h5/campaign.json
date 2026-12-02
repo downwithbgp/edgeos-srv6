@@ -133,6 +133,19 @@
     "maintenance_deadline": "2026-12-02T16:30:00Z",
     "deadline_confirmed_by": "owner",
     "restoration_reserve_minutes": 10,
+    "reduced_matrix": {
+      "approved_by": "owner",
+      "approved_at": "2026-12-02T14:52:00Z",
+      "reason": "attempt 7 production connectivity loss at 64-byte/100 Mbit/s; reduce the packet-rate exposure",
+      "max_pps": 20000,
+      "max_rate_mbps_by_size": {
+        "64": 10,
+        "512": 50,
+        "1280": 100
+      },
+      "tcp_rate_limit_mbps": 50,
+      "attempt": 8
+    },
     "attempts": [
       {
         "attempt": 1,
@@ -303,6 +316,6 @@
     "physical_setup_cycles": 14,
     "module_insertion_cycles": 7,
     "performance_exposure_s": 75,
-    "status": "ATTEMPT 7 SAFETY STOP — PRODUCTION CONNECTIVITY LOSS AT 64B/100 Mbit/s; OWNER DECISION REQUIRED"
+    "status": "ATTEMPT 8 READY — OWNER-APPROVED REDUCED SAFE MATRIX; RESUME WITHIN WINDOW"
   }
 }

@@ -279,7 +279,7 @@ def prepare(failure: bool) -> tuple[object, object, Path]:
     rc.load_h4 = lambda: h4
     rc.Watchdog = DummyWatchdog
     campaign = rc.H5Campaign(attempt=1, max_seconds=1800,
-                             max_mbps=50, max_pps=10000)
+                             max_mbps=50, max_pps=20000)
     campaign.cases = reduced_cases(rc)
     campaign.post_verify = lambda: local_post_verify(campaign)
 

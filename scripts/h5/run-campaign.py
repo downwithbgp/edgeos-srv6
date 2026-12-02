@@ -54,6 +54,9 @@ H5_END_SID = "2001:db8:9001:100::4"
 H5_END_SERVICE = "2001:db8:4000::14"
 H5_MAX_MBPS = 400
 H5_MAX_PPS = 100000
+H5_SAFE_PPS = 20000
+H5_SAFE_RATE_MBPS = {64: 10, 512: 50, 1280: 100}
+H5_TCP_RATE_MBPS = 50
 H5_DURATION = 10
 H5_WARMUP = 3
 H5_CASE_LIMIT = 30
@@ -324,7 +327,7 @@ def build_cases() -> list[Case]:
             client_ns=H5_CLIENT_NS,
             dest=("2001:db8:4000::11"
                   if path == "srv6-end-dt6-sid1" else H5_BASELINE_ADDR),
-            size=0, rate_mbps=0, duration=H5_DURATION, warmup=0))
+            size=0, rate_mbps=H5_TCP_RATE_MBPS, duration=H5_DURATION, warmup=0))
 
     for path, dest in (
             ("ipv6-vxlan-latency", H5_BASELINE_ADDR),
@@ -637,6 +640,30 @@ def case_limit(case: Case) -> int:
     return case.duration + case.warmup + 15
 
 
+def case_pps(case: Case) -> float | None:
+    """Offered packet rate for a rate-limited UDP case, if applicable."""
+    if case.proto != "udp" or case.size <= 0 or case.rate_mbps <= 0:
+        return None
+    return case.rate_mbps * 1_000_000 / (case.size * 8)
+
+
+def case_safe(case: Case, max_pps: int = H5_SAFE_PPS) -> bool:
+    """True when the case stays inside the owner-approved reduced exposure.
+
+    Attempt 7 showed that 64-byte traffic above 10 Mbit/s saturates the ER-X
+    management plane and disrupts production.  The reduced matrix caps both
+    the offered rate per payload size and the resulting packet rate.  TCP is
+    rate-limited separately at H5_TCP_RATE_MBPS by the client command.
+    """
+    if case.proto != "udp" or case.size <= 0 or case.rate_mbps <= 0:
+        return True
+    cap = H5_SAFE_RATE_MBPS.get(case.size)
+    if cap is not None and case.rate_mbps > cap:
+        return False
+    pps = case_pps(case)
+    return pps is not None and pps <= max_pps
+
+
 class H5Campaign:
     def __init__(self, attempt: int, max_seconds: int,
                  max_mbps: int, max_pps: int):
@@ -647,6 +674,7 @@ class H5Campaign:
         self.max_pps = max_pps
         self.cases = build_cases()
         self.results: list[dict] = []
+        self.skipped: list[dict] = []
         self.aborted = False
         self.stop_reason = ""
         self.deadline = CampaignDeadline(max_seconds, H5_RESTORE_RESERVE)
@@ -1320,9 +1348,25 @@ class H5Campaign:
                 break
             self.h4.mod.log(
                 f"H5_CASE_START {index}/{len(selected)} {case.id}")
+            skip_reason = None
             if case.rate_mbps > self.max_mbps:
+                skip_reason = "rate exceeds --max-mbps"
+            elif not case_safe(case, self.max_pps):
+                skip_reason = "reduced safety matrix"
+            if skip_reason:
+                pps = case_pps(case)
+                self.skipped.append({
+                    "id": case.id, "size": case.size,
+                    "rate_mbps": case.rate_mbps,
+                    "pps": round(pps, 1) if pps is not None else None,
+                    "reason": skip_reason,
+                })
+                self.h4.mod.record_status(
+                    "H5 case skipped safety cap", "SKIP",
+                    f"{case.id}: {skip_reason}")
                 self.h4.mod.log(
-                    f"H5_CASE_SKIP {case.id} rate exceeds --max-mbps")
+                    f"H5_CASE_SKIP {case.id} {skip_reason} "
+                    f"(size={case.size} rate={case.rate_mbps} pps={pps})")
                 continue
             try:
                 self.run_case(case)
@@ -1412,7 +1456,9 @@ class H5Campaign:
                     base += f" -B {source}"
                 if case.proto == "udp":
                     base += f" -u -b {case.rate_mbps}M -l {case.size}"
-                elif case.direction == "reverse":
+                elif case.rate_mbps > 0:
+                    base += f" -b {case.rate_mbps}M"
+                if case.direction == "reverse":
                     base += " -R"
                 rc, client_text = self.h4.guest(base,
                                                 timeout=case_limit(case) + 5)
@@ -1426,7 +1472,9 @@ class H5Campaign:
                     base += f" -B {source}"
                 if case.proto == "udp":
                     base += f" -u -b {case.rate_mbps}M -l {case.size}"
-                elif case.direction == "reverse":
+                elif case.rate_mbps > 0:
+                    base += f" -b {case.rate_mbps}M"
+                if case.direction == "reverse":
                     base += " -R"
                 r = self.h4.mod.host(base, timeout=case_limit(case) + 5)
                 client_text = r.stdout
@@ -1731,6 +1779,7 @@ class H5Campaign:
             "h5_cleanup_ok": self.h5_cleanup_ok,
             "teardown_ok": self.teardown_ok, "post_ok": self.post_ok,
             "post": self.post, "cases": self.results,
+            "skipped": self.skipped,
             "lifecycle_results": self.h4.mod.RESULTS,
             "plan": self.plan(),
         }

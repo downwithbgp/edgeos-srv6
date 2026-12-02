@@ -68,6 +68,26 @@ class CampaignTests(unittest.TestCase):
                 self.rc.Case("x", "p", "udp", "h4j1", "a", "h4e2", "d")),
             "2001:db8:4e02::2")
 
+    def test_reduced_safety_matrix(self):
+        Case = self.rc.Case
+
+        def case(size, rate, proto="udp"):
+            return Case("x", "p", proto, "n", "a", "h5j1", "d",
+                        size=size, rate_mbps=rate)
+
+        self.assertTrue(self.rc.case_safe(case(64, 10)))
+        self.assertFalse(self.rc.case_safe(case(64, 50)))
+        self.assertTrue(self.rc.case_safe(case(512, 50)))
+        self.assertFalse(self.rc.case_safe(case(512, 100)))
+        self.assertTrue(self.rc.case_safe(case(1280, 100)))
+        self.assertFalse(self.rc.case_safe(case(1280, 200)))
+        self.assertAlmostEqual(self.rc.case_pps(case(64, 10)), 19531.25)
+        self.assertIsNone(self.rc.case_pps(case(0, 0, "tcp")))
+        tcp = [c for c in self.rc.build_cases() if c.proto == "tcp"]
+        self.assertTrue(tcp)
+        self.assertEqual({c.rate_mbps for c in tcp},
+                         {self.rc.H5_TCP_RATE_MBPS})
+
     def test_deadline_reserves_restoration_time(self):
         d = self.rc.CampaignDeadline(100, 20)
         self.assertTrue(d.can_start(30))
