@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "phase": "H5",
+  "mode": "physical-performance",
+  "baseline_head": "91452a76fe1d6201bc7d88b9455417bc40d8097c",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "changed": false
+  },
+  "transport": "existing isolated lab VXLAN VNI 900; macvlan private",
+  "h5_harness": {
+    "path": "test/h5/h5-harness.sh",
+    "sha256": "0a944795cf20aebebb607bcb8026a7dfed8aea816c9918fdbabe73231094db10"
+  },
+  "campaign": {
+    "duration_minutes": 120,
+    "restoration_reserve_minutes": 10,
+    "max_attempts": 3,
+    "max_offered_mbps": 400,
+    "max_pps": 100000,
+    "warmup_s": 3,
+    "measurement_s": 10,
+    "repetitions": 2,
+    "udp_sizes": [64, 512, 1280],
+    "udp_rates": [10, 50, 100, 200, 400],
+    "case_count": 99,
+    "lock": "~/edgeos-srv6-private/h5/campaign.lock"
+  },
+  "case_families": [
+    "ipv6-vxlan (native IPv6 over VXLAN baseline)",
+    "srv6-end-dt6-sid1",
+    "srv6-end-x-multiseg (SIDX -> SID1)",
+    "srv6-end-dt6-sid3",
+    "srv6-erx-encap (ER-X-local generator; control path supported by H5 routes)",
+    "srv6-end (optional End action)",
+    "srv6-end-dt6-sid1-reverse",
+    "ipv6-vxlan-tcp",
+    "srv6-end-dt6-sid1-tcp",
+    "ipv6-vxlan-latency",
+    "srv6-end-dt6-sid1-latency",
+    "srv6-end-x-multiseg-latency"
+  ],
+  "confirmation": {
+    "confirmed": false,
+    "confirmed_at": null,
+    "confirmed_by": null,
+    "window_open_confirmed": false,
+    "recovery_ready_confirmed": false,
+    "observer_ready_confirmed": false,
+    "owner_present_confirmed": false,
+    "single_peer_overlay_confirmed": false,
+    "recovery_package_verified": false,
+    "recovery_rehearsed": false,
+    "notes": "One consolidated owner confirmation is required before --execute."
+  },
+  "attempts": [],
+  "safety": {
+    "starting_mem_kb": 81920,
+    "pre_insertion_mem_kb": 73728,
+    "runtime_warning_mem_kb": 65536,
+    "runtime_abort_mem_kb": 49152,
+    "rootfs_free_kb_min": 102400,
+    "tmp_free_kb_min": 65536,
+    "load_max_exclusive": 6,
+    "hwnat_configuration_change": false,
+    "kernel_change": false,
+    "transport_change": false,
+    "resource_policy_change": false
+  },
+  "decision_gate": {
+    "h6_started": false,
+    "persistent_installation": false,
+    "production_deployment": false,
+    "security_waiver": false,
+    "merge": false,
+    "tag": false,
+    "release": false
+  }
+}
