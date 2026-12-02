@@ -866,6 +866,9 @@ class H5Campaign:
             f"dev {H5_CLIENT_IFACE} proto {H5_ROUTE_PROTO}",
             "ip netns exec h4j0 ip6tables -t mangle -N H5_BOUNDARY",
             "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
+            f"-i h4j0u -s {self.h4.ERX_UL_ADDR}/128 "
+            "-p ipv6-icmp --icmpv6-type 136 -j ACCEPT",
+            "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
             f"-i {H5_CLIENT_IFACE} -s {H5_CLIENT_ADDR}/128 "
             f"-d {H5_BASELINE_ADDR}/128 -j ACCEPT",
             "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "

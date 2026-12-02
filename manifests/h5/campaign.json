@@ -150,11 +150,28 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 0
+      },
+      {
+        "attempt": 2,
+        "execution_head": "f21ed44bb7c18ba5da6d6f8cd3680331f8d5d61f",
+        "started": "2026-12-02T14:06:20Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: h4j0 accepted and forwarded the request (9 packets) to h4j0u, but the h4j0u underlay neighbor for the ER-X stayed unresolved; the H4 source-containment rule dropped the underlay neighbor advertisement, so the client received Address unreachable and the ER-X saw no request. Add exact underlay-NA accepts to the H5 chains.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:12:00Z",
+        "evidence": "private H5 run attempt 2; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
       }
     ],
-    "physical_setup_cycles": 2,
-    "module_insertion_cycles": 1,
+    "physical_setup_cycles": 4,
+    "module_insertion_cycles": 2,
     "performance_exposure_s": 0,
-    "status": "ATTEMPT 1 HARNESS_DEFECT — HOST-SIDE DIAGNOSTIC ADDED; RETRY WITHIN WINDOW"
+    "status": "ATTEMPT 2 HARNESS_DEFECT — UNDERLAY NA FIX; RETRY WITHIN WINDOW"
   }
 }

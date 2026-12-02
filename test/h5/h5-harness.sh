@@ -150,6 +150,11 @@ baseline_setup() {
 
 	$IPT -t mangle -N H5_BOUNDARY || { fail "H5_BOUNDARY create"; return 1; }
 	$IPT -t mangle -A H5_BOUNDARY -i "$UNDERLAY" \
+		-s "$RETURN_VIA/128" -p ipv6-icmp --icmpv6-type 136 \
+		-m comment --comment h5-underlay-na -j ACCEPT || {
+		fail "H5 underlay NA allow"; return 1;
+	}
+	$IPT -t mangle -A H5_BOUNDARY -i "$UNDERLAY" \
 		-s "$CLIENT_ADDR/128" -d "$BASELINE_ADDR/128" \
 		-m comment --comment h5-baseline-request -j ACCEPT || {
 		fail "H5 request allow"; return 1;
@@ -206,6 +211,10 @@ baseline_check() {
 	}
 	chain_exists || { fail "H5_BOUNDARY missing"; rc=1; }
 	inner_exists || { fail "H5_INNER missing"; rc=1; }
+	$IPT -t mangle -S H5_BOUNDARY 2>/dev/null | \
+		grep -q -- 'h5-underlay-na' || {
+		fail "H5 underlay NA rule missing"; rc=1;
+	}
 	$IPT -t mangle -S PREROUTING 2>/dev/null | \
 		grep -q -- '-j H5_BOUNDARY' || {
 		fail "H5 boundary jump missing"; rc=1;
