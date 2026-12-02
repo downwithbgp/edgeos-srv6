@@ -366,19 +366,50 @@ def iperf_summary(obj: dict | None) -> dict:
     end = obj.get("end", {})
     sent = end.get("sum_sent") or end.get("sum") or {}
     received = end.get("sum_received") or end.get("sum") or {}
+    lost = received.get("lost_packets", sent.get("lost_packets"))
+    recv_packets = received.get("packets")
+    # iperf3 3.6 on the ER-X reports zero bytes/bps in the final UDP server
+    # sum while still reporting the expected packet count and the loss
+    # counters.  The delivered packet count is expected - lost.  Only apply
+    # this to that zero-byte form; the client form carries received bytes.
+    if (not received.get("bytes") and lost is not None
+            and recv_packets is not None and recv_packets >= lost):
+        recv_packets -= lost
     return {
         "sent_mbps": sent.get("bits_per_second"),
         "sent_packets": sent.get("packets"),
         "sent_bytes": sent.get("bytes"),
         "sent_seconds": sent.get("seconds"),
         "received_mbps": received.get("bits_per_second"),
-        "received_packets": received.get("packets"),
+        "received_packets": recv_packets,
         "received_bytes": received.get("bytes"),
-        "lost_packets": received.get("lost_packets", sent.get("lost_packets")),
+        "lost_packets": lost,
         "lost_pct": received.get("lost_percent", sent.get("lost_percent")),
         "jitter_ms": received.get("jitter_ms", sent.get("jitter_ms")),
         "seconds": received.get("seconds", sent.get("seconds")),
     }
+
+
+def reconcile_udp(client: dict, server: dict) -> tuple[dict, dict]:
+    """Merge the sane UDP delivery fields from the two iperf3 summaries.
+
+    The client (iperf3 3.16) has valid received bytes/bps but can report a
+    nonsensical loss above 100% against the older server.  The server
+    (iperf3 3.6) has valid loss counters but zero bytes/bps in its final sum.
+    The analyzer reads the server fields, so fill them from the client and
+    keep the server loss figure.
+    """
+    if (server.get("received_mbps") or 0) <= 0:
+        server["received_mbps"] = client.get("received_mbps")
+        server["received_bytes"] = client.get("received_bytes")
+    if not server.get("seconds"):
+        server["seconds"] = client.get("seconds")
+    if (client.get("lost_pct") or 0) > 100:
+        client["lost_pct"] = server.get("lost_pct")
+    if (server.get("lost_pct") is None
+            and (client.get("lost_pct") or 0) <= 100):
+        server["lost_pct"] = client.get("lost_pct")
+    return client, server
 
 
 def parse_proc_stat(text: str) -> dict[str, dict[str, int]]:
@@ -1416,6 +1447,8 @@ class H5Campaign:
 
             client = iperf_summary(extract_json(client_text))
             server = iperf_summary(extract_json(server_text))
+            if case.proto == "udp":
+                client, server = reconcile_udp(client, server)
             (raw / f"{case.id}-client.txt").write_text(
                 client_text, encoding="utf-8")
             (raw / f"{case.id}-server.txt").write_text(
@@ -1465,14 +1498,16 @@ class H5Campaign:
                 "resource": resource, "host": host, "notes": case.notes,
             }
             received = server.get("received_mbps") or 0
-            if case.rate_mbps > 0 and received <= 0:
+            received_bytes = server.get("received_bytes") or 0
+            if (case.rate_mbps > 0 and received <= 0
+                    and received_bytes <= 0):
                 if case.optional:
                     result["valid"] = False
                     result["notes"] = (result["notes"] + "; " if result[
                         "notes"] else "") + "no delivery; NOT_QUALIFIED"
                 else:
                     raise ForwardingError(
-                        f"{case.id}: no packets received for "
+                        f"{case.id}: no delivery for "
                         f"{case.rate_mbps} Mbit/s offered")
             self.check_safety(before, after, stats_before, stats_after)
             self.results.append(result)

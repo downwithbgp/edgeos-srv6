@@ -74,6 +74,16 @@ def main() -> int:
         result = compare_mod.compare(baseline, candidate)
         check("dynamic fields normalize to PASS", not any(result.values()))
 
+        populate(baseline,
+                 bgp="2001:db8::2 4 65000 0 0 0 0 0 never Connect")
+        populate(candidate,
+                 bgp="2001:db8::2 4 65000 0 0 0 0 0 never Active")
+        result = compare_mod.compare(baseline, candidate)
+        check("down BGP state churn normalizes", not any(result.values()))
+
+        populate(baseline)
+        populate(candidate)
+
         populate(candidate,
                  route="2001:db8:200::/64 via 2001:db8:13::2 dev eth1 expires 50sec")
         result = compare_mod.compare(baseline, candidate)

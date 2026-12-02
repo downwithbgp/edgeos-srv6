@@ -89,8 +89,11 @@ def normalize_bgp(text: str) -> str:
     """Reduce a BGP summary to neighbour + adjacency state.
 
     The last field is the state or the received-prefix count.  A numeric count
-    means Established; text states such as Active or Connect are preserved.
-    Uptime, message counters, table versions and queue depths are dropped.
+    means Established; every text state is a non-established adjacency and is
+    folded to ``Down``.  A configured-but-never-established neighbour churns
+    between Connect and Active as FRR retries, which is not a production
+    change.  Uptime, message counters, table versions and queue depths are
+    dropped.
     """
     entries = set()
     for line in text.splitlines():
@@ -101,9 +104,7 @@ def normalize_bgp(text: str) -> str:
             neighbor = ipaddress.ip_address(parts[0])
         except ValueError:
             continue
-        state = parts[-1]
-        if state.isdigit():
-            state = "Established"
+        state = "Established" if parts[-1].isdigit() else "Down"
         entries.add(f"{neighbor} {state}")
     if not entries and text.strip():
         return text.strip()

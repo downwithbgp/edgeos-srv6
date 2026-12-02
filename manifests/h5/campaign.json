@@ -218,11 +218,36 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 0
+      },
+      {
+        "attempt": 6,
+        "execution_head": "20439a3b7e4293c825e81e962233b2bd8483df13",
+        "started": "2026-12-02T14:34:08Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "the baseline precheck passed (ICMPv6/UDP/TCP); the first UDP case delivered 912576 bytes (14259 of 196654 expected packets, 92.75% loss) but the controller misread the iperf3 3.6 server's zero final bps as no delivery and aborted; teardown then retained staging because the invariant normalizer treated a down BGP neighbour's Connect/Active retry churn as a production change. Correct the UDP summary merge, the delivery gate and the BGP normalization.",
+        "measured": {
+          "case": "ipv6-vxlan-udp-64-10-r1",
+          "offered_mbps": 10,
+          "received_mbps": 0.72753,
+          "received_bytes": 912576,
+          "lost_pct": 92.749,
+          "note": "valid 10 s exposure; preserved independently of the attempt verdict"
+        },
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:40:00Z",
+        "evidence": "private H5 run attempt 6; baseline precheck PASS; one 10 s UDP case; teardown guest residual PASS; staging retained by the false BGP invariant and then removed after the comparator correction; module absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 10
       }
     ],
-    "physical_setup_cycles": 10,
-    "module_insertion_cycles": 5,
-    "performance_exposure_s": 0,
-    "status": "ATTEMPT 5 HARNESS_DEFECT — STATIC CLIENT NEIGHBOR FIX; RETRY WITHIN WINDOW"
+    "physical_setup_cycles": 12,
+    "module_insertion_cycles": 6,
+    "performance_exposure_s": 10,
+    "status": "ATTEMPT 6 HARNESS_DEFECT — UDP SUMMARY MERGE + BGP NORMALIZER FIX; RETRY WITHIN WINDOW"
   }
 }

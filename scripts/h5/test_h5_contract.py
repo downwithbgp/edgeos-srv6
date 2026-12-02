@@ -102,6 +102,35 @@ class CampaignTests(unittest.TestCase):
         self.assertEqual(summary["lost_pct"], 10.0)
         self.assertEqual(summary["jitter_ms"], 0.5)
 
+    def test_iperf_udp_server_zero_sum_reconciliation(self):
+        # Real attempt-6 shape: the iperf3 3.6 server reports zero bytes/bps
+        # in its final UDP sum but keeps the expected/lost packet counters;
+        # the 3.16 client has the delivered bytes but bogus loss.
+        client = self.rc.iperf_summary({"end": {
+            "sum_sent": {"bits_per_second": 9_999_299.8,
+                         "packets": 195304, "bytes": 12499456,
+                         "seconds": 10.000265},
+            "sum_received": {"bits_per_second": 727530.08,
+                             "packets": 188349, "bytes": 912576,
+                             "lost_packets": 228030,
+                             "lost_percent": 116.756,
+                             "seconds": 10.034785},
+        }})
+        server = self.rc.iperf_summary({"end": {"sum": {
+            "bits_per_second": 0, "bytes": 0, "packets": 196654,
+            "lost_packets": 182395, "lost_percent": 92.749,
+            "seconds": 10.034785,
+        }}})
+        self.assertEqual(server["received_packets"], 14259)
+        client, server = self.rc.reconcile_udp(client, server)
+        self.assertAlmostEqual(server["received_mbps"], 727530.08, places=2)
+        self.assertEqual(server["received_bytes"], 912576)
+        self.assertAlmostEqual(server["lost_pct"], 92.749, places=3)
+        self.assertAlmostEqual(client["lost_pct"], 92.749, places=3)
+        received = server["received_mbps"] or 0
+        received_bytes = server["received_bytes"] or 0
+        self.assertFalse(received <= 0 and received_bytes <= 0)
+
     def test_stats_parser_and_cpu_delta(self):
         text = (
             "H5STAT_BEGIN\n"
