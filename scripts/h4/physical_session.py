@@ -13,6 +13,9 @@ import subprocess
 import threading
 import time
 
+PHYSICAL_STAGED_DIR = "/tmp/h4"
+PHYSICAL_HARNESS = f"{PHYSICAL_STAGED_DIR}/h4-legacy.sh"
+
 RESOURCE_RE = re.compile(
     r"H4_RESOURCE mem_available_kb=(\d+) rootfs_free_kb=(\S+) "
     r"tmp_free_kb=(\S+) load=([0-9.]+)")
@@ -48,11 +51,17 @@ def find_marker(text: str, marker: str) -> tuple[int | None, int]:
 
 
 def rewrite_physical(cmd: str, *, test_dir: str = "/test",
-                     staged_dir: str = "/tmp/h4",
+                     staged_dir: str = PHYSICAL_STAGED_DIR,
+                     harness: str | None = None,
                      underlay_prefix: str | None = None) -> str:
-    """Map the committed harness's /test paths to the physical staging."""
+    """Map the committed harness's /test paths to the physical staging.
+
+    ``harness`` exists so the controller can pass the single authoritative
+    remote path; the default remains the staged path used by the physical
+    package.
+    """
     cmd = cmd.replace(f"{test_dir}/h4-legacy.sh",
-                      f"{staged_dir}/h4-legacy.sh")
+                      harness or f"{staged_dir}/h4-legacy.sh")
     cmd = cmd.replace(f"{test_dir}/sr6inject",
                       f"{staged_dir}/bin/sr6inject")
     cmd = cmd.replace(f"{test_dir}/", f"{staged_dir}/bin/")

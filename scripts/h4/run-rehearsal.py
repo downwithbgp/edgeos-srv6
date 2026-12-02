@@ -89,6 +89,9 @@ VX_TUN_B = "2001:db8:9f00::2"
 OVL_ADDR = "2001:db8:9000::3"
 SENTINEL = "h4-host-fwd-sentinel"
 TRANSPORT = "macvlan"
+# One harness path for the reference guest; the physical controller overrides
+# this module global with the authoritative staged path.
+HARNESS = "/test/h4-legacy.sh"
 UNDERLAY_J0 = OVL_ADDR       # h4j0u address and tunsrc
 ROUTE_NEXT_HOP = UL_GUEST    # h4j0 next hop toward the ER-X locator
 BOUNDARY_PEER = UL_GUEST     # underlay peer exempted from containment
@@ -470,6 +473,19 @@ def cleanup_guest() -> bool:
         record("teardown guest experimental state", True, "no guest started")
         return True
     try:
+        if INJECT == "guest-cleanup-path":
+            # Failure drill: an invalid path must fail explicitly and must not
+            # consume the recovery tooling.  The normal cleanup below is the
+            # subsequent recovery.
+            invalid = f"{HARNESS}.missing"
+            rc, out = guest(f"sh {invalid} cleanup", timeout=60)
+            record("teardown invalid cleanup path failed explicitly",
+                   rc != 0 and "H4_LEGACY_CLEANUP PASS" not in out,
+                   out.strip()[-120:])
+            rc, out = guest(f"test -x {HARNESS} && echo HARNESS_PRESENT "
+                            "|| echo HARNESS_ABSENT", timeout=30)
+            record("teardown recovery tooling preserved",
+                   line_token("HARNESS_PRESENT", out), out.strip()[-120:])
         prefix = ""
         if INJECT == "guest-route":
             prefix = "H4_FAIL_ROUTE_DEL=1 "
@@ -477,7 +493,7 @@ def cleanup_guest() -> bool:
             prefix = "H4_FAIL_SYSCTL_RESTORE=1 "
         elif INJECT == "guest-boundary-set":
             prefix = "H4_FAIL_BOUNDARY_SET=1 "
-        rc, out = guest(f"{prefix}sh /test/h4-legacy.sh cleanup", timeout=60)
+        rc, out = guest(f"{prefix}sh {HARNESS} cleanup", timeout=60)
         clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
         if not clean and "H4_LEGACY_CLEANUP RETAIN" in out:
             record_status("teardown guest experimental state", "RETAINED",
@@ -491,7 +507,7 @@ def cleanup_guest() -> bool:
                    "not attempted: cleanup incomplete")
             return False
         drain = "H4_FAIL_DRAIN=1 " if INJECT == "guest-drain" else ""
-        rc, out = guest(f"{drain}sh /test/h4-legacy.sh module-refs", timeout=30)
+        rc, out = guest(f"{drain}sh {HARNESS} module-refs", timeout=30)
         match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
         refs = match.group(1) if match else "unknown"
         if refs != "0":
@@ -865,11 +881,11 @@ def setup_guest(skip_inner: bool = False) -> None:
     prefix = guest_env()
     if skip_inner:
         prefix += "H4_SKIP_INNER=1 "
-    rc, out = guest(f"{prefix}sh /test/h4-legacy.sh setup", timeout=180)
+    rc, out = guest(f"{prefix}sh {HARNESS} setup", timeout=180)
     if rc != 0:
         log(out[-3000:])
         raise RuntimeError("guest setup failed")
-    rc, out = guest(f"{prefix}sh /test/h4-legacy.sh check", timeout=60)
+    rc, out = guest(f"{prefix}sh {HARNESS} check", timeout=60)
     if rc != 0:
         log(out[-3000:])
         raise RuntimeError("guest check failed")
@@ -1143,7 +1159,7 @@ def setup_host() -> None:
 
 def guest_sniff(name: str, iface: str, marker: str, tmo: int = 6,
                 count: int = 1) -> None:
-    rc, _ = guest(f"sh /test/h4-legacy.sh sniff {name} {iface} {marker} "
+    rc, _ = guest(f"sh {HARNESS} sniff {name} {iface} {marker} "
                   f"{tmo} {count}", timeout=30)
     if rc != 0:
         raise RuntimeError(f"guest sniff {name}")
@@ -1230,7 +1246,7 @@ def host_send(ns: str, dest: str, port: int, marker: str,
 
 
 def guest_recv_bg(ns: str, port: int, tmo: int, tag: str) -> None:
-    guest_bg(f"sh /test/h4-legacy.sh recv {ns} {port} {tmo}", f"/tmp/h4/{tag}.out")
+    guest_bg(f"sh {HARNESS} recv {ns} {port} {tmo}", f"/tmp/h4/{tag}.out")
 
 
 def guest_recv_out(tag: str) -> str:
@@ -1250,14 +1266,14 @@ def recv_start(tag: str, ns: str, port: int, tmo: int) -> str:
     global RECV_SEQ
     RECV_SEQ += 1
     rid = f"{RECV_NONCE}-{tag}-{RECV_SEQ}"
-    guest_bg(f"sh /test/h4-legacy.sh recv-bg {rid} {ns} {port} {tmo}",
+    guest_bg(f"sh {HARNESS} recv-bg {rid} {ns} {port} {tmo}",
              f"/tmp/h4/recv-launch-{rid}.log")
     return rid
 
 
 def recv_state(rid: str) -> tuple[bool, dict[str, str]]:
     """Read the readiness, output, exit-status and lifetime records."""
-    rc, out = guest(f"sh /test/h4-legacy.sh recv-state {rid}", timeout=30)
+    rc, out = guest(f"sh {HARNESS} recv-state {rid}", timeout=30)
     begin = f"H4RECV_BEGIN {rid}"
     end = f"H4RECV_END {rid}"
     text = out.replace("\r", "")
@@ -1342,7 +1358,7 @@ def recv_classify(ok: bool, parts: dict[str, str]) -> tuple[str, str]:
 
 
 def guest_counter(table: str, chain: str, comment: str) -> int:
-    rc, out = guest(f"sh /test/h4-legacy.sh counter {table} {chain} {comment}",
+    rc, out = guest(f"sh {HARNESS} counter {table} {chain} {comment}",
                     timeout=30)
     match = re.search(r"H4_COUNTER\s+(\d+)", out)
     return int(match.group(1)) if match else -1
@@ -1367,7 +1383,7 @@ def drill(cp: str) -> None:
     """Verify the boundary/inner chains and jumps are unchanged, then honour
     an abort-drill request."""
     global RULES_HASH, RULES_HASH_H0
-    rc, out = guest("sh /test/h4-legacy.sh rules-hash", timeout=30)
+    rc, out = guest(f"sh {HARNESS} rules-hash", timeout=30)
     match = re.search(r"([0-9a-f]{64})", out)
     if rc != 0 or not match:
         raise RuntimeError(f"boundary rule hash unavailable at H4-{cp}")
@@ -1422,7 +1438,7 @@ def resource_gate(phase: str, label: str = "", inject: str = "",
     The harness only reports values.  The policy is enforced here so a
     passive sample can never be mistaken for enforcement.
     """
-    cmd = "sh /test/h4-legacy.sh resource"
+    cmd = f"sh {HARNESS} resource"
     if inject:
         cmd = f"H4_RESOURCE_FAIL={inject} " + cmd
     rc, out = guest(cmd, timeout=30)
@@ -1542,7 +1558,7 @@ def test_a() -> None:
         expect(h.returncode == 0 and "3 received" in h.stdout,
                "A: experimental->guest underlay ICMPv6",
                h.stdout.strip()[-160:])
-        rc, out = guest(f"sh /test/h4-legacy.sh ping6 {GUEST_UL} "
+        rc, out = guest(f"sh {HARNESS} ping6 {GUEST_UL} "
                         f"{UNDERLAY_J0} 3 10", timeout=30)
         expect("H4_PING6 DELIVERED" in out,
                "A: guest->experimental underlay ICMPv6",
@@ -1563,7 +1579,7 @@ def test_a() -> None:
         r = lab(f"ping -6 -c 3 -W 2 {UL_GUEST}")
         expect(r.returncode == 0 and "3 received" in r.stdout,
                "A: host->guest underlay ICMPv6", r.stdout.strip()[-160:])
-        rc, out = guest(f"sh /test/h4-legacy.sh ping6 {GUEST_UL} "
+        rc, out = guest(f"sh {HARNESS} ping6 {GUEST_UL} "
                         f"{UL_HOST} 3 10", timeout=30)
         expect("H4_PING6 DELIVERED" in out,
                "A: guest->host underlay ICMPv6", out.strip()[-200:])
@@ -1595,7 +1611,7 @@ def test_a() -> None:
         expect(host_out(f"ip netns exec {HOSTNS} ip6tables -S | "
                         "grep -c H4_HOSTFWD || true").strip() in ("0", ""),
                "A: no H4_HOSTFWD chain on the stand-in", "absent")
-    rc, out = guest("sh /test/h4-legacy.sh check", timeout=30)
+    rc, out = guest(f"sh {HARNESS} check", timeout=30)
     expect(rc == 0 and "H4_LEGACY_CHECK_PASS" not in out and
            "H4_LEGACY_CHECK PASS" in out,
            "A: legacy boundary/SID state")
@@ -1609,7 +1625,7 @@ def test_b() -> None:
     guest_sniff("b-outer", GUEST_UL, marker, 6)
     inner = host_sniff("h4j1", "h4j1s", marker, 6)
     time.sleep(1)
-    rc, out = guest(f"sh /test/h4-legacy.sh send h4e1 {SVC1.replace('::11', '::21')} "
+    rc, out = guest(f"sh {HARNESS} send h4e1 {SVC1.replace('::11', '::21')} "
                     f"5601 {marker}", timeout=30)
     expect(rc == 0 and "SENT" in out, "B: legacy sender transmitted")
     allow_after = host_counter("h4j0", "mangle", "H4_BOUNDARY",
@@ -1632,7 +1648,7 @@ def test_b() -> None:
         raise RuntimeError("H4-B TCP server readiness failure")
     record("B: TCP server ready", True, "port 5602 bound")
     syn = host_sniff("h4j1", "h4j1s", "h4-b-tcp", 8, 1)
-    rc, out = guest(f"sh /test/h4-legacy.sh tcp-client h4e1 "
+    rc, out = guest(f"sh {HARNESS} tcp-client h4e1 "
                     f"{SVC1.replace('::11', '::21')} 5602 h4-b-tcp", timeout=30)
     sout = host_stop(srv, 10)
     scap = host_stop(syn)
@@ -1668,7 +1684,7 @@ def test_c() -> None:
     drill("C")
 
     # TCP in the same direction.
-    guest_bg("sh /test/h4-legacy.sh tcp-server h4e1 5612 8",
+    guest_bg(f"sh {HARNESS} tcp-server h4e1 5612 8",
              "/tmp/h4/c-tcp.out")
     if not guest_wait_port(5612, "tcp6", "h4e1"):
         record("C: TCP server ready", False, "server did not bind")
@@ -1745,7 +1761,7 @@ def test_e() -> None:
     guest("ip netns exec h4e1 ip -6 route add 2001:db8:eeee::/64 "
           "via 2001:db8:4e01::1", timeout=30)
     svc_before = guest_counter("mangle", "H4_BOUNDARY", "h4-svc-drop-h4e1i")
-    rc, out = guest("sh /test/h4-legacy.sh send h4e1 2001:db8:eeee::1 5699 "
+    rc, out = guest(f"sh {HARNESS} send h4e1 2001:db8:eeee::1 5699 "
                     "h4-svc-drop", timeout=30)
     expect("SENT" in out, "E: service-egress drop sender transmitted",
            out.strip()[-120:])
@@ -1762,7 +1778,7 @@ def test_e() -> None:
     expect(rc, "E: decoy encap route installed")
     # selftest-on installs a boundary allow scoped to $PEER_XFER, so it must
     # run with the same transport environment as setup.
-    rc, out = guest(f"{guest_env()}sh /test/h4-legacy.sh selftest-on",
+    rc, out = guest(f"{guest_env()}sh {HARNESS} selftest-on",
                     timeout=30)
     expect(rc == 0 and "H4_LEGACY_SELFTEST_ON PASS" in out,
            "E: main-table SID self-test installed", out.strip()[-120:])
@@ -1808,7 +1824,7 @@ def test_e() -> None:
     expect(dec > 0, "E: decoy inner counter incremented", str(dec))
     # selftest-off deletes the same $PEER_XFER-scoped rule, so it needs the
     # identical transport environment.
-    rc, out = guest(f"{guest_env()}sh /test/h4-legacy.sh selftest-off",
+    rc, out = guest(f"{guest_env()}sh {HARNESS} selftest-off",
                     timeout=30)
     expect(rc == 0 and "H4_LEGACY_SELFTEST_OFF PASS" in out,
            "E: main-table SID self-test removed", out.strip()[-120:])
@@ -1834,9 +1850,9 @@ def test_e() -> None:
     r1 = host_recv("h4j1", 5651, 6)
     r2 = host_recv("h4j2", 5652, 6)
     time.sleep(1)
-    guest(f"sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5651 h4-rev1",
+    guest(f"sh {HARNESS} send h4e1 2001:db8:4000::21 5651 h4-rev1",
           timeout=30)
-    guest(f"sh /test/h4-legacy.sh send h4e1 2001:db8:4000::22 5652 h4-rev2",
+    guest(f"sh {HARNESS} send h4e1 2001:db8:4000::22 5652 h4-rev2",
           timeout=30)
     o1 = host_stop(r1)
     o2 = host_stop(r2)
@@ -1867,7 +1883,7 @@ def test_f() -> None:
         record("F: withdrawal receiver ready", False, "host receiver not bound")
         raise RuntimeError("H4-F withdrawal receiver readiness failure")
     record("F: withdrawal receiver ready", True, "port 5661 bound")
-    guest(f"sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5661 h4-withdraw",
+    guest(f"sh {HARNESS} send h4e1 2001:db8:4000::21 5661 h4-withdraw",
           timeout=30)
     code, out = host_stop_rc(recv)
     expect(code == 1 and "TIMEOUT" in out,
@@ -1880,7 +1896,7 @@ def test_f() -> None:
         record("F: recovery receiver ready", False, "host receiver not bound")
         raise RuntimeError("H4-F recovery receiver readiness failure")
     record("F: recovery receiver ready", True, "port 5662 bound")
-    guest(f"sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5662 h4-recover",
+    guest(f"sh {HARNESS} send h4e1 2001:db8:4000::21 5662 h4-recover",
           timeout=30)
     code, out = host_stop_rc(recv)
     expect(code == 0 and "RECEIVED" in out and "h4-recover" in out,
@@ -1928,7 +1944,7 @@ def test_f() -> None:
            "F: PMTUD-sized delivery after restore", detail)
 
     # ICMPv6 unreachable from an unreachable service table.
-    guest("sh /test/h4-legacy.sh unreach-on", timeout=30)
+    guest(f"sh {HARNESS} unreach-on", timeout=30)
     host_ok(f"ip netns exec h4j0 ip -6 route replace {SVC1}/128 "
             f"encap seg6 mode encap segs {SID4} dev h4j0u proto 99")
     rid = recv_start("unreach", "h4e1", 5665, 5)
@@ -1953,7 +1969,7 @@ def test_f() -> None:
            cap.strip()[-240:])
     host_ok(f"ip netns exec h4j0 ip -6 route replace {SVC1}/128 "
             f"encap seg6 mode encap segs {SID1} dev h4j0u proto 99")
-    guest("sh /test/h4-legacy.sh unreach-off", timeout=30)
+    guest(f"sh {HARNESS} unreach-off", timeout=30)
     drill("F")
 
 
@@ -1964,7 +1980,7 @@ def test_g() -> None:
     rc, out = guest("test -x /test/sr6inject && echo INJECTOR_OK")
     expect(rc == 0 and "INJECTOR_OK" in out,
            "G: guest MIPS injector present", out.strip()[-80:])
-    rc, dbg = guest("sh /test/h4-legacy.sh debug", timeout=60)
+    rc, dbg = guest(f"sh {HARNESS} debug", timeout=60)
     log("G debug: " + dbg[-4000:])
     # Kernel-generated positive control for the post-decap inner path.
     inner_before = guest_counter("filter", "H4_INNER", "h4-inner-svc1")
@@ -2025,7 +2041,7 @@ def test_g() -> None:
     untrusted_before = guest_counter("mangle", "H4_BOUNDARY", "h4-untrusted-drop")
     guest_recv_bg("h4e1", 5703, 5, "g-untrusted")
     time.sleep(1)
-    rc, out = guest(f"sh /test/h4-legacy.sh inject h4u h4u1 -D {GUEST_MAC} "
+    rc, out = guest(f"sh {HARNESS} inject h4u h4u1 -D {GUEST_MAC} "
                     f"-d {SID1} -s 2001:db8:bad::2 -r {SID1} -u {SVC1} "
                     f"-p 5703 -M h4-g-untrusted", timeout=30)
     if rc != 0 or "INJECTED" not in out:
@@ -2043,7 +2059,7 @@ def test_g() -> None:
                                            "h4-untrusted-drop")
     guest_recv_bg("h4e1", 5716, 5, "g-untrusted-nosrh")
     time.sleep(1)
-    rc, out = guest(f"sh /test/h4-legacy.sh inject h4u h4u1 -D {GUEST_MAC} "
+    rc, out = guest(f"sh {HARNESS} inject h4u h4u1 -D {GUEST_MAC} "
                     f"-d {SID1} -s 2001:db8:bad::2 -u {SVC1} "
                     f"-p 5716 -M h4-g-untrusted-nosrh", timeout=30)
     if rc != 0 or "INJECTED" not in out:
@@ -2182,7 +2198,7 @@ def test_g() -> None:
     classify_ext("g-hbh", 5714, "hbh", "Hop-by-Hop")
 
     # Boundary rule presence/hash.
-    rc, out = guest("sh /test/h4-legacy.sh rules-hash", timeout=30)
+    rc, out = guest(f"sh {HARNESS} rules-hash", timeout=30)
     expect(rc == 0, "G: boundary rule hash captured", out.strip()[-120:])
     drill("G")
 
@@ -2224,6 +2240,7 @@ def main() -> int:
     parser.add_argument("--inject", default="",
                         choices=("", "guest-route", "guest-sysctl",
                                  "guest-boundary-set", "guest-drain",
+                                 "guest-cleanup-path",
                                  "host-route", "host-sysctl",
                                  "host-boundary-set"))
     parser.add_argument("--preserve", action="store_true",

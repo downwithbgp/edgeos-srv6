@@ -58,9 +58,27 @@ class MarkerTests(unittest.TestCase):
 
 
 class RewriteTests(unittest.TestCase):
+    def test_physical_harness_is_the_single_remote_path(self):
+        self.assertEqual(ps.PHYSICAL_HARNESS, "/tmp/h4/h4-legacy.sh")
+        self.assertEqual(ps.rewrite_physical("sh /test/h4-legacy.sh cleanup"),
+                         f"sh {ps.PHYSICAL_HARNESS} cleanup")
+
     def test_harness_path(self):
         self.assertEqual(ps.rewrite_physical("sh /test/h4-legacy.sh check"),
                          "sh /tmp/h4/h4-legacy.sh check")
+
+    def test_extra_h4_segment_is_not_the_harness(self):
+        # The failed physical run addressed this path by mistake; it must
+        # remain distinguishable from the staged harness.
+        self.assertEqual(
+            ps.rewrite_physical("sh /test/h4/h4-legacy.sh cleanup"),
+            "sh /tmp/h4/bin/h4/h4-legacy.sh cleanup")
+
+    def test_explicit_harness_override(self):
+        self.assertEqual(
+            ps.rewrite_physical("sh /test/h4-legacy.sh cleanup",
+                                harness="/opt/recovery/h4-legacy.sh"),
+            "sh /opt/recovery/h4-legacy.sh cleanup")
 
     def test_ping_wrapper_path(self):
         self.assertEqual(

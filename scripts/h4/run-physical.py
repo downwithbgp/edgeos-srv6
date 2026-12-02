@@ -37,8 +37,8 @@ REPO = HERE.parents[1]
 DRIVER = HERE / "run-rehearsal.py"
 sys.path.insert(0, str(HERE))
 from physical_session import (  # noqa: E402
-    SSHSession, health_findings, line_token, parse_erx_health,
-    parse_erx_resource, parse_resource, rewrite_physical)
+    PHYSICAL_HARNESS, SSHSession, health_findings, line_token,
+    parse_erx_health, parse_erx_resource, parse_resource, rewrite_physical)
 
 # Private, owner-supplied values.  Never commit concrete values.
 ERX_HOST = os.environ.get("H4_ERX_HOST", "")
@@ -68,6 +68,10 @@ EXPERIMENT_DELTA_KB = 10304   # measured in the physical H4 run
 SAFETY_MARGIN_KB = 2048
 HARNESS_PATH = REPO / "test" / "h4" / "h4-legacy.sh"
 WRAPPER_PATH = REPO / "test" / "h4" / "h4-ping6"
+# The staged harness has one authoritative remote path.  Setup, checkpoint
+# execution, cleanup and module-refs all resolve here; no command carries a
+# second spelling of the staged directory.
+REMOTE_HARNESS = PHYSICAL_HARNESS
 CANDIDATE_LOCAL = REPO / ".work" / "sr-iv-b" / "module-mips" / "srv6_core.ko"
 MIPS_TOOLS = REPO / ".work" / "h4" / "tools"
 STATIC_BUSYBOX = REPO / ".work" / "sr-iii-c" / "malta-root" / "bin" / "busybox"
@@ -132,6 +136,13 @@ HARNESS_SHA = file_sha256(HARNESS_PATH)
 WRAPPER_SHA = file_sha256(WRAPPER_PATH)
 
 _guest: SSHSession | None = None
+STAGING_MEASUREMENT: dict[str, int | None] = {}
+PRE_CAPTURE_TAKEN = False
+
+
+def harness_cmd(*args: str) -> str:
+    """Invoke the staged harness at the single authoritative remote path."""
+    return " ".join(("sh", REMOTE_HARNESS, *args))
 
 
 def guest(cmd: str, timeout: int = 120) -> tuple[int | None, str]:
@@ -139,7 +150,8 @@ def guest(cmd: str, timeout: int = 120) -> tuple[int | None, str]:
         raise RuntimeError("physical guest session is not running")
     mod.SEQ += 1
     marker = f"QZ{os.getpid()}X{mod.SEQ}"
-    cmd = rewrite_physical(cmd, underlay_prefix=UNDERLAY_PREFIX)
+    cmd = rewrite_physical(cmd, harness=REMOTE_HARNESS,
+                           underlay_prefix=UNDERLAY_PREFIX)
     _guest.send(cmd + "\n")
     _guest.send(f"echo {marker}$?\n")
     rc, out = _guest.read_until(marker, timeout)
@@ -154,7 +166,8 @@ def guest_start(cmd: str) -> str:
         raise RuntimeError("physical guest session is not running")
     mod.SEQ += 1
     marker = f"QZ{os.getpid()}X{mod.SEQ}"
-    _guest.send(rewrite_physical(cmd, underlay_prefix=UNDERLAY_PREFIX) + "\n")
+    _guest.send(rewrite_physical(cmd, harness=REMOTE_HARNESS,
+                                 underlay_prefix=UNDERLAY_PREFIX) + "\n")
     _guest.send(f"echo {marker}$?\n")
     return marker
 
@@ -172,8 +185,8 @@ def guest_cat(path: str) -> str:
 
 def guest_sniff(name: str, iface: str, marker: str, tmo: int = 6,
                 count: int = 1) -> None:
-    rc, _ = guest(f"sh /test/h4-legacy.sh sniff {name} {iface} {marker} "
-                  f"{tmo} {count}", timeout=30)
+    rc, _ = guest(harness_cmd("sniff", name, iface, marker,
+                              str(tmo), str(count)), timeout=30)
     if rc != 0:
         raise RuntimeError(f"guest sniff {name}")
 
@@ -197,14 +210,14 @@ def guest_wait_port(port: int, proto: str, netns: str | None = None,
 
 
 def guest_counter(table: str, chain: str, comment: str) -> int:
-    rc, out = guest(f"sh /test/h4-legacy.sh counter {table} {chain} {comment}",
+    rc, out = guest(harness_cmd("counter", table, chain, comment),
                     timeout=30)
     match = re.search(r"H4_COUNTER\s+(\d+)", out)
     return int(match.group(1)) if match else -1
 
 
 def guest_recv_bg(ns: str, port: int, tmo: int, tag: str) -> None:
-    guest_bg(f"sh /test/h4-legacy.sh recv {ns} {port} {tmo}",
+    guest_bg(harness_cmd("recv", ns, str(port), str(tmo)),
              f"/tmp/h4/{tag}.out")
 
 
@@ -298,6 +311,7 @@ def stage_guest() -> int:
     r = _ssh("mkdir -p /tmp/h4/bin /tmp/h4/caps /tmp/h4/prior /tmp/h4/private")
     if r.returncode != 0:
         raise RuntimeError(f"staging mkdir: {r.stdout[-300:]}")
+    before = physical_resource_state()
     verify_target_utilities()
     _scp(CANDIDATE_LOCAL, "/tmp/h4/srv6_core.ko")
     _scp(HARNESS_PATH, "/tmp/h4/h4-legacy.sh")
@@ -344,9 +358,31 @@ def stage_guest() -> int:
         "&& test -x /tmp/h4/bin/h4-ping6 && echo TOOLS_OK")
     if rc != 0 or not line_token("TOOLS_OK", out):
         raise RuntimeError("staged tools incomplete")
-    rc, out = guest("du -sk /tmp/h4 | awk '{print $1}'")
+    # Report the allocated staging size.  The parser is anchored to the
+    # "du" output line; the command must not filter that line (awk would
+    # leave only the number and the anchored parser would correctly refuse
+    # to treat an unlabelled number as the staging allocation).
+    rc, out = guest("du -sk /tmp/h4")
     staged_kb = parse_staging_kb(out)
-    mod.log(f"H4_PHYSICAL_STAGING_KB {staged_kb if staged_kb >= 0 else 'unavailable'}")
+    after = physical_resource_state()
+    before_shmem = (before or {}).get("shmem_kb")
+    after_shmem = (after or {}).get("shmem_kb")
+    shmem_delta = (after_shmem - before_shmem
+                   if isinstance(before_shmem, int)
+                   and isinstance(after_shmem, int) else None)
+    STAGING_MEASUREMENT.clear()
+    STAGING_MEASUREMENT.update({
+        "allocated_kb": staged_kb if staged_kb >= 0 else None,
+        "shmem_before_kb": before_shmem,
+        "shmem_after_kb": after_shmem,
+        "shmem_delta_kb": shmem_delta,
+    })
+    mod.log("H4_PHYSICAL_STAGING_ALLOC_KB "
+            f"{staged_kb if staged_kb >= 0 else 'unavailable'}")
+    mod.log("H4_PHYSICAL_STAGING_SHMEM_DELTA_KB "
+            f"{shmem_delta if shmem_delta is not None else 'unavailable'} "
+            f"(before={before_shmem} after={after_shmem}); "
+            "allocated size and total Shmem change are distinct measurements")
     if not staging_budget_ok(staged_kb):
         raise RuntimeError(
             f"staged footprint {staged_kb} kB exceeds the budget "
@@ -410,11 +446,11 @@ def setup_guest(skip_inner: bool = False) -> None:
     prefix = guest_env()
     if skip_inner:
         prefix += "H4_SKIP_INNER=1 "
-    rc, out = guest(f"{prefix}sh /test/h4-legacy.sh setup", timeout=180)
+    rc, out = guest(f"{prefix}{harness_cmd('setup')}", timeout=180)
     if rc != 0 or "H4_LEGACY_SETUP PASS" not in out:
         mod.log(out[-3000:])
         raise RuntimeError("guest setup failed")
-    rc, out = guest(f"{prefix}sh /test/h4-legacy.sh check", timeout=60)
+    rc, out = guest(f"{prefix}{harness_cmd('check')}", timeout=60)
     if rc != 0 or "H4_LEGACY_CHECK PASS" not in out:
         mod.log(out[-3000:])
         raise RuntimeError("guest check failed")
@@ -476,7 +512,46 @@ def _verify_absent() -> bool:
             and line_token("NS_ABSENT", out))
 
 
+def _verify_residual(expect_harness: bool) -> bool:
+    """Verify guest residual state before the staging is removed.
+
+    The harness cleanup already verifies routes, boundaries, namespaces,
+    interfaces and restored settings; this is the controller's independent
+    check that no experiment state remains and that the recovery harness is
+    still present when it is needed.
+    """
+    rc, out = guest(
+        "test -e /tmp/h4/h4-legacy.sh && echo HARNESS_PRESENT "
+        "|| echo HARNESS_ABSENT; "
+        "grep -q '^srv6_core ' /proc/modules && echo MODULE_PRESENT "
+        "|| echo MODULE_ABSENT; "
+        "ip netns list | grep -q '^h4' && echo NS_PRESENT || echo NS_ABSENT; "
+        "ip -6 route show table all 2>/dev/null | grep -q '2001:db8:9001' "
+        "&& echo ROUTE_PRESENT || echo ROUTE_ABSENT")
+    harness_present = line_token("HARNESS_PRESENT", out)
+    harness_ok = (harness_present if expect_harness
+                  else line_token("HARNESS_ABSENT", out))
+    module_absent = line_token("MODULE_ABSENT", out)
+    ns_absent = line_token("NS_ABSENT", out)
+    route_absent = line_token("ROUTE_ABSENT", out)
+    ok = harness_ok and module_absent and ns_absent and route_absent
+    mod.record("teardown guest residual state", ok,
+               f"harness={'present' if harness_present else 'absent'} "
+               f"module={'absent' if module_absent else 'present'} "
+               f"namespaces={'absent' if ns_absent else 'present'} "
+               f"routes={'absent' if route_absent else 'present'}")
+    return ok
+
+
 def cleanup_guest() -> bool:
+    """Guest teardown that never deletes its own recovery tooling.
+
+    The staged harness is removed by ``cleanup_all`` only after guest and
+    host teardown and residual verification have all succeeded.  A failed
+    cleanup, an undrained reference count or a failed module removal leaves
+    ``/tmp/h4`` in place so the qualified recovery procedure remains
+    available.  Evidence collection is read-only with respect to staging.
+    """
     if _guest is None:
         mod.record("teardown guest experimental state", True,
                    "no guest started")
@@ -486,42 +561,38 @@ def cleanup_guest() -> bool:
         if not staged and not module and not ns:
             # The run aborted before staging or insertion: nothing was
             # attempted, so nothing is classified as a cleanup failure.
-            clean = _verify_absent()
+            clean = _verify_residual(expect_harness=False)
             mod.record_status("teardown guest experimental state", "NOT_RUN",
                               "nothing was staged and no module was inserted")
             mod.record_status("teardown module removal", "NOT_APPLICABLE",
                               "no module was inserted")
             mod.record_status("teardown evidence collection", "NOT_APPLICABLE",
                               "nothing was staged")
-            mod.record("teardown staging removed", clean,
-                       "verified /tmp/h4 absent" if clean
-                       else "staging/namespace state still present")
-            mod.record("teardown residual state", clean,
-                       "independent verification: no staging, no module, "
-                       "no experiment namespace")
             return clean
-        if staged:
-            rc, out = guest("sh /test/h4-legacy.sh cleanup", timeout=120)
-            clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
-            if not clean and "H4_LEGACY_CLEANUP RETAIN" in out:
-                mod.record_status("teardown guest experimental state",
-                                  "RETAINED", out.strip()[-160:])
-                mod.record("teardown module removal", False,
-                           "not attempted: protective boundary retained")
-                collect_evidence()
-                _remove_staging()
-                return False
-            mod.record("teardown guest experimental state", clean,
-                       out.strip()[-160:])
-            if not clean:
-                mod.record("teardown module removal", False,
-                           "not attempted: cleanup incomplete")
-                collect_evidence()
-                _remove_staging()
-                return False
-        else:
-            mod.record_status("teardown guest experimental state", "NOT_RUN",
-                              "staging absent; nothing to clean")
+        if not staged:
+            mod.record("teardown guest experimental state", False,
+                       "staging is absent but the module or a namespace remains")
+            mod.record("teardown module removal", False,
+                       "not attempted: the recovery harness is absent")
+            collect_evidence()
+            mod.record_status("teardown staging retained", "RETAINED",
+                              "no staging to retain; recovery requires the evidence")
+            return False
+        rc, out = guest(harness_cmd("cleanup"), timeout=120)
+        clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
+        if not clean:
+            status = "RETAINED" if "H4_LEGACY_CLEANUP RETAIN" in out else "FAIL"
+            mod.record_status("teardown guest experimental state", status,
+                              out.strip()[-160:])
+            mod.record("teardown module removal", False,
+                       "not attempted: cleanup incomplete")
+            collect_evidence()
+            mod.record_status("teardown staging retained", "RETAINED",
+                              "cleanup failed; recovery tooling preserved")
+            return False
+        mod.record("teardown guest experimental state", True,
+                   out.strip()[-160:])
+
         rc, out = guest("grep -q '^srv6_core ' /proc/modules && "
                         "echo PRESENT || echo ABSENT")
         module = line_token("PRESENT", out)
@@ -530,45 +601,44 @@ def cleanup_guest() -> bool:
                               "no module was inserted")
             mod.record_status("teardown module removal", "NOT_APPLICABLE",
                               "no module was inserted")
-            capture_erx("post")
-            evidence = collect_evidence()
-            compare_erx(evidence)
-            removed = _remove_staging()
-            post_ok = physical_resource_gate("post-teardown",
-                                            raise_on_fail=False)
-            residual_clean = _verify_absent()
-            mod.record("teardown residual state", residual_clean,
-                       "independent verification after staging removal")
-            return removed and post_ok and residual_clean
-        rc, out = guest("sh /test/h4-legacy.sh module-refs", timeout=30)
-        match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
-        refs = match.group(1) if match else "unknown"
-        if refs != "0":
-            mod.record("teardown module drain", False,
-                       f"references not drained ({refs}); removal not attempted")
-            mod.record("teardown module removal", False, "deferred")
-            collect_evidence()
-            _remove_staging()
-            return False
-        mod.record("teardown module drain", True, "0 references")
-        rc, out = guest("rmmod srv6_core", timeout=30)
-        rc2, out2 = guest("grep -q '^srv6_core ' /proc/modules && "
-                          "echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT",
-                          timeout=30)
-        gone = rc == 0 and line_token("H4_MODULE_ABSENT", out2)
-        mod.record("teardown module removal", gone, out2.strip()[-100:])
-        rc, dmesg = guest("dmesg | tail -30")
-        mod.log("H4_RMMOD_DMESG\n" + dmesg[-3000:])
-        capture_erx("post")
+            module_ok = True
+        else:
+            rc, out = guest(harness_cmd("module-refs"), timeout=30)
+            match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
+            refs = match.group(1) if match else "unknown"
+            if refs != "0":
+                mod.record("teardown module drain", False,
+                           f"references not drained ({refs}); removal not attempted")
+                mod.record("teardown module removal", False, "deferred")
+                collect_evidence()
+                mod.record_status("teardown staging retained", "RETAINED",
+                                  "module references not drained; recovery tooling preserved")
+                return False
+            mod.record("teardown module drain", True, "0 references")
+            rc, out = guest("rmmod srv6_core", timeout=30)
+            rc2, out2 = guest("grep -q '^srv6_core ' /proc/modules && "
+                              "echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT",
+                              timeout=30)
+            gone = rc == 0 and line_token("H4_MODULE_ABSENT", out2)
+            mod.record("teardown module removal", gone, out2.strip()[-100:])
+            rc, dmesg = guest("dmesg | tail -30")
+            mod.log("H4_RMMOD_DMESG\n" + dmesg[-3000:])
+            module_ok = gone
+
+        residual_ok = _verify_residual(expect_harness=True)
+        post_capture_ok = capture_erx("post")
         evidence = collect_evidence()
-        compare_erx(evidence)
-        removed = _remove_staging()
-        post_ok = physical_resource_gate("post-teardown",
-                                        raise_on_fail=False)
-        residual_clean = _verify_absent()
-        mod.record("teardown residual state", residual_clean,
-                   "independent verification after module removal")
-        return gone and removed and post_ok and residual_clean
+        if PRE_CAPTURE_TAKEN:
+            invariants_ok = compare_erx(evidence)
+            gate_ok = post_capture_ok and invariants_ok
+        else:
+            # The run aborted before the pre-mutation capture: there is
+            # nothing to compare.  This is not a cleanup failure and must not
+            # retain the staging or block a retry.
+            mod.record_status("ER-X pre/post invariants", "NOT_APPLICABLE",
+                              "no pre-mutation capture in this execution")
+            gate_ok = True
+        return module_ok and residual_ok and gate_ok
     except Exception as exc:  # noqa: BLE001
         mod.log(f"guest cleanup exception: {exc}")
         mod.record("teardown guest experimental state", False, str(exc))
@@ -576,11 +646,52 @@ def cleanup_guest() -> bool:
             collect_evidence()
         except Exception as evidence_exc:  # noqa: BLE001
             mod.log(f"evidence collection exception: {evidence_exc}")
-        try:
-            _remove_staging()
-        except Exception as staging_exc:  # noqa: BLE001
-            mod.log(f"staging removal exception: {staging_exc}")
+        mod.record_status("teardown staging retained", "RETAINED",
+                          "cleanup exception; recovery tooling preserved")
         return False
+
+
+def cleanup_all() -> bool:
+    """Fail-closed teardown; staging is removed only after complete success."""
+    if mod.PRESERVE:
+        mod.record_status("teardown (preserve mode)", "PRESERVED",
+                          "lab state retained; not a cleanup PASS")
+        return True
+    if _guest is None:
+        host_ok = teardown_host()
+        mod.record("teardown", host_ok, "no guest session; host teardown only")
+        return host_ok
+    try:
+        guest_ok = cleanup_guest()
+        host_ok = teardown_host()
+        final_ok = False
+        if guest_ok and host_ok:
+            removed = _remove_staging()
+            if removed:
+                residual_ok = _verify_absent()
+                post_ok = physical_resource_gate("post-teardown",
+                                                 raise_on_fail=False)
+                final_ok = residual_ok and post_ok
+                mod.record("teardown residual state", residual_ok,
+                           "independent verification after staging removal")
+            else:
+                mod.record("teardown residual state", False,
+                           "staging removal failed; recovery tooling may remain")
+        else:
+            mod.record_status("teardown staging retained", "RETAINED",
+                              "guest or host teardown failed; recovery tooling preserved")
+            mod.record("teardown residual state", False,
+                       "teardown incomplete; staging retained")
+        mod.record("teardown", final_ok,
+                   "all experimental state removed" if final_ok
+                   else "residual state or retained recovery tooling")
+        return final_ok
+    except Exception as exc:  # noqa: BLE001
+        mod.log(f"H4_CLEANUP_ABORTED: {exc}")
+        mod.record("teardown", False, str(exc))
+        return False
+    finally:
+        stop_guest()
 
 def stop_guest() -> None:
     global _guest
@@ -957,8 +1068,8 @@ def test_a_physical() -> None:
     mod.expect(h.returncode == 0 and "3 received" in h.stdout,
                "A: experimental->guest underlay ICMPv6",
                h.stdout.strip()[-160:])
-    rc, out = guest(f"sh /test/h4-legacy.sh ping6 {ERX_UL} "
-                    f"{MACVLAN_ADDR} 3 10", timeout=30)
+    rc, out = guest(harness_cmd("ping6", ERX_UL, MACVLAN_ADDR, "3", "10"),
+                    timeout=30)
     mod.expect("H4_PING6 DELIVERED" in out,
                "A: guest->experimental underlay ICMPv6",
                out.strip()[-240:])
@@ -994,7 +1105,7 @@ def test_a_physical() -> None:
     mod.expect(now["firewall6"] == mod.HOST_INVARIANTS.get("firewall6"),
                "A: production ip6tables unchanged",
                "initial-namespace rule set")
-    rc, out = guest("sh /test/h4-legacy.sh check", timeout=30)
+    rc, out = guest(harness_cmd("check"), timeout=30)
     mod.expect(rc == 0 and "H4_LEGACY_CHECK PASS" in out,
                "A: legacy boundary/SID state", out.strip()[-120:])
 
@@ -1136,6 +1247,7 @@ def teardown_host() -> bool:
 
 
 # Bind the physical implementations into the driver's globals.
+mod.HARNESS = REMOTE_HARNESS
 mod.guest = guest
 mod.guest_start = guest_start
 mod.guest_bg = guest_bg
@@ -1149,6 +1261,7 @@ mod.guest_recv_out = guest_recv_out
 mod.guest_env = guest_env
 mod.stop_guest = stop_guest
 mod.cleanup_guest = cleanup_guest
+mod.cleanup = cleanup_all
 mod.setup_guest = setup_guest
 mod.setup_host = setup_host
 mod.cleanup_host = cleanup_host
@@ -1207,7 +1320,40 @@ def preflight() -> int:
         stop_guest()
 
 
+def refuse_existing_state() -> None:
+    """Refuse to stage over retained recovery state.
+
+    A failed teardown intentionally leaves /tmp/h4 and the protective state
+    in place.  A new execution must not silently overwrite or later remove
+    that recovery tooling; the operator recovers first.
+    """
+    rc, out = guest(
+        "test -e /tmp/h4 && echo STAGE_PRESENT || echo STAGE_ABSENT; "
+        "grep -q '^srv6_core ' /proc/modules && echo MODULE_PRESENT "
+        "|| echo MODULE_ABSENT; "
+        "ip netns list | grep -q '^h4' && echo NS_PRESENT || echo NS_ABSENT")
+    if rc is None:
+        raise RuntimeError(
+            "existing-state check failed: no guest response; refusing to "
+            "stage over possible retained recovery tooling")
+    absent = all(line_token(token, out) for token in (
+        "STAGE_ABSENT", "MODULE_ABSENT", "NS_ABSENT"))
+    if not absent:
+        present = [name for token, name in (
+            ("STAGE_PRESENT", "staging /tmp/h4"),
+            ("MODULE_PRESENT", "loaded srv6_core"),
+            ("NS_PRESENT", "experiment namespace"),
+        ) if line_token(token, out)]
+        detail = (", ".join(present) if present
+                  else "unreadable existing-state response")
+        raise RuntimeError(
+            "existing H4 state refused (" + detail + "); "
+            "recover with the retained /tmp/h4/h4-legacy.sh and the evidence "
+            "before a new execution")
+
+
 def execute(args) -> int:
+    global PRE_CAPTURE_TAKEN
     missing = [key for key in REQUIRED_ENV if not os.environ.get(key)]
     if missing:
         print("H4_PHYSICAL_REFUSED missing " + ",".join(missing))
@@ -1221,15 +1367,19 @@ def execute(args) -> int:
     mod.log("H4_PHYSICAL_START candidate=" + CANDIDATE_SHA)
     mod.log("H4_PHYSICAL_TRANSPORT existing lab VXLAN; macvlan private")
     aborted = False
+    began = False
+    PRE_CAPTURE_TAKEN = False
     try:
         open_session()
+        refuse_existing_state()
+        began = True
         physical_resource_gate("starting")
         headroom_gate("pre-staging", STAGING_ESTIMATE_KB)
         setup_host()
         staged_kb = stage_guest()
         physical_resource_gate("pre-mutation")
         headroom_gate("pre-insertion", staged_kb)
-        capture_erx("pre")
+        PRE_CAPTURE_TAKEN = capture_erx("pre")
         insert_module()
         setup_guest()
         for name, fn in (("A", test_a_physical), ("B", mod.test_b),
@@ -1245,12 +1395,17 @@ def execute(args) -> int:
         mod.log(f"H4_ABORTED: {exc}")
         mod.record("aborted", False, str(exc))
     finally:
-        try:
-            mod.cleanup()
-        except Exception as exc:  # noqa: BLE001
-            mod.log(f"H4_CLEANUP_ABORTED: {exc}")
-            mod.record("teardown", False, str(exc))
-            aborted = True
+        if began:
+            try:
+                mod.cleanup()
+            except Exception as exc:  # noqa: BLE001
+                mod.log(f"H4_CLEANUP_ABORTED: {exc}")
+                mod.record("teardown", False, str(exc))
+                aborted = True
+        else:
+            # Refused before mutation: do not run the automatic teardown,
+            # because retained recovery tooling must not be removed.
+            stop_guest()
     passed = sum(1 for r in mod.RESULTS if r["status"] == "PASS")
     failed = sum(1 for r in mod.RESULTS if r["status"] == "FAIL")
     other = sum(1 for r in mod.RESULTS if r["status"] not in ("PASS", "FAIL"))
@@ -1271,6 +1426,7 @@ def execute(args) -> int:
         "candidate": CANDIDATE_SHA,
         "harness": HARNESS_SHA,
         "ping_wrapper": WRAPPER_SHA,
+        "staging_measurement": STAGING_MEASUREMENT,
         "aborted": aborted,
         "inject_mandatory": mod.MANDATORY_INJECT,
         "inject_resource": mod.RESOURCE_INJECT,
