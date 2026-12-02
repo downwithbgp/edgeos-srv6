@@ -41,6 +41,11 @@ if [ -x /sbin/ip6tables ]; then
 else
 	echo "H4_IPT_VERSION FAIL missing /sbin/ip6tables"
 fi
+if [ -x /bin/ping6 ]; then
+	echo "H4_PING_VERSION $(/bin/ping6 -V 2>&1 | head -1)"
+else
+	echo "H4_PING_VERSION FAIL missing /bin/ping6"
+fi
 
 for mod in ipv6 x_tables ip6_tables ip6table_filter ip6table_mangle \
 	xt_comment srv6_core; do

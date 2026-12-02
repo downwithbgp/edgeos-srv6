@@ -22,3 +22,5 @@ manifests/h3/evidence/physical-packets/* -whitespace
 manifests/h4/evidence/*.log -whitespace
 
 manifests/h4/evidence/*.snapshot.txt -whitespace
+
+manifests/h4/evidence/*.sh -whitespace

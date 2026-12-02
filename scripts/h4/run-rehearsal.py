@@ -31,6 +31,9 @@ import tarfile
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from physical_session import line_token  # noqa: E402
+
 REPO = Path(__file__).resolve().parents[2]
 WORK = REPO / ".work" / "h4"
 H3_TREE = REPO / ".work" / "sr-iii-b" / "linux-malta"
@@ -88,6 +91,28 @@ TRANSPORT = "macvlan"
 UNDERLAY_J0 = OVL_ADDR       # h4j0u address and tunsrc
 ROUTE_NEXT_HOP = UL_GUEST    # h4j0 next hop toward the ER-X locator
 BOUNDARY_PEER = UL_GUEST     # underlay peer exempted from containment
+
+try:
+    from physical_session import parse_resource
+except ImportError:  # direct execution from another cwd
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from physical_session import parse_resource
+
+RESOURCE_POLICY_PATH = REPO / "manifests" / "h4-r3" / "resource-policy.json"
+
+
+def load_resource_policy() -> dict:
+    try:
+        return json.loads(RESOURCE_POLICY_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+RESOURCE_POLICY = load_resource_policy()
+REFERENCE_GUEST = True
+CHECKPOINT = ""
+MANDATORY_INJECT = ""
+RESOURCE_INJECT = ""
 HOST_INVARIANTS: dict[str, str] = {}
 
 
@@ -140,7 +165,7 @@ GUEST_EXTRA = ""
 
 def record(name: str, ok: bool, detail: str = "") -> None:
     RESULTS.append({"test": name, "status": "PASS" if ok else "FAIL",
-                    "detail": detail})
+                    "detail": detail, "checkpoint": CHECKPOINT})
     print(f"{'PASS' if ok else 'FAIL'}: {name}" + (f" ({detail})" if detail else ""),
           flush=True)
 
@@ -148,7 +173,8 @@ def record(name: str, ok: bool, detail: str = "") -> None:
 def record_status(name: str, status: str, detail: str = "") -> None:
     """Record a non-PASS classification (OBSERVED / NATIVE_REJECTION /
     NOT_QUALIFIED).  Observations never count as security PASS."""
-    RESULTS.append({"test": name, "status": status, "detail": detail})
+    RESULTS.append({"test": name, "status": status, "detail": detail,
+                    "checkpoint": CHECKPOINT})
     print(f"{status}: {name}" + (f" ({detail})" if detail else ""), flush=True)
 
 
@@ -233,8 +259,29 @@ def build_runtime() -> None:
     if stage.exists():
         shutil.rmtree(stage)
     (stage / "sbin").mkdir(parents=True)
+    (stage / "bin").mkdir(parents=True)
     (stage / "lib" / "mipsel-linux-gnu").mkdir(parents=True)
     shutil.copy2(EDGEOS_ROOT / "sbin" / "ip", stage / "sbin" / "ip")
+    # The exact EdgeOS iputils-s20161105 ping/ping6.  Invoking the absolute
+    # binary bypasses the root shell's _vyatta_op_run ping6 alias, which
+    # rejected -W before transmitting in the physical H4 run.
+    shutil.copy2(EDGEOS_ROOT / "bin" / "ping", stage / "bin" / "ping")
+    ping6_link = stage / "bin" / "ping6"
+    if ping6_link.exists() or ping6_link.is_symlink():
+        ping6_link.unlink()
+    ping6_link.symlink_to("ping")
+    # The Malta BusyBox does not carry df/cut; the EdgeOS BusyBox does.  Stage
+    # the exact target userspace applets rather than assuming modern Linux
+    # utilities.  The symlink names select the applets via argv[0].
+    shutil.copy2(EDGEOS_ROOT / "bin" / "busybox",
+                 stage / "bin" / "busybox-edgeos")
+    (stage / "usr" / "bin").mkdir(parents=True, exist_ok=True)
+    for link, target in ((stage / "bin" / "df", "busybox-edgeos"),
+                         (stage / "usr" / "bin" / "cut",
+                          "../../bin/busybox-edgeos")):
+        if link.exists() or link.is_symlink():
+            link.unlink()
+        link.symlink_to(target)
     shutil.copy2(EDGEOS_ROOT / "sbin" / "xtables-multi",
                  stage / "sbin" / "xtables-multi")
     for name in ("ip6tables", "ip6tables-save", "ip6tables-restore"):
@@ -260,6 +307,15 @@ def build_runtime() -> None:
             else:
                 shutil.copy2(item, dst)
     shutil.copytree(EDGEOS_ROOT / "lib" / "xtables", stage / "lib" / "xtables")
+    # ping's NEEDED libraries live under usr/lib on EdgeOS; stage the
+    # resolved sonames with the other runtime libraries.
+    for name, target in (("libnettle.so.6", "libnettle.so.6.3"),
+                         ("libhogweed.so.4", "libhogweed.so.4.3"),
+                         ("libgmp.so.10", "libgmp.so.10.3.2")):
+        src = EDGEOS_ROOT / "usr" / "lib" / "mipsel-linux-gnu" / target
+        dst = stage / "lib" / "mipsel-linux-gnu" / name
+        if src.is_file():
+            shutil.copy2(src, dst)
     with tarfile.open(RUNTIME_TAR, "w") as tar:
         for item in stage.iterdir():
             tar.add(item, arcname=item.name)
@@ -278,6 +334,7 @@ def build_initramfs() -> None:
     env["INIT_SCRIPT"] = str(REPO / "test" / "h4" / "h4-init")
     env["EXTRA_TEST_FILES"] = " ".join([
         str(REPO / "test" / "h4" / "h4-legacy.sh"),
+        str(REPO / "test" / "h4" / "h4-ping6"),
         str(MIPS_TOOLS / "sr6inject"),
         str(RUNTIME_TAR),
     ])
@@ -444,9 +501,10 @@ def cleanup_guest() -> bool:
         rc2, out2 = guest("grep -q '^srv6_core ' /proc/modules && "
                           "echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT",
                           timeout=30)
-        mod = rc == 0 and "H4_MODULE_ABSENT" in out2
-        record("teardown module removal", mod, out2.strip()[-80:])
-        return mod
+        gone = rc == 0 and line_token("H4_MODULE_ABSENT", out2)
+        record("teardown module removal", gone, out2.strip()[-80:])
+        post_ok = resource_gate("post-teardown", raise_on_fail=False)
+        return gone and post_ok
     except Exception as exc:  # noqa: BLE001
         log(f"guest cleanup exception: {exc}")
         record("teardown guest experimental state", False, str(exc))
@@ -794,7 +852,9 @@ def guest_env() -> str:
     if TRANSPORT == "macvlan":
         return (f"{extra}H4_UNDERLAY={GUEST_UL} H4_LOCAL={UL_GUEST} "
                 f"H4_PEER={OVL_ADDR} "
-                f"H4_PEER_XFER={OVL_ADDR} H4_TRANSFER_ROUTE=0 ")
+                f"H4_PEER_XFER={OVL_ADDR} H4_TRANSFER_ROUTE=0 "
+                f"H4_PING6=/bin/ping6 H4_TIMEOUT=/bin/timeout "
+                "H4_TEST_PREFIX=2001:db8:9000::/64 ")
     return extra
 
 
@@ -1331,17 +1391,127 @@ def drill(cp: str) -> None:
         raise RuntimeError(f"drill failure at H4-{cp}")
 
 
+class CheckpointFailure(RuntimeError):
+    """A mandatory checkpoint failed; the next checkpoint must not start."""
+
+
+def resource_gate(phase: str, label: str = "", inject: str = "",
+                  raise_on_fail: bool = True) -> bool:
+    """Evaluate one resource phase and fail closed on an abort threshold.
+
+    The harness only reports values.  The policy is enforced here so a
+    passive sample can never be mistaken for enforcement.
+    """
+    cmd = "sh /test/h4-legacy.sh resource"
+    if inject:
+        cmd = f"H4_RESOURCE_FAIL={inject} " + cmd
+    rc, out = guest(cmd, timeout=30)
+    name = f"resource gate {phase}" + (f" {label}" if label else "")
+    if "H4_RESOURCE_INJECTED" in out:
+        record(name, False, f"injected resource violation ({inject})")
+        if raise_on_fail:
+            raise CheckpointFailure(name)
+        return False
+    values = parse_resource(out)
+    if values is None:
+        record(name, False, "missing H4_RESOURCE line")
+        log(f"H4_RESOURCE_RAW {out[-500:]!r}")
+        if raise_on_fail:
+            raise CheckpointFailure(name)
+        return False
+    phases = RESOURCE_POLICY.get("phases", {})
+    if phase == "runtime":
+        abort = phases.get("runtime_abort", {})
+        warn = phases.get("runtime_warning", {})
+    else:
+        abort = phases.get(phase.replace("-", "_"), {})
+        warn = {}
+    failures = []
+    checks = (
+        ("mem_available_kb", "min", abort.get("mem_available_kb_min")),
+        ("rootfs_free_kb", "min", abort.get("rootfs_free_kb_min")),
+        ("tmp_free_kb", "min", abort.get("tmp_free_kb_min")),
+        ("load", "max", abort.get("load_max_exclusive")),
+    )
+    for key, kind, limit in checks:
+        if limit is None:
+            failures.append(f"policy missing {key}")
+            continue
+        value = values[key]
+        if value is None and key in ("rootfs_free_kb", "tmp_free_kb"):
+            if REFERENCE_GUEST:
+                record_status(
+                    f"{name} {key}", "NOT_APPLICABLE",
+                    "Malta initramfs does not expose the target storage floor")
+                continue
+            failures.append(f"{key}=unavailable vs {kind} {limit}")
+            continue
+        ok = value >= limit if kind == "min" else value < limit
+        if not ok:
+            failures.append(f"{key}={value} vs {kind} {limit}")
+    warnings = []
+    if warn:
+        wchecks = (
+            ("mem_available_kb", "below", warn.get("mem_available_kb_below")),
+            ("rootfs_free_kb", "below", warn.get("rootfs_free_kb_below")),
+            ("tmp_free_kb", "below", warn.get("tmp_free_kb_below")),
+            ("load", "atleast", warn.get("load_min")),
+        )
+        for key, kind, limit in wchecks:
+            if limit is None:
+                continue
+            value = values[key]
+            if value is None:
+                continue
+            hit = value < limit if kind == "below" else value >= limit
+            if hit:
+                warnings.append(f"{key}={value} vs warning {limit}")
+    if warnings:
+        record_status(name + " warning", "WARN", "; ".join(warnings))
+    if failures:
+        record(name, False, "; ".join(failures))
+        if raise_on_fail:
+            raise CheckpointFailure(name)
+        return False
+    record(name, True,
+           f"mem={values['mem_available_kb']} root={values['rootfs_free_kb']} "
+           f"tmp={values['tmp_free_kb']} load={values['load']}")
+    return True
+
+
+def checkpoint_run(name: str, fn, inject_mandatory: str = "") -> None:
+    """Run one checkpoint under the mandatory and resource contract."""
+    global CHECKPOINT
+    start = len(RESULTS)
+    CHECKPOINT = name
+    log(f"H4_CHECKPOINT_START {name}")
+    try:
+        resource_gate("runtime", label=f"pre-{name}",
+                      inject=name if RESOURCE_INJECT == name else "")
+        fn()
+        if inject_mandatory == name:
+            record(f"{name}: injected mandatory failure", False,
+                   "off-device mandatory-abort regression")
+        resource_gate("runtime", label=f"post-{name}")
+    finally:
+        CHECKPOINT = ""
+    failed = [r["test"] for r in RESULTS[start:] if r["status"] == "FAIL"]
+    if failed:
+        raise CheckpointFailure(f"{name}: " + ", ".join(failed[:6]))
+    log(f"H4_CHECKPOINT_DONE {name}")
+
+
 def test_a() -> None:
     if TRANSPORT == "macvlan":
         h = host(f"ip netns exec h4j0 ping -6 -c 3 -W 3 {UL_GUEST}")
         expect(h.returncode == 0 and "3 received" in h.stdout,
                "A: experimental->guest underlay ICMPv6",
                h.stdout.strip()[-160:])
-        rc, out = guest(f"ping6 -c 3 -W 3 {UNDERLAY_J0}", timeout=30)
-        expect(rc == 0 and ("3 packets received" in out or
-                            "3 received" in out),
+        rc, out = guest(f"sh /test/h4-legacy.sh ping6 {GUEST_UL} "
+                        f"{UNDERLAY_J0} 3 10", timeout=30)
+        expect("H4_PING6 DELIVERED" in out,
                "A: guest->experimental underlay ICMPv6",
-               out.strip()[-160:])
+               out.strip()[-200:])
         out = host_out("ip -n h4j0 -d link show h4j0u")
         expect("mtu 1430" in out and "macvlan mode private" in out
                and "addrgenmode none" in out,
@@ -1358,9 +1528,10 @@ def test_a() -> None:
         r = lab(f"ping -6 -c 3 -W 2 {UL_GUEST}")
         expect(r.returncode == 0 and "3 received" in r.stdout,
                "A: host->guest underlay ICMPv6", r.stdout.strip()[-160:])
-        rc, out = guest(f"ping6 -c 3 -W 2 {UL_HOST}", timeout=30)
-        expect(rc == 0 and ("3 packets received" in out or "3 received" in out),
-               "A: guest->host underlay ICMPv6", out.strip()[-160:])
+        rc, out = guest(f"sh /test/h4-legacy.sh ping6 {GUEST_UL} "
+                        f"{UL_HOST} 3 10", timeout=30)
+        expect("H4_PING6 DELIVERED" in out,
+               "A: guest->host underlay ICMPv6", out.strip()[-200:])
         out = lab_out("ip link show br-h4")
         expect("mtu 1430" in out, "A: host underlay MTU 1430", out.strip()[:120])
         out = lab_out(f"ip -6 route show {ERX_LOC}::/64")
@@ -2001,10 +2172,15 @@ def inject_host(marker: str, dst: str, segs: list[str] | None,
 
 def main() -> int:
     global LOG_FILE, DRILL_FAIL, ABORTED, INJECT, PRESERVE, GUEST_EXTRA
+    global CHECKPOINT, MANDATORY_INJECT, RESOURCE_INJECT
     parser = argparse.ArgumentParser()
     parser.add_argument("--drill-fail", default="")
     parser.add_argument("--skip-build", action="store_true")
     parser.add_argument("--only", default="")
+    parser.add_argument("--inject-mandatory", default="",
+                        help="inject a mandatory failure at the named checkpoint")
+    parser.add_argument("--inject-resource", default="",
+                        help="inject a resource-gate failure at the named checkpoint")
     parser.add_argument("--skip-inner", action="store_true")
     parser.add_argument("--repeat-f", type=int, default=1,
                         help="repeat the H4-F checkpoint")
@@ -2026,6 +2202,8 @@ def main() -> int:
     INJECT = args.inject
     PRESERVE = args.preserve
     GUEST_EXTRA = args.guest_env
+    MANDATORY_INJECT = args.inject_mandatory
+    RESOURCE_INJECT = args.inject_resource
     try:
         candidate_sha, module_sha, kernel_sha = verify_artifacts()
     except (OSError, KeyError, ValueError, RuntimeError) as exc:
@@ -2046,6 +2224,8 @@ def main() -> int:
             HOST_INVARIANTS["stand_default_routes"] = stand["default_routes"]
             log(f"H4_STANDIN_FORWARDING {stand['all_forwarding']}")
         start_guest()
+        resource_gate("starting")
+        resource_gate("pre-mutation")
         setup_guest(args.skip_inner)
         for name, fn in (("A", test_a), ("B", test_b), ("C", test_c),
                          ("D", test_d), ("E", test_e), ("F", test_f),
@@ -2057,11 +2237,15 @@ def main() -> int:
                 for iteration in range(repeat):
                     if repeat > 1:
                         log(f"H4_F_ITERATION {iteration + 1}/{repeat}")
-                    fn()
+                    checkpoint_run(name, fn,
+                                   MANDATORY_INJECT
+                                   if MANDATORY_INJECT == name else "")
             except Exception as exc:  # noqa: BLE001
                 ABORTED = True
                 log(f"H4_ABORTED checkpoint=H4-{name}: {exc}")
+                CHECKPOINT = name
                 record(f"{name}", False, str(exc))
+                CHECKPOINT = ""
                 break
     except Exception as exc:  # noqa: BLE001
         log(f"H4_SETUP_ABORTED: {exc}")
@@ -2093,6 +2277,8 @@ def main() -> int:
         "transport": TRANSPORT,
         "guest_env": GUEST_EXTRA,
         "inject": INJECT,
+        "inject_mandatory": MANDATORY_INJECT,
+        "inject_resource": RESOURCE_INJECT,
         "preserve": PRESERVE,
         "aborted": ABORTED,
         "drill_fail": DRILL_FAIL,

@@ -254,8 +254,9 @@ def check_physical(bad: int, cand: dict, gates: dict) -> int:
             or c.get("changed") is not False):
         bad += fail("physical: candidate identity mismatch")
     h = p.get("harness", {})
-    if h.get("sha256") != sha256(ROOT / "test/h4/h4-legacy.sh"):
-        bad += fail("physical: harness hash mismatch")
+    archive = ROOT / "manifests/h4/evidence/h4-legacy.physical.sh"
+    if h.get("sha256") != sha256(archive):
+        bad += fail("physical: archived harness hash mismatch")
     if "macvlan" not in str(p.get("transport", "")):
         bad += fail("physical: transport must record the macvlan attach")
 

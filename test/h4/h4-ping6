@@ -1,0 +1,102 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# H4 bounded ICMPv6 compatibility wrapper.
+#
+# The EdgeOS root shell aliases `ping6` to `_vyatta_op_run ping6`, whose
+# op-mode parser rejects the iputils options and prints "Invalid command".
+# This wrapper always invokes the absolute binary, preserves the interface
+# and destination identity, and bounds the whole process with the qualified
+# external timeout (the static BusyBox `timeout` on the physical ER-X; the
+# initramfs `timeout` applet in the Malta reference).
+#
+# Usage: h4-ping6 IFACE DEST [COUNT] [BOUND]
+#
+# Exit status / classification:
+#   0 DELIVERED          all requested Echo Replies received
+#   1 NO_REPLY|PARTIAL   the binary ran but replies were missing
+#   2 INVOCATION_FAILURE option/binary/alias failure before transmission
+#   3 TIMEOUT            the external process bound expired
+#   4 COLLECTOR_FAILURE  missing output or unclassifiable result
+set -u
+
+IFACE=${1:?usage: h4-ping6 IFACE DEST [COUNT] [BOUND]}
+DEST=${2:?usage: h4-ping6 IFACE DEST [COUNT] [BOUND]}
+COUNT=${3:-3}
+BOUND=${4:-10}
+PING=${H4_PING6:-/bin/ping6}
+TIMEOUT=${H4_TIMEOUT:-timeout}
+RUN_ID=${H4_PING6_ID:-$$}
+
+printf 'H4_PING6_BEGIN %s iface=%s dest=%s count=%s bound=%s\n' \
+	"$RUN_ID" "$IFACE" "$DEST" "$COUNT" "$BOUND"
+
+if [ ! -x "$PING" ]; then
+	printf 'H4_PING6 COLLECTOR_FAILURE %s binary=%s\n' "$RUN_ID" "$PING"
+	exit 4
+fi
+
+# The BusyBox timeout uses -t SECONDS; the coreutils form uses SECONDS.
+# This is the H3-qualified detection order.
+if "$TIMEOUT" -t 1 sh -c 'exit 0' >/dev/null 2>&1; then
+	OUT=$("$TIMEOUT" -t "$BOUND" "$PING" -I "$IFACE" -c "$COUNT" \
+		-W "$BOUND" "$DEST" 2>&1)
+	RC=$?
+elif "$TIMEOUT" 1 sh -c 'exit 0' >/dev/null 2>&1; then
+	OUT=$("$TIMEOUT" "$BOUND" "$PING" -I "$IFACE" -c "$COUNT" \
+		-W "$BOUND" "$DEST" 2>&1)
+	RC=$?
+else
+	printf 'H4_PING6 COLLECTOR_FAILURE %s timeout=%s\n' "$RUN_ID" "$TIMEOUT"
+	exit 4
+fi
+
+printf '%s\n' "$OUT"
+
+case "$OUT" in
+	*"Invalid command"*|*"invalid option"*|*"unknown option"*|*"unrecognized option"*|*"bad option"*|*"Usage:"*)
+		printf 'H4_PING6 INVOCATION_FAILURE %s rc=%s\n' "$RUN_ID" "$RC"
+		exit 2
+		;;
+esac
+
+if [ "$RC" -eq 124 ] || [ "$RC" -eq 143 ]; then
+	printf 'H4_PING6 TIMEOUT %s rc=%s\n' "$RUN_ID" "$RC"
+	exit 3
+fi
+
+case "$OUT" in
+	*"Network is unreachable"*|*"Destination unreachable"*|*"No route to host"*)
+		printf 'H4_PING6 NO_REPLY %s reason=unreachable\n' "$RUN_ID"
+		exit 1
+		;;
+esac
+
+RECV=$(printf '%s\n' "$OUT" |
+	sed -n 's/.*, \([0-9][0-9]*\) \(packets \)\?received.*/\1/p' | head -1)
+TX=$(printf '%s\n' "$OUT" |
+	sed -n 's/^\([0-9][0-9]*\) packets transmitted.*/\1/p' | head -1)
+
+if [ -n "$RECV" ] && [ "$RECV" -eq "$COUNT" ] && [ "$RC" -eq 0 ]; then
+	printf 'H4_PING6 DELIVERED %s transmitted=%s received=%s\n' \
+		"$RUN_ID" "${TX:-$COUNT}" "$RECV"
+	exit 0
+fi
+
+if [ -n "$RECV" ]; then
+	if [ "$RECV" -eq 0 ]; then
+		printf 'H4_PING6 NO_REPLY %s transmitted=%s received=0\n' \
+			"$RUN_ID" "${TX:-unavailable}"
+	else
+		printf 'H4_PING6 PARTIAL %s transmitted=%s received=%s\n' \
+			"$RUN_ID" "${TX:-unavailable}" "$RECV"
+	fi
+	exit 1
+fi
+
+if [ "$RC" -eq 0 ]; then
+	printf 'H4_PING6 COLLECTOR_FAILURE %s missing_received_count\n' "$RUN_ID"
+	exit 4
+fi
+
+printf 'H4_PING6 INVOCATION_FAILURE %s rc=%s\n' "$RUN_ID" "$RC"
+exit 2

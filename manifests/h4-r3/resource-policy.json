@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "units": {
+    "mem_available_kb": "kB",
+    "rootfs_free_kb": "kB",
+    "tmp_free_kb": "kB",
+    "load": "1-minute average"
+  },
+  "phases": {
+    "starting": {
+      "mem_available_kb_min": 98304,
+      "rootfs_free_kb_min": 102400,
+      "tmp_free_kb_min": 65536,
+      "load_max_exclusive": 6
+    },
+    "pre_mutation": {
+      "mem_available_kb_min": 98304,
+      "rootfs_free_kb_min": 102400,
+      "tmp_free_kb_min": 65536,
+      "load_max_exclusive": 6
+    },
+    "runtime_warning": {
+      "mem_available_kb_below": 131072,
+      "rootfs_free_kb_below": 122880,
+      "tmp_free_kb_below": 81920,
+      "load_min": 4
+    },
+    "runtime_abort": {
+      "mem_available_kb_min": 98304,
+      "rootfs_free_kb_min": 102400,
+      "tmp_free_kb_min": 65536,
+      "load_max_exclusive": 6
+    },
+    "post_teardown": {
+      "mem_available_kb_min": 98304,
+      "rootfs_free_kb_min": 102400,
+      "tmp_free_kb_min": 65536,
+      "load_max_exclusive": 6
+    }
+  },
+  "source": "The abort/starting/pre-mutation/post-teardown thresholds are the existing approved H3 physical floors (MemAvailable 96 MB, rootfs 100 MB, /tmp 64 MB, load < 6). The runtime warning values are explicit headroom above those floors, not a redefinition of the failed run. No retrospective pass is claimed.",
+  "enforcement": "Active. The rehearsal driver and the physical controller evaluate the gates before/after each checkpoint, between setup and the first checkpoint, and after teardown once the experiment's own staging has been removed. A starting, pre-mutation, runtime-abort or post-teardown failure records FAIL and prevents the next checkpoint (or fails the teardown); warning excursions are recorded as WARN and do not abort. The policy is enforced by the checkpoint runner, not by passive sampling.",
+  "physical_run_evidence": {
+    "execution_head": "d95587805bb66e4237f650fd93df0473aae15bbd",
+    "pre_staging_p0": {
+      "measured_at": "2026-12-02T00:26Z (P0 read-only baseline)",
+      "mem_available_kb": 117364,
+      "rootfs_free_kb": 127220,
+      "tmp_free_kb": 126408,
+      "load": 1.48,
+      "starting_gate": "PASS"
+    },
+    "post_staging_pre_mutation": {
+      "measured_at": "2026-12-02T00:42:51Z (first resource-monitor sample; module absent)",
+      "mem_available_kb": 84376,
+      "rootfs_free_kb": 127220,
+      "tmp_free_kb": 94964,
+      "load": 1.14,
+      "pre_mutation_gate": "FAIL",
+      "note": "The staging alone reduced MemAvailable below the 96 MB floor before the module was inserted. A second post-staging capture at 00:29 measured 85408 kB."
+    },
+    "post_insertion": {
+      "measured_at": "2026-12-02T00:45:30Z (first sample with srv6_core present)",
+      "mem_available_kb": 74072,
+      "rootfs_free_kb": 127276,
+      "tmp_free_kb": 94916,
+      "load": 2.87,
+      "runtime_gate": "FAIL"
+    },
+    "runtime_minimum": {
+      "measured_at": "2026-12-02T00:45:30Z",
+      "mem_available_kb": 74072,
+      "rootfs_free_kb": 127276,
+      "tmp_free_kb": 94916,
+      "load": 2.97,
+      "runtime_gate": "FAIL",
+      "note": "This is the minimum of the 10-second monitor samples; exact per-checkpoint minima were not labeled and are unavailable."
+    },
+    "post_module_removal": {
+      "measured_at": "2026-12-02T00:47:17Z (first sample after srv6_core absent)",
+      "mem_available_kb": 84320,
+      "rootfs_free_kb": 127276,
+      "tmp_free_kb": 94764,
+      "load": 2.05,
+      "note": "The staging tmpfs was still present."
+    },
+    "post_teardown_with_staging": {
+      "measured_at": "2026-12-02T00:48:49Z (last resource sample)",
+      "mem_available_kb": 82248,
+      "rootfs_free_kb": 127276,
+      "tmp_free_kb": 94636,
+      "load": 1.5,
+      "post_teardown_gate": "FAIL",
+      "note": "The experiment's own staging was removed after this sample; the original run did not collect the post-removal value."
+    },
+    "post_staging_removal_followup": {
+      "measured_at": "2026-12-02T01:59:18Z (read-only follow-up; not part of the original run)",
+      "mem_available_kb": 117164,
+      "rootfs_free_kb": 127136,
+      "tmp_free_kb": 126412,
+      "load": 1.59,
+      "post_teardown_gate": "PASS",
+      "note": "The follow-up recovers the staging tmpfs/Shmem and is supplemental evidence, not a retrospective change to the original run."
+    },
+    "attribution": {
+      "staging_tmpfs_kb": 31960,
+      "shmem_post_staging_kb": 36408,
+      "shmem_post_removal_kb": 5016,
+      "staging_shmem_delta_kb": 31392,
+      "cached_post_staging_kb": 76328,
+      "cached_post_removal_kb": 50144,
+      "slab_post_staging_kb": 48920,
+      "slab_post_removal_kb": 48412,
+      "sunreclaim_post_staging_kb": 20828,
+      "sunreclaim_post_removal_kb": 21048,
+      "experiment_window_delta_kb": 10304,
+      "userspace_process_attribution": "unavailable (per-process RSS was not sampled)",
+      "socket_buffer_attribution": "unavailable",
+      "routing_neighbor_table_attribution": "unavailable",
+      "conclusion": "The measured 31.4 MB staging tmpfs/Shmem plus the measured ~10 MB experiment-window delta account for the observed drop; the slab and SUnreclaim values are effectively unchanged and do not support a leak claim. No production cache was dropped and no unrelated workload was terminated."
+    }
+  },
+  "threshold_proposal": {
+    "status": "NOT APPROVED; separate owner decision required",
+    "observation": "The physical run's staging alone breached the 96 MB pre-mutation floor, and the measured module/topology/capture delta was about 10 MB. The corrected staging removes the duplicate runtime tar after extraction (measured 15,831,040 bytes no longer duplicated on the target); no other runtime pruning is implemented, and the next run must still demonstrate the approved 96 MB runtime floor. No lower threshold is adopted by this phase."
+  }
+}

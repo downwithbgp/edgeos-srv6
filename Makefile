@@ -14,7 +14,7 @@ check:
 	@for f in scripts/sr-iii/*.sh test/sr-iii/*.sh test/sr-iii/init test/sr-iii-malta/init; do bash -n "$$f"; done
 	@for f in scripts/sr-iv-b/*.sh test/sr-iv-b/*.sh test/sr-iv-b/*-init; do bash -n "$$f"; done
 	@for f in scripts/h3/*.sh test/h3/*.sh test/h3/h3-init; do bash -n "$$f"; done
-	@for f in test/h4/*.sh test/h4/h4-init; do bash -n "$$f"; done
+	@for f in test/h4/*.sh test/h4/h4-init test/h4/h4-ping6; do bash -n "$$f"; done
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-manifests.py
@@ -23,6 +23,9 @@ check:
 	@python3 scripts/ci/check-sr-iv-b-manifests.py
 	@python3 scripts/ci/check-h3-manifests.py
 	@python3 scripts/ci/check-h4-manifests.py
+	@sh test/h4/test-h4-ping6.sh
+	@python3 scripts/h4/test_physical_session.py
+	@python3 scripts/h4/test_checkpoint_contract.py
 	@python3 scripts/h3/test-compare-invariants.py
 	@python3 scripts/ci/check-publication.py
 	@python3 scripts/ci/check-licenses.py

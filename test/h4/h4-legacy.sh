@@ -467,7 +467,9 @@ remove_remaining_routes() {
 	done
 	del_route "$SERVICE" 100 || { fail "table 100 service route"; rc=1; }
 	del_route "$SERVICE" 101 || { fail "table 101 service route"; rc=1; }
-	del_route "2001:db8:9000::/64" 100 || { fail "table 100 test route"; rc=1; }
+	del_route "${H4_TEST_PREFIX:-2001:db8:9000::/64}" 100 || {
+		fail "table 100 test route"; rc=1;
+	}
 	$IP -6 route del unreachable "$SERVICE" table 102 2>/dev/null || true
 	$IP -6 route show table 102 2>/dev/null | grep -q "$SERVICE" && {
 		fail "table 102 route remains"; rc=1;
@@ -680,6 +682,24 @@ module_refs() {
 	echo "H4_MODULE_REFS ${n:-absent}"
 }
 
+resource() {
+	# Read-only resource report.  H4_RESOURCE_FAIL injects a controlled
+	# disposal-environment violation; the driver/controller enforces the
+	# thresholds, not this shell function.
+	if [ -n "${H4_RESOURCE_FAIL:-}" ]; then
+		echo "H4_RESOURCE_INJECTED ${H4_RESOURCE_FAIL}"
+	fi
+	mem=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null)
+	root=$(df -k / 2>/dev/null | awk 'NR==2 {print $4}')
+	tmp=$(df -k /tmp 2>/dev/null | awk 'NR==2 {print $4}')
+	load=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)
+	echo "H4_RESOURCE mem_available_kb=${mem:-unavailable} rootfs_free_kb=${root:-unavailable} tmp_free_kb=${tmp:-unavailable} load=${load:-unavailable}"
+	if [ -n "${H4_RESOURCE_FAIL:-}" ]; then
+		return 1
+	fi
+	return 0
+}
+
 counter() {
 	# counter mangle|filter CHAIN COMMENT
 	table=$1
@@ -710,6 +730,17 @@ start_sniff() {
 
 show_cap() {
 	cat "$CAPDIR/$1.cap" 2>/dev/null
+}
+
+ping6_cmd() {
+	# ping6_cmd IFACE DEST [COUNT] [BOUND]
+	# Uses the absolute EdgeOS binary and the qualified external timeout;
+	# the root shell's Vyatta ping6 alias rejects -W.
+	iface=$1
+	dest=$2
+	count=${3:-3}
+	bound=${4:-10}
+	"$TOOLS/h4-ping6" "$iface" "$dest" "$count" "$bound"
 }
 
 send() {
@@ -874,6 +905,8 @@ counter-mangle) shift; counter mangle "$@" ;;
 counter-filter) shift; counter filter "$@" ;;
 sniff) shift; start_sniff "$@" ;;
 show-cap) shift; show_cap "$@" ;;
+ping6) shift; ping6_cmd "$@" ;;
+resource) resource ;;
 send) shift; send "$@" ;;
 recv) shift; recv "$@" ;;
 recv-bg) shift; recv_bg "$@" ;;
@@ -886,7 +919,7 @@ set-mtu) shift; set_mtu "$@" ;;
 unreach-on) add_unreachable_sid ;;
 unreach-off) del_unreachable_sid ;;
 *)
-	echo "usage: $0 {setup|cleanup|check|selftest-on|selftest-off|rules-hash|module-refs|counter|sniff|show-cap|send|recv|recv-bg|recv-state|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
+	echo "usage: $0 {setup|cleanup|check|selftest-on|selftest-off|rules-hash|module-refs|counter|resource|sniff|show-cap|ping6|send|recv|recv-bg|recv-state|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
 	exit 2
 	;;
 esac

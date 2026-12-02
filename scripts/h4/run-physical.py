@@ -1,0 +1,1110 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
+"""H4 physical execution controller (owner-guarded).
+
+This controller prepares the corrected physical execution without running it.
+``--preflight`` is read-only. ``--execute`` requires both the explicit flag and
+the environment guard ``H4_PHYSICAL_AUTHORIZED=1``; H4-R3 does not set it and
+does not perform a physical retry.
+
+All private underlay values are supplied through environment variables and are
+never committed.  The controller imports the committed rehearsal driver, reuses
+its checkpoint/receiver/counter/teardown assertions, and adds:
+
+- the committed physical session parser (CRLF + line-anchored tokens);
+- the EdgeOS-compatible bounded ``h4-ping6`` wrapper;
+- mandatory checkpoint abort and active resource gates;
+- the minimal physical staging (runtime tar extracted then removed);
+- evidence collection to Jayne before staging removal;
+- the fail-closed teardown and production-invariant comparisons.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+DRIVER = HERE / "run-rehearsal.py"
+sys.path.insert(0, str(HERE))
+from physical_session import (  # noqa: E402
+    SSHSession, line_token, parse_erx_resource, parse_resource,
+    rewrite_physical)
+
+# Private, owner-supplied values.  Never commit concrete values.
+ERX_HOST = os.environ.get("H4_ERX_HOST", "")
+ERX_USER = os.environ.get("H4_ERX_USER", "ubnt")
+ERX_UL = os.environ.get("H4_ERX_UL", "vxlan900")
+ERX_UL_ADDR = os.environ.get("H4_ERX_UL_ADDR", "")
+JAYNE_UL = os.environ.get("H4_JAYNE_UL", "vxlan900c")
+JAYNE_UL_ADDR = os.environ.get("H4_JAYNE_UL_ADDR", "")
+MACVLAN_ADDR = os.environ.get("H4_MACVLAN_ADDR", "")
+ERX_MAC = os.environ.get("H4_ERX_MAC", "")
+UNDERLAY_PREFIX = os.environ.get("H4_UNDERLAY_PREFIX", "")
+
+CANDIDATE_SHA = "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
+HARNESS_PATH = REPO / "test" / "h4" / "h4-legacy.sh"
+WRAPPER_PATH = REPO / "test" / "h4" / "h4-ping6"
+CANDIDATE_LOCAL = REPO / ".work" / "sr-iv-b" / "module-mips" / "srv6_core.ko"
+MIPS_TOOLS = REPO / ".work" / "h4" / "tools"
+RUNTIME_TAR = REPO / ".work" / "h4" / "edgeos-runtime.tar"
+STATIC_BUSYBOX = REPO / ".work" / "sr-iii-c" / "malta-root" / "bin" / "busybox"
+WORK = Path(os.environ.get("H4_PHYSICAL_WORK",
+                           Path.home() / "edgeos-srv6-private" / "h4" / "run"))
+
+REQUIRED_ENV = (
+    "H4_ERX_HOST", "H4_ERX_UL_ADDR", "H4_JAYNE_UL_ADDR",
+    "H4_MACVLAN_ADDR", "H4_ERX_MAC", "H4_UNDERLAY_PREFIX",
+)
+
+
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+# Bind the committed driver to the physical topology.
+spec = importlib.util.spec_from_file_location("h4driver", DRIVER)
+mod = importlib.util.module_from_spec(spec)
+sys.modules["h4driver"] = mod
+spec.loader.exec_module(mod)
+mod.WORK = WORK
+mod.LOG = WORK / "physical.log"
+mod.SUMMARY = WORK / "physical.json"
+mod.LOG_FILE = None
+
+
+def _log(msg: str) -> None:
+    """Write every controller line to physical.log as well as the console."""
+    print(msg, flush=True)
+    if mod.LOG_FILE:
+        mod.LOG_FILE.write((msg + "\n").encode())
+        mod.LOG_FILE.flush()
+
+
+mod.log = _log
+mod.HOST_TOOLS = REPO / ".work" / "h4" / "host-tools"
+mod.MIPS_TOOLS = MIPS_TOOLS
+mod.UL_GUEST = ERX_UL_ADDR
+mod.OVL_ADDR = MACVLAN_ADDR
+mod.GUEST_UL = ERX_UL
+mod.UL_HOST = JAYNE_UL_ADDR
+mod.set_transport("macvlan")
+mod.UNDERLAY_J0 = MACVLAN_ADDR
+mod.BOUNDARY_PEER = ERX_UL_ADDR
+mod.ROUTE_NEXT_HOP = ERX_UL_ADDR
+mod.TRANSPORT = "macvlan"
+mod.GUEST_UL = ERX_UL
+mod.PRESERVE = False
+mod.INJECT = ""
+mod.DRILL_FAIL = ""
+mod.ABORTED = False
+mod.SEQ = 0
+mod.HOST_INVARIANTS = {}
+mod.REFERENCE_GUEST = False
+
+HARNESS_SHA = file_sha256(HARNESS_PATH)
+WRAPPER_SHA = file_sha256(WRAPPER_PATH)
+
+_guest: SSHSession | None = None
+
+
+def guest(cmd: str, timeout: int = 120) -> tuple[int | None, str]:
+    if _guest is None:
+        raise RuntimeError("physical guest session is not running")
+    mod.SEQ += 1
+    marker = f"QZ{os.getpid()}X{mod.SEQ}"
+    cmd = rewrite_physical(cmd, underlay_prefix=UNDERLAY_PREFIX)
+    _guest.send(cmd + "\n")
+    _guest.send(f"echo {marker}$?\n")
+    rc, out = _guest.read_until(marker, timeout)
+    mod.log(f"GUEST[{rc}]> {cmd}")
+    if rc != 0:
+        mod.log(out[-1500:])
+    return rc, out
+
+
+def guest_start(cmd: str) -> str:
+    if _guest is None:
+        raise RuntimeError("physical guest session is not running")
+    mod.SEQ += 1
+    marker = f"QZ{os.getpid()}X{mod.SEQ}"
+    _guest.send(rewrite_physical(cmd, underlay_prefix=UNDERLAY_PREFIX) + "\n")
+    _guest.send(f"echo {marker}$?\n")
+    return marker
+
+
+def guest_bg(cmd: str, outfile: str) -> None:
+    rc, _ = guest(f"{cmd} > {outfile} 2>&1 &")
+    if rc != 0:
+        raise RuntimeError(f"background command failed: {cmd}")
+
+
+def guest_cat(path: str) -> str:
+    _, out = guest(f"cat {path} 2>/dev/null", timeout=60)
+    return out
+
+
+def guest_sniff(name: str, iface: str, marker: str, tmo: int = 6,
+                count: int = 1) -> None:
+    rc, _ = guest(f"sh /test/h4-legacy.sh sniff {name} {iface} {marker} "
+                  f"{tmo} {count}", timeout=30)
+    if rc != 0:
+        raise RuntimeError(f"guest sniff {name}")
+
+
+def guest_cap(name: str) -> str:
+    return guest_cat(f"/tmp/h4/caps/{name}.cap")
+
+
+def guest_wait_port(port: int, proto: str, netns: str | None = None,
+                    timeout: float = 8.0) -> bool:
+    want = f" {port:04X} "
+    prefix = f"ip netns exec {netns} " if netns else ""
+    end = time.time() + timeout
+    while time.time() < end:
+        rc, _ = guest(f"{prefix}/bin/grep -i ':{want.strip()} ' "
+                      f"/proc/net/{proto}", timeout=20)
+        if rc == 0:
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def guest_counter(table: str, chain: str, comment: str) -> int:
+    rc, out = guest(f"sh /test/h4-legacy.sh counter {table} {chain} {comment}",
+                    timeout=30)
+    match = re.search(r"H4_COUNTER\s+(\d+)", out)
+    return int(match.group(1)) if match else -1
+
+
+def guest_recv_bg(ns: str, port: int, tmo: int, tag: str) -> None:
+    guest_bg(f"sh /test/h4-legacy.sh recv {ns} {port} {tmo}",
+             f"/tmp/h4/{tag}.out")
+
+
+def guest_recv_out(tag: str) -> str:
+    end = time.time() + 14
+    out = ""
+    while time.time() < end:
+        out = guest_cat(f"/tmp/h4/{tag}.out")
+        if "RECEIVED" in out or "TIMEOUT" in out:
+            return out
+        time.sleep(1)
+    return out
+
+
+def guest_env() -> str:
+    return (f"H4_UNDERLAY={ERX_UL} H4_LOCAL={ERX_UL_ADDR} "
+            f"H4_PEER={MACVLAN_ADDR} H4_PEER_XFER={MACVLAN_ADDR} "
+            "H4_TRANSFER_ROUTE=0 H4_ALL_SEG6=0 H4_UL_SEG6=0 "
+            "H4_SKIP_TUNSRC=1 H4_PING6=/bin/ping6 "
+            f"H4_TIMEOUT=/tmp/h4/bin/timeout H4_TEST_PREFIX={UNDERLAY_PREFIX} ")
+
+
+def open_session() -> None:
+    global _guest
+    _guest = SSHSession(ERX_HOST, ERX_USER)
+    _guest.send("sudo -n -i\n")
+    time.sleep(1.5)
+    rc, out = guest("id")
+    if rc != 0 or "uid=0(root)" not in out:
+        raise RuntimeError(f"root shell unavailable: {out[-300:]}")
+    rc, out = guest(
+        "export PATH=/tmp/h4/bin:/sbin:/usr/sbin:/usr/bin:/bin; "
+        "export LD_LIBRARY_PATH=/tmp/h4/runtime/lib/mipsel-linux-gnu:"
+        "/tmp/h4/runtime/lib; "
+        "export H4_IP6TABLES=/tmp/h4/bin/ip6tables H4_TOOLS=/tmp/h4/bin "
+        f"H4_UNDERLAY={ERX_UL} H4_LOCAL={ERX_UL_ADDR} "
+        f"H4_PEER={MACVLAN_ADDR} H4_PEER_XFER={MACVLAN_ADDR} "
+        "H4_TRANSFER_ROUTE=0 H4_ALL_SEG6=0 H4_UL_SEG6=0 H4_SKIP_TUNSRC=1 "
+        "H4_PING6=/bin/ping6 H4_TIMEOUT=/tmp/h4/bin/timeout "
+        f"H4_TEST_PREFIX={UNDERLAY_PREFIX}; "
+        "echo H4_ENV_READY")
+    if rc != 0 or not line_token("H4_ENV_READY", out):
+        raise RuntimeError("guest environment setup failed")
+    rc, out = guest("echo H4_READY; uname -a; id")
+    if not line_token("H4_READY", out) or "uid=0(root)" not in out:
+        raise RuntimeError("guest identity check failed")
+    mod.log("H4_PHYSICAL_GUEST_READY " + out.strip().splitlines()[-1])
+
+
+def _scp(local: Path, remote: str) -> None:
+    r = subprocess.run(
+        ["scp", "-q", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+         str(local), f"{ERX_USER}@{ERX_HOST}:{remote}"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if r.returncode != 0:
+        raise RuntimeError(f"scp {local} failed: {r.stdout[-300:]}")
+
+
+def _ssh(cmd: str, timeout: int = 30) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+         f"{ERX_USER}@{ERX_HOST}", cmd], text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+
+
+def stage_guest() -> None:
+    """Stage the minimal physical artifacts; remove the duplicate runtime tar."""
+    r = _ssh("mkdir -p /tmp/h4/bin /tmp/h4/runtime /tmp/h4/caps "
+             "/tmp/h4/prior /tmp/h4/private")
+    if r.returncode != 0:
+        raise RuntimeError(f"staging mkdir: {r.stdout[-300:]}")
+    if not RUNTIME_TAR.is_file():
+        mod.build_runtime()
+    _scp(RUNTIME_TAR, "/tmp/h4/edgeos-runtime.tar")
+    _scp(CANDIDATE_LOCAL, "/tmp/h4/srv6_core.ko")
+    _scp(HARNESS_PATH, "/tmp/h4/h4-legacy.sh")
+    _scp(WRAPPER_PATH, "/tmp/h4/bin/h4-ping6")
+    for name in ("sr6inject", "srv6sniff", "udp6", "tcp6"):
+        _scp(MIPS_TOOLS / name, f"/tmp/h4/bin/{name}")
+    _scp(STATIC_BUSYBOX, "/tmp/h4/bin/busybox")
+    _scp(REPO / "scripts" / "h3" / "capture-invariants.sh",
+         "/tmp/h4/bin/capture-invariants.sh")
+    rc, out = guest(
+        "tar -xf /tmp/h4/edgeos-runtime.tar -C /tmp/h4/runtime && "
+        "rm -f /tmp/h4/edgeos-runtime.tar && "
+        "ln -sf busybox /tmp/h4/bin/timeout && "
+        "ln -sf ../runtime/sbin/ip6tables /tmp/h4/bin/ip6tables && "
+        "chmod +x /tmp/h4/bin/* /tmp/h4/h4-legacy.sh && "
+        "echo H4_STAGE_OK", timeout=120)
+    if rc != 0 or not line_token("H4_STAGE_OK", out):
+        raise RuntimeError(f"staging extract failed: {out[-500:]}")
+    rc, out = guest(
+        "sha256sum /tmp/h4/srv6_core.ko /tmp/h4/h4-legacy.sh "
+        "/tmp/h4/bin/h4-ping6")
+    expected = (
+        (CANDIDATE_SHA, "/tmp/h4/srv6_core.ko"),
+        (HARNESS_SHA, "/tmp/h4/h4-legacy.sh"),
+        (WRAPPER_SHA, "/tmp/h4/bin/h4-ping6"),
+    )
+    if rc != 0 or any(
+            not re.search(rf"(?m)^{re.escape(sha)}\s+{re.escape(path)}$", out)
+            for sha, path in expected):
+        raise RuntimeError(f"staged hash mismatch: {out[-500:]}")
+    rc, out = guest(
+        "test -x /tmp/h4/bin/sr6inject && test -x /tmp/h4/bin/srv6sniff "
+        "&& test -x /tmp/h4/bin/udp6 && test -x /tmp/h4/bin/tcp6 "
+        "&& test -x /tmp/h4/bin/ip6tables && test -x /tmp/h4/bin/timeout "
+        "&& test -x /tmp/h4/bin/h4-ping6 && "
+        "echo TOOLS_OK")
+    if rc != 0 or not line_token("TOOLS_OK", out):
+        raise RuntimeError("staged tools incomplete")
+    rc, out = guest("du -sk /tmp/h4 | awk '{print $1}'")
+    staging_kb = re.search(r"(\d+)", out)
+    mod.log(f"H4_PHYSICAL_STAGING_KB {staging_kb.group(1) if staging_kb else 'unavailable'}")
+    rc, out = guest("/bin/ping6 -V; /tmp/h4/runtime/sbin/ip6tables -V")
+    mod.log("H4_PHYSICAL_STAGE_RUNTIME " + out.strip().replace("\n", " | ")[-400:])
+    rc, out = guest("cat /proc/sys/kernel/tainted")
+    mod.log(f"H4_PREINSMOD_TAINT {out.strip()}")
+
+
+def capture_erx(label: str) -> bool:
+    rc, out = guest(
+        "sudo -n env PATH=/tmp/h4/bin:/sbin:/usr/sbin:/usr/bin:/bin "
+        "LD_LIBRARY_PATH=/tmp/h4/runtime/lib/mipsel-linux-gnu:"
+        "/tmp/h4/runtime/lib H3_IP=/sbin/ip H3_MODULE=srv6_core "
+        f"H3_VTYSH=vtysh vbash /tmp/h4/bin/capture-invariants.sh {label} "
+        f"/tmp/h4/private/invariants/{label}", timeout=120)
+    ok = rc == 0 and f"H3_INVARIANTS_OK label={label}" in out
+    mod.record(f"ER-X invariants {label}", ok, out.strip()[-160:])
+    return ok
+
+
+def compare_erx(evidence: Path | None) -> bool:
+    if evidence is None:
+        mod.record("ER-X pre/post invariants", False,
+                   "no evidence tar from this run")
+        return False
+    dest = WORK / "erx-evidence" / "compare"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    subprocess.run(["tar", "-xf", str(evidence), "-C", str(dest)], check=True)
+    pre = dest / "h4" / "private" / "invariants" / "pre"
+    post = dest / "h4" / "private" / "invariants" / "post"
+    r = subprocess.run(
+        ["python3", str(REPO / "scripts" / "h3" / "compare-invariants.py"),
+         str(pre), str(post)], text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT)
+    ok = r.returncode == 0 and "INVARIANTS PASS" in r.stdout
+    mod.record("ER-X pre/post invariants", ok, r.stdout.strip()[-160:])
+    return ok
+
+
+def insert_module() -> None:
+    rc, out = guest("insmod /tmp/h4/srv6_core.ko", timeout=60)
+    if rc != 0:
+        raise RuntimeError(f"insmod failed: {out[-400:]}")
+    rc, out = guest("grep '^srv6_core ' /proc/modules")
+    if rc != 0 or not re.search(r"(?m)^srv6_core\s+\d+", out):
+        raise RuntimeError("module not present after insmod")
+    mod.log("H4_INSMOD " + out.strip())
+    rc, out = guest("cat /sys/module/srv6_core/taint 2>/dev/null || echo "
+                    "TAINT_UNAVAILABLE")
+    mod.log("H4_MODULE_TAINT " + out.strip())
+    rc, out = guest("cat /proc/sys/kernel/tainted")
+    mod.log(f"H4_POSTINSMOD_TAINT {out.strip()}")
+    rc, out = guest("dmesg | tail -30")
+    mod.log("H4_INSMOD_DMESG\n" + out[-3000:])
+
+
+def setup_guest(skip_inner: bool = False) -> None:
+    prefix = guest_env()
+    if skip_inner:
+        prefix += "H4_SKIP_INNER=1 "
+    rc, out = guest(f"{prefix}sh /test/h4-legacy.sh setup", timeout=180)
+    if rc != 0 or "H4_LEGACY_SETUP PASS" not in out:
+        mod.log(out[-3000:])
+        raise RuntimeError("guest setup failed")
+    rc, out = guest(f"{prefix}sh /test/h4-legacy.sh check", timeout=60)
+    if rc != 0 or "H4_LEGACY_CHECK PASS" not in out:
+        mod.log(out[-3000:])
+        raise RuntimeError("guest check failed")
+    rc, state = guest(
+        "{ echo -n 'SEG6_ALL='; cat /proc/sys/net/ipv6/conf/all/seg6_enabled; "
+        f"echo -n 'SEG6_UL='; cat /proc/sys/net/ipv6/conf/{ERX_UL}/seg6_enabled; "
+        "echo -n 'FWD_ALL='; cat /proc/sys/net/ipv6/conf/all/forwarding; "
+        f"echo -n 'FWD_UL='; cat /proc/sys/net/ipv6/conf/{ERX_UL}/forwarding; "
+        "echo -n 'TUNSRC='; /sbin/ip sr tunsrc show 2>/dev/null | awk "
+        "'{print $NF}'; }")
+    mod.log("H4_GUEST_STATE " + state.strip().replace("\n", " ")[-400:])
+
+
+def collect_evidence() -> Path | None:
+    dest = WORK / "erx-evidence"
+    dest.mkdir(parents=True, exist_ok=True)
+    out = dest / time.strftime("erx-h4-%Y%m%dT%H%M%SZ.tar", time.gmtime())
+    with open(out, "wb") as fh:
+        r = subprocess.run(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+             f"{ERX_USER}@{ERX_HOST}", "sudo -n tar -C /tmp -cf - h4"],
+            stdout=fh, stderr=subprocess.PIPE)
+    if r.returncode != 0:
+        mod.record("evidence collection", False,
+                   f"ssh/tar rc={r.returncode}")
+        return None
+    mod.record("evidence collection", True, f"{out} {out.stat().st_size} bytes")
+    return out
+
+
+def _remove_staging() -> bool:
+    rc, out = guest("rm -rf /tmp/h4; test ! -e /tmp/h4 && "
+                    "echo H4_STAGING_REMOVED")
+    ok = rc == 0 and line_token("H4_STAGING_REMOVED", out)
+    mod.record("teardown staging removed", ok, out.strip()[-120:])
+    return ok
+
+
+def cleanup_guest() -> bool:
+    if _guest is None:
+        mod.record("teardown guest experimental state", True,
+                   "no guest started")
+        return True
+    try:
+        rc, out = guest("sh /test/h4-legacy.sh cleanup", timeout=120)
+        clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
+        if not clean and "H4_LEGACY_CLEANUP RETAIN" in out:
+            mod.record_status("teardown guest experimental state", "RETAINED",
+                              out.strip()[-160:])
+            mod.record("teardown module removal", False,
+                       "not attempted: protective boundary retained")
+            collect_evidence()
+            _remove_staging()
+            return False
+        mod.record("teardown guest experimental state", clean,
+                   out.strip()[-160:])
+        if not clean:
+            mod.record("teardown module removal", False,
+                       "not attempted: cleanup incomplete")
+            collect_evidence()
+            _remove_staging()
+            return False
+        rc, out = guest("grep -q '^srv6_core ' /proc/modules && "
+                        "echo PRESENT || echo ABSENT")
+        if line_token("ABSENT", out):
+            mod.record("teardown module drain", True, "module absent")
+            mod.record("teardown module removal", True,
+                       "module absent; nothing to remove")
+            collect_evidence()
+            post_ok = _remove_staging() and physical_resource_gate(
+                "post-teardown", raise_on_fail=False)
+            return post_ok
+        rc, out = guest("sh /test/h4-legacy.sh module-refs", timeout=30)
+        match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
+        refs = match.group(1) if match else "unknown"
+        if refs != "0":
+            mod.record("teardown module drain", False,
+                       f"references not drained ({refs}); removal not attempted")
+            mod.record("teardown module removal", False, "deferred")
+            collect_evidence()
+            _remove_staging()
+            return False
+        mod.record("teardown module drain", True, "0 references")
+        rc, out = guest("rmmod srv6_core", timeout=30)
+        rc2, out2 = guest("grep -q '^srv6_core ' /proc/modules && "
+                          "echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT",
+                          timeout=30)
+        gone = rc == 0 and line_token("H4_MODULE_ABSENT", out2)
+        mod.record("teardown module removal", gone, out2.strip()[-100:])
+        rc, dmesg = guest("dmesg | tail -30")
+        mod.log("H4_RMMOD_DMESG\n" + dmesg[-3000:])
+        capture_erx("post")
+        compare_erx(collect_evidence())
+        removed = _remove_staging()
+        post_ok = physical_resource_gate("post-teardown",
+                                        raise_on_fail=False)
+        return gone and removed and post_ok
+    except Exception as exc:  # noqa: BLE001
+        mod.log(f"guest cleanup exception: {exc}")
+        mod.record("teardown guest experimental state", False, str(exc))
+        try:
+            collect_evidence()
+        except Exception as evidence_exc:  # noqa: BLE001
+            mod.log(f"evidence collection exception: {evidence_exc}")
+        try:
+            _remove_staging()
+        except Exception as staging_exc:  # noqa: BLE001
+            mod.log(f"staging removal exception: {staging_exc}")
+        return False
+
+
+def stop_guest() -> None:
+    global _guest
+    if _guest is not None:
+        try:
+            _guest.close()
+        finally:
+            _guest = None
+
+
+# ---------------------------------------------------------------------------
+# Physical resource gates (ER-X; the guest's storage is not the target).
+# ---------------------------------------------------------------------------
+
+def physical_resource_state() -> dict[str, int | float] | None:
+    rc, out = guest("free -k; df -k / /tmp; cat /proc/loadavg", timeout=30)
+    values = parse_erx_resource(out)
+    if values is None:
+        mod.log(f"H4_RESOURCE_RAW {out[-500:]!r}")
+    return values
+
+
+def physical_resource_gate(phase: str, raise_on_fail: bool = True) -> bool:
+    values = physical_resource_state()
+    name = f"physical resource gate {phase}"
+    policy = (mod.RESOURCE_POLICY.get("phases", {})
+              .get(phase.replace("-", "_"), {}))
+    if values is None or not policy:
+        mod.record(name, False, "missing resource state or policy")
+        if raise_on_fail:
+            raise mod.CheckpointFailure(name)
+        return False
+    checks = (
+        ("mem_available_kb", "min", policy.get("mem_available_kb_min")),
+        ("rootfs_free_kb", "min", policy.get("rootfs_free_kb_min")),
+        ("tmp_free_kb", "min", policy.get("tmp_free_kb_min")),
+        ("load", "max", policy.get("load_max_exclusive")),
+    )
+    failures = []
+    for key, kind, limit in checks:
+        if limit is None:
+            failures.append(f"policy missing {key}")
+            continue
+        value = values[key]
+        ok = value >= limit if kind == "min" else value < limit
+        if not ok:
+            failures.append(f"{key}={value} vs {kind} {limit}")
+    if failures:
+        mod.record(name, False, "; ".join(failures))
+        if raise_on_fail:
+            raise mod.CheckpointFailure(name)
+        return False
+    mod.record(name, True,
+               f"mem={values['mem_available_kb']} "
+               f"root={values['rootfs_free_kb']} "
+               f"tmp={values['tmp_free_kb']} load={values['load']}")
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Physical Jayne host setup/teardown (the rehearsal driver's assertions).
+# ---------------------------------------------------------------------------
+
+def cleanup_host(verify: bool = False) -> bool:
+    for name in ("h4j0", "h4j1", "h4j2", "h4decoy"):
+        mod.host(f"ip netns del {name} 2>/dev/null || true")
+    if not verify:
+        return True
+    out = mod.host_out("ip netns list")
+    left = [n for n in ("h4j0", "h4j1", "h4j2", "h4decoy")
+            if re.search(rf"(?m)^{re.escape(n)}\b", out)]
+    mod.record("teardown host experimental namespaces", not left,
+               ",".join(left) if left else "none")
+    parent = mod.host_out(f"ip -d link show {JAYNE_UL}")
+    prom = re.search(r"promiscuity (\d+)", parent)
+    prom_ok = prom is not None and prom.group(1) == "0"
+    mod.record("teardown host macvlan parent promiscuity restored", prom_ok,
+               prom.group(0) if prom else "unreadable")
+    return not left and prom_ok
+
+
+def setup_host() -> None:
+    cleanup_host()
+    for name in ("h4j0", "h4j1", "h4j2", "h4decoy"):
+        if not mod.host_ok(f"ip netns add {name}"):
+            raise RuntimeError(f"netns {name}")
+        mod.host_ok(f"ip netns exec {name} ip link set lo up")
+
+    for ns, dev, addr in (
+        ("h4j1", "h4j1i", "2001:db8:4a01::1/64"),
+        ("h4j2", "h4j2i", "2001:db8:4a02::1/64"),
+        ("h4decoy", "h4decoyi", "2001:db8:4d00::1/64"),
+    ):
+        peer = dev[:-1] + "s"
+        for cmd in (
+            f"ip link add {dev} type veth peer name {peer}",
+            f"ip link set {dev} netns h4j0",
+            f"ip link set {peer} netns {ns}",
+            f"ip -n h4j0 link set {dev} up",
+            f"ip -n {ns} link set {peer} up",
+            f"ip -n h4j0 -6 addr add {addr} dev {dev}",
+        ):
+            if not mod.host_ok(cmd):
+                raise RuntimeError(f"service veth setup: {cmd}")
+
+    for cmd in (
+        f"ip link add link {JAYNE_UL} name h4j0u type macvlan mode private",
+        "ip link set h4j0u netns h4j0",
+        "ip netns exec h4j0 sh -c 'echo 1 > "
+        "/proc/sys/net/ipv6/conf/default/addr_gen_mode'",
+        "ip -n h4j0 link set h4j0u addrgenmode none",
+        "ip -n h4j0 link set h4j0u mtu 1430 up",
+        f"ip -n h4j0 -6 addr add {MACVLAN_ADDR}/64 dev h4j0u nodad",
+    ):
+        if not mod.host_ok(cmd):
+            raise RuntimeError(f"macvlan setup: {cmd}")
+    out = mod.host_out("ip -n h4j0 -d link show h4j0u")
+    if "macvlan mode private" not in out or "addrgenmode none" not in out:
+        raise RuntimeError(f"macvlan attributes: {out.strip()[:240]}")
+    parent = mod.host_out(f"ip -d link show {JAYNE_UL}")
+    if "promiscuity 1" not in parent:
+        raise RuntimeError(
+            f"macvlan parent promiscuity not raised: {parent.strip()[:240]}")
+
+    mod.host_ok("ip -n h4j1 -6 addr add 2001:db8:4a01::2/64 dev h4j1s")
+    mod.host_ok("ip -n h4j1 -6 addr add 2001:db8:4000::21/128 dev h4j1s")
+    mod.host_ok("ip -n h4j1 -6 route add 2001:db8:4000::/64 "
+                "via 2001:db8:4a01::1")
+    mod.host_ok("ip -n h4j2 -6 addr add 2001:db8:4a02::2/64 dev h4j2s")
+    mod.host_ok("ip -n h4j2 -6 addr add 2001:db8:4000::22/128 dev h4j2s")
+    mod.host_ok("ip -n h4j2 -6 route add 2001:db8:4000::/64 "
+                "via 2001:db8:4a02::1")
+    mod.host_ok("ip -n h4decoy -6 addr add 2001:db8:4d00::2/64 dev h4decoys")
+    mod.host_ok("ip -n h4decoy -6 addr add 2001:db8:4000::99/128 dev h4decoys")
+
+    mod.host_ok(f"ip netns exec h4j0 ip sr tunsrc set {MACVLAN_ADDR}")
+    mod.host_ok("ip netns exec h4j0 sh -c 'echo 1 > "
+                "/proc/sys/net/ipv6/conf/all/forwarding; "
+                "echo 1 > /proc/sys/net/ipv6/conf/all/seg6_enabled; "
+                "echo 1 > /proc/sys/net/ipv6/conf/h4j0u/forwarding; "
+                "echo 1 > /proc/sys/net/ipv6/conf/h4j0u/seg6_enabled'")
+
+    mod.host_ok("ip netns exec h4j0 ip6tables -t mangle -N H4_BOUNDARY")
+    for sid in (mod.JSID1, mod.JSID3, mod.JSIDX):
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i h4j0u -s {ERX_UL_ADDR} -d {sid}/128 -m comment "
+                    f"--comment h4-allow-{sid} -j ACCEPT")
+    for sid in (mod.SID1, mod.SID3):
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i h4j0u -s {MACVLAN_ADDR} -d {sid}/128 -m comment "
+                    f"--comment h4-nextseg-{sid} -j ACCEPT")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i h4j0u -d {mod.JAYNE_LOC}::/64 -m comment "
+                f"--comment h4-locator-drop -j DROP")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"! -i h4j0u -d {mod.JAYNE_LOC}::/64 -m comment "
+                f"--comment h4-untrusted-drop -j DROP")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-d {mod.ERX_LOC}::/64 -m comment "
+                f"--comment h4-remote-locator-drop -j DROP")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-d {MACVLAN_ADDR}/128 -m comment "
+                f"--comment h4-underlay-local -j RETURN")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-d {ERX_UL_ADDR}/128 -m comment "
+                f"--comment h4-underlay-peer -j RETURN")
+    for dev in ("h4j1i", "h4j2i", "h4decoyi"):
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i {dev} -d {mod.SERVICE} -m comment "
+                    f"--comment h4-svc-out-{dev} -j ACCEPT")
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i {dev} -d ff00::/8 -m comment "
+                    f"--comment h4-svc-mcast-{dev} -j ACCEPT")
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i {dev} -d fe80::/10 -m comment "
+                    f"--comment h4-svc-ll-{dev} -j ACCEPT")
+    for dev, link in (("h4j1i", "2001:db8:4a01::/64"),
+                      ("h4j2i", "2001:db8:4a02::/64"),
+                      ("h4decoyi", "2001:db8:4d00::/64")):
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i {dev} -d {link} -m comment "
+                    f"--comment h4-svc-link-{dev} -j ACCEPT")
+    for dev in ("h4j1i", "h4j2i", "h4decoyi"):
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                    f"-i {dev} -m comment --comment h4-svc-drop-{dev} -j DROP")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-d {mod.SERVICE} -m comment "
+                f"--comment h4-service-return -j RETURN")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i h4j0u -p ipv6-icmp --icmpv6-type 135 -m comment "
+                f"--comment h4-nd-solicit -j RETURN")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -t mangle -A H4_BOUNDARY "
+                f"-i h4j0u -s {ERX_UL_ADDR} -m comment "
+                f"--comment h4-source-contain -j DROP")
+    mod.host_ok("ip netns exec h4j0 ip6tables -t mangle -I PREROUTING 1 "
+                "-j H4_BOUNDARY")
+
+    mod.host_ok("ip netns exec h4j0 ip6tables -N H4_INNER")
+    for dev in ("h4j1i", "h4j2i", "h4decoyi"):
+        mod.host_ok(f"ip netns exec h4j0 ip6tables -A H4_INNER -i h4j0u "
+                    f"-d {mod.SERVICE} -o {dev} -m comment "
+                    f"--comment h4-inner-{dev} -j ACCEPT")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -A H4_INNER -i h4j0u "
+                f"-d {mod.JAYNE_LOC}::/64 -m comment "
+                f"--comment h4-inner-outer -j ACCEPT")
+    mod.host_ok(f"ip netns exec h4j0 ip6tables -A H4_INNER -i h4j0u "
+                f"-d {mod.ERX_LOC}::/64 -m comment "
+                f"--comment h4-inner-outer-remote -j ACCEPT")
+    mod.host_ok("ip netns exec h4j0 ip6tables -A H4_INNER -i h4j0u "
+                "-m comment --comment h4-inner-drop -j DROP")
+    mod.host_ok("ip netns exec h4j0 ip6tables -I FORWARD 1 -j H4_INNER")
+    mod.save_h4j0_rules()
+
+    h4j0 = [
+        f"ip -n h4j0 -6 route add {mod.SERVICE} dev h4decoyi proto 99",
+        f"ip -n h4j0 -6 route add {mod.SERVICE} dev h4j1i table 200 proto 99",
+        f"ip -n h4j0 -6 route add {mod.SERVICE} dev h4j2i table 201 proto 99",
+        f"ip -n h4j0 -6 route add {mod.JSID1}/128 encap seg6local action "
+        f"End.DT6 table 200 dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {mod.JSIDX}/128 encap seg6local action End.X "
+        f"nh6 {mod.ROUTE_NEXT_HOP} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {mod.JSID3}/128 encap seg6local action "
+        f"End.DT6 table 201 dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {mod.SVC1}/128 encap seg6 mode encap "
+        f"segs {mod.SID1} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {mod.SVC2}/128 encap seg6 mode encap "
+        f"segs {mod.SID3} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {mod.SVC1X}/128 encap seg6 mode encap "
+        f"segs {mod.SIDX},{mod.SID1} dev h4j0u proto 99",
+        f"ip -n h4j0 -6 route add {mod.ERX_LOC}::/64 via {mod.ROUTE_NEXT_HOP} "
+        f"dev h4j0u proto 99",
+    ]
+    for cmd in h4j0:
+        if not mod.host_ok(cmd):
+            raise RuntimeError(f"h4j0 setup: {cmd}")
+    mod.log("H4_HOST_SETUP_OK")
+
+
+def initial_ns_snapshot() -> dict[str, str]:
+    def norm_addr(text: str) -> str:
+        text = re.sub(r" valid_lft \S+", "", text)
+        text = re.sub(r" preferred_lft \S+", "", text)
+        return "\n".join(line.rstrip() for line in text.splitlines()
+                         if line.strip())
+
+    vxlan = mod.sh_out(f"ip -d link show {JAYNE_UL} 2>/dev/null || echo absent")
+    prom = re.search(r"promiscuity (\d+)", vxlan)
+    return {
+        "all_forwarding": mod.sh_out(
+            "cat /proc/sys/net/ipv6/conf/all/forwarding"),
+        "default_forwarding": mod.sh_out(
+            "cat /proc/sys/net/ipv6/conf/default/forwarding"),
+        "all_accept_ra": mod.sh_out(
+            "cat /proc/sys/net/ipv6/conf/all/accept_ra"),
+        "default_accept_ra": mod.sh_out(
+            "cat /proc/sys/net/ipv6/conf/default/accept_ra"),
+        "default_routes": mod.normalise_routes(
+            mod.sh_out("ip -6 route show default")),
+        "hostfwd": mod.host_out(
+            "ip6tables -S 2>/dev/null | grep -c H4_HOSTFWD || true").strip(),
+        "firewall6": mod.host_out("ip6tables -S"),
+        "vxlan": vxlan,
+        "vxlan_addr": norm_addr(mod.sh_out(
+            f"ip -6 addr show dev {JAYNE_UL} 2>/dev/null || echo absent")),
+        "vxlan_promisc": prom.group(1) if prom else "absent",
+    }
+
+
+def test_a_physical() -> None:
+    h = mod.host(f"ip netns exec h4j0 ping -6 -c 3 -W 3 {ERX_UL_ADDR}")
+    mod.expect(h.returncode == 0 and "3 received" in h.stdout,
+               "A: experimental->guest underlay ICMPv6",
+               h.stdout.strip()[-160:])
+    rc, out = guest(f"sh /test/h4-legacy.sh ping6 {ERX_UL} "
+                    f"{MACVLAN_ADDR} 3 10", timeout=30)
+    mod.expect("H4_PING6 DELIVERED" in out,
+               "A: guest->experimental underlay ICMPv6",
+               out.strip()[-240:])
+    out = mod.host_out("ip -n h4j0 -d link show h4j0u")
+    mod.expect("mtu 1430" in out and "macvlan mode private" in out
+               and "addrgenmode none" in out,
+               "A: macvlan transport MTU/mode/link-local suppression",
+               out.strip()[:160])
+    out = mod.host_out("ip netns exec h4j0 ip -6 addr show dev h4j0u")
+    mod.expect(MACVLAN_ADDR in out and "fe80" not in out,
+               "A: macvlan experimental address without link-local",
+               out.strip()[:160])
+    out = mod.host_out(f"ip -n h4j0 -6 route show {mod.ERX_LOC}::/64")
+    mod.expect(mod.ERX_LOC in out, "A: experimental route to ER-X locator",
+               out.strip()[:160])
+    rc, out = guest(f"ip link show {ERX_UL}")
+    mod.expect("mtu 1430" in out, "A: guest underlay MTU 1430",
+               out.strip()[:120])
+    rc, out = guest(f"ip -6 route show {mod.JAYNE_LOC}::/64")
+    mod.expect(mod.JAYNE_LOC in out, "A: guest route to Jayne locator",
+               out.strip()[:160])
+
+    now = initial_ns_snapshot()
+    for key in ("all_forwarding", "default_forwarding", "all_accept_ra",
+                "default_accept_ra", "default_routes", "hostfwd",
+                "vxlan_addr"):
+        mod.expect(now[key] == mod.HOST_INVARIANTS.get(key),
+                   f"A: production invariant unchanged: {key}",
+                   (now[key] or "empty")[:120])
+    mod.expect(now["vxlan_promisc"] == "1",
+               "A: macvlan parent promiscuity raised as authorized",
+               now["vxlan_promisc"])
+    mod.expect(now["firewall6"] == mod.HOST_INVARIANTS.get("firewall6"),
+               "A: production ip6tables unchanged",
+               "initial-namespace rule set")
+    rc, out = guest("sh /test/h4-legacy.sh check", timeout=30)
+    mod.expect(rc == 0 and "H4_LEGACY_CHECK PASS" in out,
+               "A: legacy boundary/SID state", out.strip()[-120:])
+
+
+def inject_host(marker: str, dst: str, segs: list[str] | None,
+                inner_dst: str, port: int, src: str | None = None,
+                exts: str | None = None) -> tuple[int, str]:
+    args = ["-i", "h4j0u", "-D", ERX_MAC,
+            "-d", dst, "-s", src or MACVLAN_ADDR,
+            "-u", inner_dst, "-p", str(port), "-M", marker]
+    if segs:
+        args += ["-r", ",".join(segs), "-l", "0", "-t", "2001:db8:4000::21"]
+    if exts:
+        args += ["-x", exts]
+    r = subprocess.run(
+        ["sudo", "-n", "ip", "netns", "exec", "h4j0",
+         str(mod.HOST_TOOLS / "sr6inject")] + args,
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        timeout=30)
+    mod.log(f"INJECT rc={r.returncode} {marker}: {r.stdout.strip()}")
+    return r.returncode, r.stdout
+
+
+def teardown_host() -> bool:
+    if "h4j0" not in mod.host_out("ip netns list"):
+        mod.record("teardown host no experiment namespace", True,
+                   "h4j0 absent")
+        return cleanup_host(verify=True)
+    ok = True
+    mod.host("pkill -f 'h4/host-tools' 2>/dev/null || true")
+    mod.host("pkill -f 'ip netns exec h4j0 ping' 2>/dev/null || true")
+
+    sid_routes = [f"{mod.JSID1}/128", f"{mod.JSIDX}/128", f"{mod.JSID3}/128"]
+    svc_routes = [f"{mod.SVC1}/128", f"{mod.SVC2}/128", f"{mod.SVC1X}/128"]
+    for spec in sid_routes + svc_routes:
+        mod.host(f"ip -n h4j0 -6 route del {spec} proto 99 2>/dev/null || true")
+    left = [s for s in sid_routes + svc_routes
+            if mod.host_out(f"ip -n h4j0 -6 route show {s} proto 99").strip()]
+    mod.record("teardown host SID/service routes removed", not left,
+               ",".join(left) if left else "exact routes absent")
+    if left:
+        mod.record_status("teardown host", "RETAINED",
+                          "protective boundary retained (routes present)")
+        return False
+
+    invocable = []
+    for sid in (mod.JSID1, mod.JSIDX, mod.JSID3):
+        out = mod.host_out(f"ip -n h4j0 -6 route get {sid} 2>&1")
+        if "seg6local" in out or "End." in out:
+            invocable.append(sid)
+    mod.record("teardown host SIDs not invocable", not invocable,
+               ",".join(invocable) if invocable else "no End/End.X route remains")
+
+    for cmd in (
+        f"ip -n h4j0 -6 route del {mod.SERVICE} proto 99",
+        f"ip -n h4j0 -6 route del {mod.SERVICE} table 200 proto 99",
+        f"ip -n h4j0 -6 route del {mod.SERVICE} table 201 proto 99",
+        f"ip -n h4j0 -6 route del {mod.ERX_LOC}::/64 proto 99",
+        f"ip -n h4j0 -6 route del {mod.SELFTEST}/128 proto 99",
+    ):
+        mod.host(f"{cmd} 2>/dev/null || true")
+    leftover = mod.h4j0_routes_present()
+    mod.record("teardown host remaining forwarding state removed", not leftover,
+               "; ".join(leftover)[:200] if leftover else "no proto 99 route")
+    if leftover:
+        mod.record_status("teardown host", "RETAINED",
+                          "protective boundary retained (remaining forwarding state)")
+        return False
+
+    for cmd in (
+        "echo 0 > /proc/sys/net/ipv6/conf/all/forwarding",
+        "echo 0 > /proc/sys/net/ipv6/conf/all/seg6_enabled",
+        "echo 0 > /proc/sys/net/ipv6/conf/h4j0u/forwarding",
+        "echo 0 > /proc/sys/net/ipv6/conf/h4j0u/seg6_enabled",
+        "ip sr tunsrc set ::",
+    ):
+        mod.host(f"ip netns exec h4j0 sh -c '{cmd}'")
+    restored = mod.host_out(
+        "ip netns exec h4j0 cat /proc/sys/net/ipv6/conf/all/forwarding").strip()
+    mod.record("teardown host settings restored under the boundary",
+               restored == "0", f"all.forwarding={restored}")
+
+    mod.host("ip -n h4j0 link del h4j0u 2>/dev/null || true")
+    mod.record("teardown host experiment interfaces removed",
+               "h4j0u" not in mod.host_out("ip -n h4j0 link show"),
+               "macvlan removed before the namespace")
+    parent = mod.host_out(f"ip -d link show {JAYNE_UL}")
+    mod.expect("promiscuity 0" in parent,
+               "teardown host macvlan parent promiscuity restored",
+               parent.strip()[:160])
+
+    if not (mod.WORK / "h4j0-boundary.rules").exists():
+        mod.record("teardown host boundary set verified", True,
+                   "no boundary was installed")
+        gone = True
+    else:
+        saved_b = (mod.WORK / "h4j0-boundary.rules").read_text().strip()
+        saved_i = (mod.WORK / "h4j0-inner.rules").read_text().strip()
+        cur_b = mod.host_out(
+            "ip netns exec h4j0 ip6tables -t mangle -S H4_BOUNDARY").strip()
+        cur_i = mod.host_out(
+            "ip netns exec h4j0 ip6tables -S H4_INNER").strip()
+        if cur_b != saved_b or cur_i != saved_i:
+            mod.record("teardown host boundary set verified", False,
+                       "rule-set mismatch; boundary retained")
+            mod.record_status("teardown host", "RETAINED",
+                              "protective boundary retained (rule-set mismatch)")
+            return False
+        mod.record("teardown host boundary set verified", True,
+                   "matches the saved exact rule set")
+        mod.host("ip netns exec h4j0 ip6tables -t mangle -D PREROUTING "
+                 "-j H4_BOUNDARY")
+        mod.host("ip netns exec h4j0 ip6tables -t mangle -F H4_BOUNDARY")
+        mod.host("ip netns exec h4j0 ip6tables -t mangle -X H4_BOUNDARY")
+        mod.host("ip netns exec h4j0 ip6tables -D FORWARD -j H4_INNER")
+        mod.host("ip netns exec h4j0 ip6tables -F H4_INNER")
+        mod.host("ip netns exec h4j0 ip6tables -X H4_INNER")
+        gone = (mod.host("ip netns exec h4j0 ip6tables -t mangle -S "
+                         "H4_BOUNDARY").returncode != 0
+                and mod.host("ip netns exec h4j0 ip6tables -S H4_INNER"
+                             ).returncode != 0)
+    mod.record("teardown host boundary removed after forwarding exposure",
+               gone, "exact chains and jumps absent")
+
+    exposed = mod.h4j0_routes_present()
+    mod.record("teardown host no experimental forwarding exposure",
+               not exposed, "; ".join(exposed)[:200] if exposed else "none")
+
+    now = initial_ns_snapshot()
+    for key in ("all_forwarding", "default_forwarding", "all_accept_ra",
+                "default_accept_ra", "default_routes", "hostfwd",
+                "firewall6", "vxlan", "vxlan_addr", "vxlan_promisc"):
+        mod.expect(now[key] == mod.HOST_INVARIANTS.get(key),
+                   f"teardown production invariant unchanged: {key}",
+                   (now[key] or "empty")[:120])
+    ok = ok and not left and not leftover and not exposed and gone
+    ok = cleanup_host(verify=True) and ok
+    return ok
+
+
+# Bind the physical implementations into the driver's globals.
+mod.guest = guest
+mod.guest_start = guest_start
+mod.guest_bg = guest_bg
+mod.guest_cat = guest_cat
+mod.guest_sniff = guest_sniff
+mod.guest_cap = guest_cap
+mod.guest_wait_port = guest_wait_port
+mod.guest_counter = guest_counter
+mod.guest_recv_bg = guest_recv_bg
+mod.guest_recv_out = guest_recv_out
+mod.guest_env = guest_env
+mod.stop_guest = stop_guest
+mod.cleanup_guest = cleanup_guest
+mod.setup_guest = setup_guest
+mod.setup_host = setup_host
+mod.cleanup_host = cleanup_host
+mod.teardown_host = teardown_host
+mod.initial_ns_snapshot = initial_ns_snapshot
+mod.test_a = test_a_physical
+mod.inject_host = inject_host
+
+
+# ---------------------------------------------------------------------------
+# Preflight and guarded execution.
+# ---------------------------------------------------------------------------
+
+def preflight() -> int:
+    if not ERX_HOST:
+        print("H4_PREFLIGHT_FAIL missing H4_ERX_HOST")
+        return 2
+    try:
+        WORK.mkdir(parents=True, exist_ok=True)
+        open_session()
+        state = physical_resource_state()
+        rc, out = guest("uname -a; cat /etc/version; cat /proc/sys/kernel/tainted")
+        print("H4_PREFLIGHT_IDENTITY " + out.strip().replace("\n", " | ")[-600:])
+        rc, module_out = guest("grep -q '^srv6_core ' /proc/modules && "
+                               "echo MODULE_PRESENT || echo MODULE_ABSENT")
+        module_ok = line_token("MODULE_ABSENT", module_out)
+        print("H4_PREFLIGHT_MODULE " + ("ABSENT" if module_ok else "PRESENT"))
+        rc, ns_out = guest("ip netns list | grep -q '^h4' && "
+                           "echo NS_PRESENT || echo NS_ABSENT")
+        ns_ok = line_token("NS_ABSENT", ns_out)
+        print("H4_PREFLIGHT_H4_NS " + ("ABSENT" if ns_ok else "PRESENT"))
+        local_ns = mod.host_out("ip netns list")
+        local_ok = re.search(r"(?m)^h4", local_ns) is None
+        print("H4_PREFLIGHT_LOCAL_NS " + ("ABSENT" if local_ok else "PRESENT"))
+        rc, stage_out = guest("test -e /tmp/h4 && echo STALE || echo CLEAN")
+        stage_ok = line_token("CLEAN", stage_out)
+        print("H4_PREFLIGHT_STAGE " + ("CLEAN" if stage_ok else "STALE"))
+        print("H4_PREFLIGHT_RESOURCE " + json.dumps(state, sort_keys=True))
+        ok = state is not None and module_ok and ns_ok and local_ok and stage_ok
+        print("H4_PREFLIGHT_PASS" if ok else "H4_PREFLIGHT_FAIL")
+        return 0 if ok else 1
+    except Exception as exc:  # noqa: BLE001
+        print(f"H4_PREFLIGHT_FAIL {exc}")
+        return 1
+    finally:
+        stop_guest()
+
+
+def execute(args) -> int:
+    missing = [key for key in REQUIRED_ENV if not os.environ.get(key)]
+    if missing:
+        print("H4_PHYSICAL_REFUSED missing " + ",".join(missing))
+        return 2
+    mod.MANDATORY_INJECT = args.inject_mandatory
+    mod.RESOURCE_INJECT = args.inject_resource
+    WORK.mkdir(parents=True, exist_ok=True)
+    mod.PRESERVE = args.preserve
+    mod.LOG_FILE = open(mod.LOG, "wb")
+    mod.HOST_INVARIANTS.update(initial_ns_snapshot())
+    mod.log("H4_PHYSICAL_START candidate=" + CANDIDATE_SHA)
+    mod.log("H4_PHYSICAL_TRANSPORT existing lab VXLAN; macvlan private")
+    aborted = False
+    try:
+        open_session()
+        physical_resource_gate("starting")
+        setup_host()
+        stage_guest()
+        physical_resource_gate("pre-mutation")
+        capture_erx("pre")
+        insert_module()
+        setup_guest()
+        for name, fn in (("A", test_a_physical), ("B", mod.test_b),
+                         ("C", mod.test_c), ("D", mod.test_d),
+                         ("E", mod.test_e), ("F", mod.test_f),
+                         ("G", mod.test_g)):
+            mod.checkpoint_run(name, fn,
+                               mod.MANDATORY_INJECT
+                               if mod.MANDATORY_INJECT == name else "")
+    except Exception as exc:  # noqa: BLE001
+        aborted = True
+        mod.ABORTED = True
+        mod.log(f"H4_ABORTED: {exc}")
+        mod.record("aborted", False, str(exc))
+    finally:
+        try:
+            mod.cleanup()
+        except Exception as exc:  # noqa: BLE001
+            mod.log(f"H4_CLEANUP_ABORTED: {exc}")
+            mod.record("teardown", False, str(exc))
+            aborted = True
+    passed = sum(1 for r in mod.RESULTS if r["status"] == "PASS")
+    failed = sum(1 for r in mod.RESULTS if r["status"] == "FAIL")
+    other = sum(1 for r in mod.RESULTS if r["status"] not in ("PASS", "FAIL"))
+    rc = 0 if failed == 0 and not aborted else 1
+    result_line = f"H4_PHYSICAL_RESULT pass={passed} fail={failed} other={other}"
+    mod.log(result_line)
+    mod.log(f"H4_PHYSICAL_EXIT rc={rc}")
+    if mod.LOG_FILE:
+        mod.LOG_FILE.write(b"\n" + result_line.encode() + b"\n")
+        mod.LOG_FILE.write(f"H4_PHYSICAL_EXIT rc={rc}\n".encode())
+        mod.LOG_FILE.flush()
+        mod.LOG_FILE.close()
+    summary = {
+        "schema_version": "1.0",
+        "phase": "H4-R3",
+        "mode": "physical",
+        "execution_head": args.execution_head,
+        "candidate": CANDIDATE_SHA,
+        "harness": HARNESS_SHA,
+        "ping_wrapper": WRAPPER_SHA,
+        "aborted": aborted,
+        "inject_mandatory": mod.MANDATORY_INJECT,
+        "inject_resource": mod.RESOURCE_INJECT,
+        "results": mod.RESULTS,
+        "pass": passed,
+        "fail": failed,
+        "other": other,
+        "initial_invariants": mod.HOST_INVARIANTS,
+    }
+    mod.SUMMARY.write_text(json.dumps(summary, indent=2) + "\n")
+    if args.summary_out:
+        Path(args.summary_out).write_text(mod.SUMMARY.read_text())
+    return rc
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--preflight", action="store_true",
+                        help="read-only identity/resource/state check")
+    parser.add_argument("--execute", action="store_true",
+                        help="execute only with H4_PHYSICAL_AUTHORIZED=1")
+    parser.add_argument("--execution-head", default="")
+    parser.add_argument("--summary-out", default="")
+    parser.add_argument("--inject-mandatory", default="")
+    parser.add_argument("--inject-resource", default="")
+    parser.add_argument("--preserve", action="store_true")
+    args = parser.parse_args()
+    if args.preserve:
+        print("H4_PHYSICAL_REFUSED: --preserve is not permitted on the "
+              "production path; the fail-closed teardown must run")
+        return 2
+    if args.execution_head and not re.fullmatch(r"[0-9a-f]{40}",
+                                                args.execution_head):
+        print("H4_PHYSICAL_REFUSED: --execution-head must be a 40-hex commit")
+        return 2
+    if args.summary_out and REPO in Path(args.summary_out).resolve().parents:
+        print("H4_PHYSICAL_REFUSED: --summary-out must stay outside the "
+              "repository (private evidence)")
+        return 2
+    if args.preflight:
+        return preflight()
+    if not args.execute:
+        print("H4_PHYSICAL_REFUSED: pass --preflight or --execute; "
+              "no physical retry is authorized by H4-R3")
+        return 2
+    if os.environ.get("H4_PHYSICAL_AUTHORIZED") != "1":
+        print("H4_PHYSICAL_REFUSED: owner authorization guard is not set")
+        return 2
+    return execute(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
