@@ -31,17 +31,26 @@ ALLOWED_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
 ))
 # The SR-IV-B FRR locator test derives this 24-bit block from the documented
 # 2001:db8:ffff::/48 locator; it is a lab artifact, not deployment addressing.
+# H6 off-device examples use fd00::1 as a lab next-hop and trust source; the
+# exact address is a placeholder, not deployment addressing.
 TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
     "2001:d00::/24",
+    "fd00::1/128",
 ))
 TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
-                      "scripts/ci/check-publication.py")
+                      "scripts/ci/check-publication.py",
+                      "spec/h6/", "docs/phase-h6/", "examples/h6/",
+                      "src/h6/", "test/h6/", "scripts/h6/",
+                      "manifests/h6/")
 # The pre-fix scanner source (blob 3e32a794...) documented tokenization with a
 # literal address-like example in a comment.  The current source is reworded;
 # skip the IPv6 rule only for that historical blob so the rest of history stays
 # audited.
 HISTORICAL_SCANNER_BLOB = "3e32a794f20299934c8e98e11ed8310c82fe70c4"
-IPV6_TOKEN = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f:]{2,}(?![0-9A-Fa-f:])")
+# A colon run inside an identifier (for example `EdgeOS::SRV6::Config` or
+# `File::Path`) is not an address-like token.  Require a non-word boundary on
+# both sides so model/function names do not produce false IPv6 findings.
+IPV6_TOKEN = re.compile(r"(?<![0-9A-Za-z_])[0-9A-Fa-f:]{2,}(?![0-9A-Za-z_])")
 QEMU_MAC_PREFIXES = ("52:54:00:",)  # QEMU default NIC range
 # Official UISP documentation example addresses. They are documentation examples,
 # not production addressing, and are accepted only in SR-IV-B records.
