@@ -11,7 +11,12 @@
   "transport": "existing isolated lab VXLAN VNI 900; macvlan private",
   "h5_harness": {
     "path": "test/h5/h5-harness.sh",
-    "sha256": "ccb714f652e2bf63fe15dbd093d8ad8d058663775c6bb296390781f2972da764"
+    "sha256": "e283e0d6a8a50480dabe08db9655cb0cc39ec9dba6dbccf95791289ff833ff09"
+  },
+  "retired_h5_harness": {
+    "path": "test/h5/h5-harness.sh",
+    "sha256": "ccb714f652e2bf63fe15dbd093d8ad8d058663775c6bb296390781f2972da764",
+    "note": "Retired after the baseline root-cause correction; the three negative attempts remain bound to this hash."
   },
   "campaign": {
     "duration_minutes": 120,
@@ -121,5 +126,17 @@
     "max_attempts": 3,
     "result": "NOT_COMPLETED",
     "reason": "baseline path precheck failed on all permitted attempts; no performance traffic was generated"
+  },
+  "renewed_campaign": {
+    "authorization": "Owner renewed the H5 campaign on 2026-12-02 with time-bounded standing authorization and a dedicated native baseline correction.",
+    "time_bounded": true,
+    "maintenance_deadline": "2026-12-02T16:30:00Z",
+    "deadline_confirmed_by": "owner",
+    "restoration_reserve_minutes": 10,
+    "attempts": [],
+    "physical_setup_cycles": 0,
+    "module_insertion_cycles": 0,
+    "performance_exposure_s": 0,
+    "status": "AUTHORIZED — OFF-DEVICE CORRECTION AND REHEARSAL"
   }
 }

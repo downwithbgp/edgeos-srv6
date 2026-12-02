@@ -39,12 +39,19 @@ LOCK_PATH = Path(os.environ.get(
     "H5_LOCK", Path.home() / "edgeos-srv6-private" / "h5" / "campaign.lock"))
 
 H5_BASELINE_ADDR = "2001:db8:5000::11"
-H5_BASELINE_NS = "h4e1"
-H5_BASELINE_DEV = "h4e1s"
-H5_BASELINE_IFACE = "h4e1i"
+H5_BASELINE_NS = "h5e1"
+H5_BASELINE_DEV = "h5e1s"
+H5_BASELINE_IFACE = "h5e1i"
+H5_BASELINE_LINK = "2001:db8:5e01"
+H5_CLIENT_NS = "h5j1"
+H5_CLIENT_DEV = "h5j1s"
+H5_CLIENT_IFACE = "h5j1i"
+H5_CLIENT_LINK = "2001:db8:5a01"
+H5_CLIENT_ADDR = "2001:db8:5001::21"
+H5_CLIENT_PREFIX = "2001:db8:5001"
+H5_ROUTE_PROTO = 98
 H5_END_SID = "2001:db8:9001:100::4"
 H5_END_SERVICE = "2001:db8:4000::14"
-H5_MAX_ATTEMPTS = 3
 H5_MAX_MBPS = 400
 H5_MAX_PPS = 100000
 H5_DURATION = 10
@@ -55,6 +62,7 @@ H5_RESTORE_RESERVE = 600
 H5_FULL_SIZES = (64, 512, 1280)
 H5_FULL_RATES = (10, 50, 100, 200, 400)
 H5_REPS = 2
+H5_DEADLINE_ENV = "H5_MAINTENANCE_DEADLINE"
 
 
 @dataclass(frozen=True)
@@ -260,7 +268,7 @@ def build_cases() -> list[Case]:
 
     full_paths = (
         ("ipv6-vxlan", H5_BASELINE_NS, H5_BASELINE_ADDR,
-         "h4j1", H5_BASELINE_ADDR),
+         H5_CLIENT_NS, H5_BASELINE_ADDR),
         ("srv6-end-dt6-sid1", "h4e1", "2001:db8:4000::11",
          "h4j1", "2001:db8:4000::11"),
     )
@@ -313,7 +321,7 @@ def build_cases() -> list[Case]:
             server_addr=("2001:db8:4000::11"
                          if path == "srv6-end-dt6-sid1"
                          else H5_BASELINE_ADDR),
-            client_ns="h4j1",
+            client_ns=H5_CLIENT_NS,
             dest=("2001:db8:4000::11"
                   if path == "srv6-end-dt6-sid1" else H5_BASELINE_ADDR),
             size=0, rate_mbps=0, duration=H5_DURATION, warmup=0))
@@ -324,7 +332,8 @@ def build_cases() -> list[Case]:
             ("srv6-end-x-multiseg-latency", "2001:db8:4000::13")):
         cases.append(Case(
             id=path, path=path, proto="latency", server_ns="",
-            server_addr="", client_ns="h4j1", dest=dest,
+            server_addr="", client_ns=H5_CLIENT_NS
+            if path.startswith("ipv6-vxlan") else "h4j1", dest=dest,
             size=0, rate_mbps=0, duration=20, warmup=0))
 
     # Optional End action case; if the topology cannot establish it, record
@@ -620,6 +629,13 @@ class H5Campaign:
         self.started_wall = time.time()
         self.began = False
         self.h5_harness_sha = self.h4.file_sha256(H5_HARNESS)
+        self.deadline_utc = os.environ.get(H5_DEADLINE_ENV, "UNSET")
+        self.setup_cycles = {"h4": 0, "h5_baseline": 0, "h5_srv6": 0}
+        self.module_insertion_cycles = 0
+        self.performance_exposure_s = 0.0
+        self.baseline_cleanup_ok = False
+        self.srv6_cleanup_ok = False
+        self.h5_staged = False
 
     # -- campaign metadata -------------------------------------------------
     def plan(self) -> dict:
@@ -627,7 +643,8 @@ class H5Campaign:
             "schema_version": "1.0",
             "phase": "H5",
             "mode": "physical-performance",
-            "max_attempts": H5_MAX_ATTEMPTS,
+            "time_bounded": True,
+            "maintenance_deadline": self.deadline_utc,
             "duration_minutes": self.max_seconds // 60,
             "restoration_reserve_minutes": H5_RESTORE_RESERVE // 60,
             "max_offered_mbps": min(self.max_mbps, H5_MAX_MBPS),
@@ -638,6 +655,13 @@ class H5Campaign:
             "measurement_s": H5_DURATION,
             "repetitions": H5_REPS,
             "case_count": len(self.cases),
+            "baseline_case_count": sum(
+                1 for c in self.cases if self.case_family(c) == "baseline"),
+            "srv6_case_count": sum(
+                1 for c in self.cases if self.case_family(c) == "srv6"),
+            "physical_setup_cycles": sum(self.setup_cycles.values()),
+            "module_insertion_cycles": self.module_insertion_cycles,
+            "performance_exposure_s": round(self.performance_exposure_s, 3),
             "lock": str(LOCK_PATH),
             "cases": [c.id for c in self.cases],
         }
@@ -678,13 +702,32 @@ class H5Campaign:
             self.h4.refuse_existing_state()
             self.h4.verify_target_utilities()
             rc, out = self.h4.guest(
+                f"ip netns list 2>/dev/null | grep -qw {H5_BASELINE_NS} && "
+                "echo H5_NS_PRESENT || echo H5_NS_ABSENT; "
                 "ip6tables -t mangle -S H5_BOUNDARY >/dev/null 2>&1 && "
                 "echo H5_CHAIN_PRESENT || echo H5_CHAIN_ABSENT; "
+                "ip6tables -S H5_INNER >/dev/null 2>&1 && "
+                "echo H5_INNER_PRESENT || echo H5_INNER_ABSENT; "
                 f"ip -6 route show {H5_BASELINE_ADDR}/128 2>/dev/null | "
-                "grep -q . && echo H5_ROUTE_PRESENT || echo H5_ROUTE_ABSENT")
-            if (self.h4.line_token("H5_CHAIN_PRESENT", out)
-                    or self.h4.line_token("H5_ROUTE_PRESENT", out)):
-                raise CampaignError("H5 state is already present")
+                "grep -q . && echo H5_ROUTE_PRESENT || echo H5_ROUTE_ABSENT; "
+                f"ip -6 route show {H5_CLIENT_ADDR}/128 2>/dev/null | "
+                "grep -q . && echo H5_REVERSE_PRESENT || echo "
+                "H5_REVERSE_ABSENT")
+            if any(self.h4.line_token(token, out) for token in (
+                    "H5_NS_PRESENT", "H5_CHAIN_PRESENT", "H5_INNER_PRESENT",
+                    "H5_ROUTE_PRESENT", "H5_REVERSE_PRESENT")):
+                raise CampaignError("H5 ER-X state is already present")
+            host_out = self.h4.mod.host_out(
+                f"ip netns list 2>/dev/null | grep -qw {H5_CLIENT_NS} && "
+                "echo H5_CLIENT_NS_PRESENT; "
+                "ip netns list 2>/dev/null | grep -qw h4j0 && "
+                "ip netns exec h4j0 ip6tables -t mangle -S H5_BOUNDARY "
+                ">/dev/null 2>&1 && echo H5_CHAIN_PRESENT; "
+                "ip netns list 2>/dev/null | grep -qw h4j0 && "
+                "ip netns exec h4j0 ip6tables -S H5_INNER >/dev/null 2>&1 && "
+                "echo H5_INNER_PRESENT")
+            if host_out.strip():
+                raise CampaignError("H5 Jayne state is already present")
             rc, iperf = self.h4.guest("/usr/bin/iperf3 --version")
             rc, hwnat = self.h4.guest(
                 "lsmod 2>/dev/null | grep -Ei 'hnat|hw_nat|mtk' || "
@@ -731,33 +774,30 @@ class H5Campaign:
     def check_confirmation(self) -> None:
         manifest = self.load_campaign_manifest()
         confirmation = manifest.get("confirmation", {})
+        renewed = manifest.get("renewed_campaign", {})
         if confirmation.get("confirmed") is not True:
             raise CampaignError(
                 "campaign confirmation is not recorded; run the consolidated "
                 "owner confirmation first")
-        confirmed_at = confirmation.get("confirmed_at")
+        confirmed_at = (renewed.get("confirmation", {}).get("confirmed_at")
+                        or confirmation.get("confirmed_at"))
         if not confirmed_at:
             raise CampaignError("campaign confirmation has no timestamp")
         try:
-            stamp = calendar.timegm(time.strptime(confirmed_at,
-                                                  "%Y-%m-%dT%H:%M:%SZ"))
+            calendar.timegm(time.strptime(confirmed_at,
+                                          "%Y-%m-%dT%H:%M:%SZ"))
         except ValueError as exc:
             raise CampaignError(
                 "campaign confirmation timestamp is invalid") from exc
-        now = time.time()
-        window = int(manifest.get("campaign", {}).get(
-            "duration_minutes", self.max_seconds // 60)) * 60
-        if now - stamp > window:
-            raise CampaignError("campaign confirmation window has expired")
-        attempts = manifest.get("attempts", [])
-        if self.attempt > H5_MAX_ATTEMPTS:
-            raise CampaignError("attempt number exceeds the campaign limit")
+        attempts = renewed.get("attempts", manifest.get("attempts", []))
+        if self.attempt < 1:
+            raise CampaignError("attempt must be a positive number")
         if self.attempt > 1:
-            if len(attempts) != self.attempt - 1:
+            if len(attempts) < self.attempt - 1:
                 raise CampaignError(
                     "prior attempt record is missing; a retry requires a "
                     "completed prior attempt")
-            last = attempts[-1]
+            last = attempts[self.attempt - 2]
             if last.get("verdict") != "HARNESS_DEFECT":
                 raise CampaignError(
                     "retry is only permitted for a harness/measurement defect")
@@ -768,8 +808,25 @@ class H5Campaign:
             if any(a.get("verdict") == failure for a in attempts):
                 raise CampaignError(
                     f"campaign contains a {failure} failure; no automatic retry")
-        if len(attempts) >= H5_MAX_ATTEMPTS:
-            raise CampaignError("campaign attempt limit reached")
+        deadline_value = os.environ.get(H5_DEADLINE_ENV, "").strip()
+        if not deadline_value:
+            raise CampaignError(
+                f"{H5_DEADLINE_ENV} is not set; establish the maintenance "
+                "deadline before execution")
+        try:
+            deadline_epoch = calendar.timegm(time.strptime(
+                deadline_value, "%Y-%m-%dT%H:%M:%SZ"))
+        except ValueError as exc:
+            raise CampaignError(
+                "maintenance deadline is not ISO8601 UTC") from exc
+        remaining = int(deadline_epoch - time.time())
+        if remaining <= H5_RESTORE_RESERVE:
+            raise CampaignError(
+                "maintenance deadline leaves no restoration reserve")
+        self.deadline_utc = deadline_value
+        self.max_seconds = min(self.max_seconds, remaining)
+        self.deadline = CampaignDeadline(self.max_seconds,
+                                         H5_RESTORE_RESERVE)
 
     # -- lifecycle ---------------------------------------------------------
     def stage_h5_harness(self) -> None:
@@ -781,20 +838,106 @@ class H5Campaign:
             raise CampaignError("H5 harness staging/hash verification failed")
 
     def setup_h5_host(self) -> None:
+        """Create the dedicated Jayne client h5j1 and its H5 chains."""
         cmds = [
-            f"ip -n h4j1 -6 route replace {H5_BASELINE_ADDR}/128 "
-            "via 2001:db8:4a01::1",
-            f"ip -n h4j0 -6 route replace {H5_BASELINE_ADDR}/128 "
-            f"via {self.h4.ERX_UL_ADDR} dev h4j0u",
+            f"ip netns add {H5_CLIENT_NS}",
+            f"ip -n {H5_CLIENT_NS} link set lo up",
+            f"ip link add {H5_CLIENT_IFACE} type veth peer name {H5_CLIENT_DEV}",
+            f"ip link set {H5_CLIENT_DEV} netns {H5_CLIENT_NS}",
+            f"ip link set {H5_CLIENT_IFACE} netns h4j0",
+            f"ip netns exec h4j0 sh -c 'echo 0 > "
+            f"/proc/sys/net/ipv6/conf/{H5_CLIENT_IFACE}/dad_transmits'",
+            f"ip netns exec {H5_CLIENT_NS} sh -c 'echo 0 > "
+            f"/proc/sys/net/ipv6/conf/{H5_CLIENT_DEV}/dad_transmits'",
+            f"ip -n h4j0 link set {H5_CLIENT_IFACE} up",
+            f"ip -n {H5_CLIENT_NS} link set {H5_CLIENT_DEV} up",
+            f"ip -n h4j0 -6 addr add {H5_CLIENT_LINK}::1/64 "
+            f"dev {H5_CLIENT_IFACE} nodad",
+            f"ip -n {H5_CLIENT_NS} -6 addr add {H5_CLIENT_LINK}::2/64 "
+            f"dev {H5_CLIENT_DEV} nodad",
+            f"ip -n {H5_CLIENT_NS} -6 addr add {H5_CLIENT_ADDR}/128 "
+            f"dev {H5_CLIENT_DEV} nodad",
+            f"ip -n {H5_CLIENT_NS} -6 route add {H5_BASELINE_ADDR}/128 "
+            f"via {H5_CLIENT_LINK}::1 proto {H5_ROUTE_PROTO}",
+            f"ip -n h4j0 -6 route add {H5_BASELINE_ADDR}/128 "
+            f"via {self.h4.ERX_UL_ADDR} dev h4j0u "
+            f"proto {H5_ROUTE_PROTO}",
+            f"ip -n h4j0 -6 route add {H5_CLIENT_ADDR}/128 "
+            f"dev {H5_CLIENT_IFACE} proto {H5_ROUTE_PROTO}",
+            "ip netns exec h4j0 ip6tables -t mangle -N H5_BOUNDARY",
+            "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
+            f"-i {H5_CLIENT_IFACE} -s {H5_CLIENT_ADDR}/128 "
+            f"-d {H5_BASELINE_ADDR}/128 -j ACCEPT",
+            "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
+            f"-i h4j0u -s {H5_BASELINE_ADDR}/128 "
+            f"-d {H5_CLIENT_ADDR}/128 -j ACCEPT",
+            "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY -j RETURN",
+            "ip netns exec h4j0 ip6tables -t mangle -I PREROUTING 1 "
+            "-j H5_BOUNDARY",
+            "ip netns exec h4j0 ip6tables -N H5_INNER",
+            "ip netns exec h4j0 ip6tables -A H5_INNER "
+            f"-i {H5_CLIENT_IFACE} -s {H5_CLIENT_ADDR}/128 "
+            f"-d {H5_BASELINE_ADDR}/128 -o h4j0u -j ACCEPT",
+            "ip netns exec h4j0 ip6tables -A H5_INNER "
+            f"-i h4j0u -s {H5_BASELINE_ADDR}/128 "
+            f"-d {H5_CLIENT_ADDR}/128 -o {H5_CLIENT_IFACE} -j ACCEPT",
+            "ip netns exec h4j0 ip6tables -A H5_INNER -j RETURN",
+            "ip netns exec h4j0 ip6tables -I FORWARD 1 -j H5_INNER",
+        ]
+        for cmd in cmds:
+            if not self.h4.mod.host_ok(cmd):
+                raise CampaignError(f"H5 Jayne baseline setup failed: {cmd}")
+
+    def h5_harness(self, action: str, timeout: int = 60) -> tuple[int, str]:
+        """Run the staged H5 harness in the ER-X main namespace."""
+        env = (
+            f"H5_BASELINE_NS={H5_BASELINE_NS} "
+            f"H5_BASELINE_DEV={H5_BASELINE_DEV} "
+            f"H5_BASELINE_IFACE={H5_BASELINE_IFACE} "
+            f"H5_BASELINE_ADDR={H5_BASELINE_ADDR} "
+            f"H5_BASELINE_LINK={H5_BASELINE_LINK} "
+            f"H5_CLIENT_ADDR={H5_CLIENT_ADDR} "
+            f"H5_CLIENT_PREFIX={H5_CLIENT_PREFIX} "
+            f"H5_UNDERLAY={self.h4.ERX_UL} "
+            f"H5_RETURN_VIA={self.h4.MACVLAN_ADDR} "
+            f"H5_ROUTE_PROTO={H5_ROUTE_PROTO} H5_LOG_DIR=/tmp/h4/h5 ")
+        return self.h4.guest(f"{env}sh /tmp/h4/h5-harness.sh {action}",
+                             timeout=timeout)
+
+    def setup_h5_guest(self) -> None:
+        env = (
+            f"H5_BASELINE_NS={H5_BASELINE_NS} "
+            f"H5_BASELINE_DEV={H5_BASELINE_DEV} "
+            f"H5_BASELINE_IFACE={H5_BASELINE_IFACE} "
+            f"H5_BASELINE_ADDR={H5_BASELINE_ADDR} "
+            f"H5_BASELINE_LINK={H5_BASELINE_LINK} "
+            f"H5_CLIENT_ADDR={H5_CLIENT_ADDR} "
+            f"H5_CLIENT_PREFIX={H5_CLIENT_PREFIX} "
+            f"H5_UNDERLAY={self.h4.ERX_UL} "
+            f"H5_RETURN_VIA={self.h4.MACVLAN_ADDR} "
+            f"H5_ROUTE_PROTO={H5_ROUTE_PROTO} H5_LOG_DIR=/tmp/h4/h5 ")
+        rc, out = self.h4.guest(
+            f"{env}sh /tmp/h4/h5-harness.sh baseline-setup", timeout=60)
+        if rc != 0 or "H5_BASELINE_SETUP PASS" not in out:
+            raise CampaignError(f"H5 ER-X baseline setup failed: {out[-400:]}")
+        rc, out = self.h5_harness("baseline-check", timeout=30)
+        if rc != 0 or "H5_BASELINE_CHECK PASS" not in out:
+            raise CampaignError(
+                f"H5 ER-X baseline check failed: {out[-400:]}")
+
+    def setup_h5_srv6(self) -> None:
+        """Add only the SRv6-family H5 routes/address/chains on both hosts."""
+        cmds = [
             f"ip -n h4j0 -6 route replace {H5_END_SERVICE}/128 "
             f"encap seg6 mode encap segs {H5_END_SID},"
             "2001:db8:9001:100::1 dev h4j0u proto 99",
             f"ip -n h4j0 -6 route replace 2001:db8:4e02::/64 "
             f"via {self.h4.ERX_UL_ADDR} dev h4j0u",
-            "ip -n h4j1 -6 addr replace 2001:db8:4000::11/128 dev h4j1s",
+            "ip -n h4j1 -6 addr replace 2001:db8:4000::11/128 "
+            "dev h4j1s nodad",
             "ip netns exec h4j0 ip6tables -t mangle -N H5_BOUNDARY",
             "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
-            f"-i h4j1i -d {H5_BASELINE_ADDR}/128 -j ACCEPT",
+            f"-i h4j1i -d {H5_END_SERVICE}/128 -j ACCEPT",
             "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
             "-i h4j1i -d 2001:db8:4e02::/64 -j ACCEPT",
             "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY -j RETURN",
@@ -803,128 +946,265 @@ class H5Campaign:
         ]
         for cmd in cmds:
             if not self.h4.mod.host_ok(cmd):
-                raise CampaignError(f"H5 Jayne setup failed: {cmd}")
-
-    def setup_h5_guest(self) -> None:
-        env = f"H5_PEER={self.h4.MACVLAN_ADDR} "
+                raise CampaignError(f"H5 Jayne SRv6 setup failed: {cmd}")
         rc, out = self.h4.guest(
-            f"{env}sh /tmp/h4/h5-harness.sh setup", timeout=60)
-        if rc != 0 or "H5_SETUP PASS" not in out:
-            raise CampaignError(f"H5 ER-X setup failed: {out[-400:]}")
-        rc, out = self.h4.guest(
-            f"ip -n h4e1 -6 addr replace {H5_END_SERVICE}/128 dev h4e1s nodad; "
+            f"ip -n h4e1 -6 addr replace {H5_END_SERVICE}/128 "
+            "dev h4e1s nodad; "
             f"ip -6 route replace {H5_END_SID}/128 encap seg6local "
             "action End dev h4a0 proto 99")
         if rc != 0:
             raise CampaignError(f"H5 End setup failed: {out[-400:]}")
         rc, out = self.h4.guest(
-            "ip6tables -t mangle -I H5_BOUNDARY 2 -i "
+            "ip6tables -t mangle -N H5_BOUNDARY; "
+            "ip6tables -t mangle -A H5_BOUNDARY -i "
             f"{self.h4.ERX_UL} -s {self.h4.MACVLAN_ADDR} "
-            "-d 2001:db8:4e02::/64 -j ACCEPT")
+            "-d 2001:db8:4e02::/64 -j ACCEPT; "
+            "ip6tables -t mangle -A H5_BOUNDARY -j RETURN; "
+            "ip6tables -t mangle -I PREROUTING 1 -j H5_BOUNDARY")
         if rc != 0:
-            raise CampaignError(f"H5 control return setup failed: {out[-400:]}")
-        rc, out = self.h4.guest(
-            "sh /tmp/h4/h5-harness.sh check", timeout=30)
-        if rc != 0 or "H5_CHECK PASS" not in out:
-            raise CampaignError(f"H5 ER-X check failed: {out[-400:]}")
+            raise CampaignError(
+                f"H5 control return setup failed: {out[-400:]}")
 
     def cleanup_h5_guest(self) -> bool:
         rc, out = self.h4.guest(
-            "sh /tmp/h4/h5-harness.sh cleanup", timeout=60)
-        ok = rc == 0 and "H5_CLEANUP PASS" in out
-        if not ok:
-            self.h4.mod.record("H5 cleanup", False, out.strip()[-200:])
-            return False
+            "sh /tmp/h4/h5-harness.sh baseline-cleanup", timeout=60)
+        ok = rc == 0 and "H5_BASELINE_CLEANUP PASS" in out
+        self.h4.mod.record("H5 baseline cleanup", ok, out.strip()[-200:])
+        return ok
+
+    def cleanup_h5_srv6_guest(self) -> bool:
         rc, out = self.h4.guest(
             f"ip -6 route del {H5_END_SID}/128 proto 99 2>/dev/null || true; "
             f"ip -n h4e1 -6 addr del {H5_END_SERVICE}/128 dev h4e1s "
             "2>/dev/null || true; "
-            f"ip6tables -t mangle -S H5_BOUNDARY >/dev/null 2>&1 && "
-            "echo H5_CHAIN_PRESENT || echo H5_CHAIN_ABSENT")
-        if self.h4.line_token("H5_CHAIN_PRESENT", out):
-            self.h4.mod.record("H5 cleanup", False, "H5_BOUNDARY remains")
-            return False
-        self.h4.mod.record("H5 cleanup", True,
-                           "H5 boundary/routes/address removed")
-        return True
+            "if ip6tables -t mangle -S H5_BOUNDARY >/dev/null 2>&1; then "
+            "ip6tables -t mangle -D PREROUTING -j H5_BOUNDARY "
+            "2>/dev/null || true; "
+            "ip6tables -t mangle -F H5_BOUNDARY 2>/dev/null || true; "
+            "ip6tables -t mangle -X H5_BOUNDARY 2>/dev/null || true; fi; "
+            "if ip6tables -t mangle -S H5_BOUNDARY >/dev/null 2>&1; then "
+            "echo H5_CHAIN_PRESENT; else echo H5_CHAIN_ABSENT; fi; "
+            f"ip -6 route show {H5_END_SID}/128 2>/dev/null | grep -q . "
+            "&& echo H5_SID_PRESENT || echo H5_SID_ABSENT; "
+            f"ip -n h4e1 -6 addr show dev h4e1s 2>/dev/null | "
+            f"grep -q {H5_END_SERVICE} && echo H5_ADDR_PRESENT || "
+            "echo H5_ADDR_ABSENT")
+        ok = (not self.h4.line_token("H5_CHAIN_PRESENT", out)
+              and not self.h4.line_token("H5_SID_PRESENT", out)
+              and not self.h4.line_token("H5_ADDR_PRESENT", out))
+        self.h4.mod.record("H5 SRv6 guest cleanup", ok, out.strip()[-300:])
+        return ok
 
     def cleanup_h5_host(self) -> bool:
-        """Remove H5 host routes before the H4 host teardown route check."""
+        """Remove the dedicated baseline host state before H4 teardown."""
         cmds = [
-            f"ip -n h4j0 -6 route del {H5_BASELINE_ADDR}/128 "
-            "2>/dev/null || true",
-            f"ip -n h4j0 -6 route del {H5_END_SERVICE}/128 "
-            "2>/dev/null || true",
-            "ip -n h4j0 -6 route del 2001:db8:4e02::/64 2>/dev/null || true",
-            f"ip -n h4j1 -6 route del {H5_BASELINE_ADDR}/128 "
-            "2>/dev/null || true",
-            "ip -n h4j1 -6 addr del 2001:db8:4000::11/128 dev h4j1s "
-            "2>/dev/null || true",
             "ip netns exec h4j0 ip6tables -t mangle -D PREROUTING "
             "-j H5_BOUNDARY 2>/dev/null || true",
             "ip netns exec h4j0 ip6tables -t mangle -F H5_BOUNDARY "
             "2>/dev/null || true",
             "ip netns exec h4j0 ip6tables -t mangle -X H5_BOUNDARY "
             "2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -D FORWARD -j H5_INNER "
+            "2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -F H5_INNER 2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -X H5_INNER 2>/dev/null || true",
+            f"ip -n h4j0 -6 route del {H5_BASELINE_ADDR}/128 "
+            f"proto {H5_ROUTE_PROTO} 2>/dev/null || true",
+            f"ip -n h4j0 -6 route del {H5_CLIENT_ADDR}/128 "
+            f"proto {H5_ROUTE_PROTO} 2>/dev/null || true",
+            f"ip -n {H5_CLIENT_NS} -6 route del {H5_BASELINE_ADDR}/128 "
+            f"proto {H5_ROUTE_PROTO} 2>/dev/null || true",
+            f"ip netns del {H5_CLIENT_NS} 2>/dev/null || true",
+            f"ip -n h4j0 link del {H5_CLIENT_IFACE} 2>/dev/null || true",
         ]
         for cmd in cmds:
             self.h4.mod.host(cmd)
         leftover = self.h4.mod.host_out(
             f"ip -n h4j0 -6 route show {H5_BASELINE_ADDR}/128 2>/dev/null; "
-            f"ip -n h4j0 -6 route show {H5_END_SERVICE}/128 2>/dev/null; "
-            "ip -n h4j0 -6 route show 2001:db8:4e02::/64 2>/dev/null")
+            f"ip -n h4j0 -6 route show {H5_CLIENT_ADDR}/128 2>/dev/null; "
+            f"ip netns list 2>/dev/null | grep -qw {H5_CLIENT_NS} && "
+            "echo NS_PRESENT; "
+            f"ip -n h4j0 link show {H5_CLIENT_IFACE} >/dev/null 2>&1 && "
+            "echo IFACE_PRESENT; "
+            "ip netns exec h4j0 ip6tables -t mangle -S H5_BOUNDARY "
+            ">/dev/null 2>&1 && echo CHAIN_PRESENT; "
+            "ip netns exec h4j0 ip6tables -S H5_INNER >/dev/null 2>&1 && "
+            "echo INNER_PRESENT")
         ok = not leftover.strip()
-        self.h4.mod.record(
-            "H5 host cleanup", ok,
-            "H5 host routes removed" if ok else leftover.strip()[:200])
+        self.h4.mod.record("H5 baseline host cleanup", ok,
+                           "removed" if ok else leftover.strip()[:300])
         return ok
 
-    def precheck_paths(self) -> None:
-        # Wait for IPv6 DAD on the freshly added experiment addresses.
-        time.sleep(2)
+    def cleanup_h5_srv6_host(self) -> bool:
+        cmds = [
+            "ip netns exec h4j0 ip6tables -t mangle -D PREROUTING "
+            "-j H5_BOUNDARY 2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -t mangle -F H5_BOUNDARY "
+            "2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -t mangle -X H5_BOUNDARY "
+            "2>/dev/null || true",
+            f"ip -n h4j0 -6 route del {H5_END_SERVICE}/128 "
+            "2>/dev/null || true",
+            "ip -n h4j0 -6 route del 2001:db8:4e02::/64 "
+            "2>/dev/null || true",
+            "ip -n h4j1 -6 addr del 2001:db8:4000::11/128 "
+            "dev h4j1s 2>/dev/null || true",
+        ]
+        for cmd in cmds:
+            self.h4.mod.host(cmd)
+        leftover = self.h4.mod.host_out(
+            f"ip -n h4j0 -6 route show {H5_END_SERVICE}/128 2>/dev/null; "
+            "ip -n h4j0 -6 route show 2001:db8:4e02::/64 2>/dev/null; "
+            "ip netns exec h4j0 ip6tables -t mangle -S H5_BOUNDARY "
+            ">/dev/null 2>&1 && echo CHAIN_PRESENT; "
+            "ip -n h4j1 -6 addr show dev h4j1s 2>/dev/null | "
+            "grep -q 2001:db8:4000::11 && echo ADDR_PRESENT")
+        ok = not leftover.strip()
+        self.h4.mod.record("H5 SRv6 host cleanup", ok,
+                           "removed" if ok else leftover.strip()[:300])
+        return ok
+
+    def wait_address_ready(self, ns: str, dev: str,
+                           timeout: int = 10) -> bool:
+        end = time.time() + timeout
+        while time.time() < end:
+            out = self.h4.mod.host_out(
+                f"ip -n {ns} -6 addr show dev {dev} 2>/dev/null")
+            if (out.strip() and "tentative" not in out
+                    and "dadfailed" not in out):
+                return True
+            time.sleep(1)
+        return False
+
+    def wait_neighbor(self, ns: str, addr: str, dev: str,
+                      timeout: int = 10) -> bool:
+        end = time.time() + timeout
+        while time.time() < end:
+            out = self.h4.mod.host_out(
+                f"ip netns exec {ns} ip -6 neigh show {addr} dev {dev} "
+                "2>/dev/null")
+            if (out.strip() and "INCOMPLETE" not in out
+                    and "FAILED" not in out):
+                return True
+            self.h4.mod.host(
+                f"ip netns exec {ns} ping -6 -c 1 -W 1 {addr}", timeout=5)
+            time.sleep(1)
+        return False
+
+    def precheck_one(self, name: str, ns: str, source: str,
+                     dest: str) -> None:
+        last = None
+        ok = False
+        for _ in range(3):
+            last = self.h4.mod.host(
+                f"ip netns exec {ns} ping -6 -c 3 -W 2 -I {source} "
+                f"{dest}", timeout=20)
+            ok = (last.returncode == 0 and "0% packet loss" in last.stdout)
+            if ok:
+                break
+            time.sleep(1)
+        self.h4.mod.record(
+            f"H5 path precheck {name}", ok,
+            last.stdout.strip()[-160:] if last else "no result")
+        if not ok:
+            diag = self.h4.mod.host_out(
+                f"ip netns exec {ns} ip -6 route get {dest} from {source}")
+            neigh = self.h4.mod.host_out(
+                f"ip netns exec {ns} ip -6 neigh show")
+            erx_diag = self.h4.guest(
+                f"ip -6 route show {dest}/128 2>/dev/null; "
+                f"ip -6 route get {dest} from {source} 2>/dev/null; "
+                f"ip -n {H5_BASELINE_NS} -6 addr show dev "
+                f"{H5_BASELINE_DEV} 2>/dev/null; "
+                f"ip -n {H5_BASELINE_NS} -6 route show 2>/dev/null")[1]
+            counters = self.h5_harness("counters", timeout=30)[1]
+            self.h4.mod.log(f"H5_PRECHECK_DIAG {name}\n{diag}\n{neigh}")
+            self.h4.mod.log(f"H5_PRECHECK_ERX {name}\n{erx_diag}")
+            self.h4.mod.log(f"H5_PRECHECK_COUNTERS {name}\n{counters}")
+            raise HarnessError(f"path precheck failed: {name}")
+
+    def precheck_baseline(self) -> None:
+        if not self.wait_address_ready(H5_CLIENT_NS, H5_CLIENT_DEV):
+            raise HarnessError("H5 client address not ready")
+        if not self.wait_neighbor(H5_CLIENT_NS, f"{H5_CLIENT_LINK}::1",
+                                  H5_CLIENT_DEV):
+            raise HarnessError("H5 client next hop not resolvable")
+        rc, out = self.h5_harness("dad-ready", timeout=20)
+        if rc != 0 or "H5_DAD_READY" not in out:
+            raise HarnessError(
+                f"H5 receiver address not ready: {out[-200:]}")
+        route = self.h4.mod.host_out(
+            f"ip netns exec {H5_CLIENT_NS} ip -6 route get "
+            f"{H5_BASELINE_ADDR} from {H5_CLIENT_ADDR}")
+        self.h4.mod.log(f"H5_BASELINE_ROUTE {route.strip()}")
+        if f"src {H5_CLIENT_ADDR}" not in route:
+            raise HarnessError(
+                f"source-aware route selected wrong source: {route}")
+        self.precheck_one("ipv6-vxlan", H5_CLIENT_NS,
+                          H5_CLIENT_ADDR, H5_BASELINE_ADDR)
+        for proto, port in (("udp", 5601), ("tcp", 5602)):
+            tag = f"precheck-{proto}"
+            rc, out = self.h4.guest(
+                f"sh /tmp/h4/h5-harness.sh server-bg {tag} "
+                f"{H5_BASELINE_NS} {H5_BASELINE_ADDR} {port} 3", timeout=30)
+            if rc != 0 or "H5_SERVER_READY" not in out:
+                raise HarnessError(
+                    f"precheck {proto} server failed: {out[-200:]}")
+            cmd = (f"timeout 10 ip netns exec {H5_CLIENT_NS} iperf3 "
+                   f"-c {H5_BASELINE_ADDR} -p {port} -B {H5_CLIENT_ADDR} "
+                   f"-t 1 -J")
+            if proto == "udp":
+                cmd += " -u -b 1M"
+            time.sleep(1)
+            pre_state = self.h4.guest(
+                f"sh /tmp/h4/h5-harness.sh server-state {tag}",
+                timeout=15)[1]
+            self.h4.mod.log(
+                f"H5_PRECHECK_{proto.upper()}_PRECLIENT "
+                f"{pre_state.strip()[-500:]}")
+            client = self.h4.mod.host(cmd, timeout=15)
+            server_state = self.h4.guest(
+                f"sh /tmp/h4/h5-harness.sh server-state {tag}",
+                timeout=15)[1]
+            server = self.read_server(tag)
+            self.h4.guest(
+                f"sh /tmp/h4/h5-harness.sh server-clean {tag}", timeout=15)
+            if '"bytes"' not in server:
+                self.h4.mod.log(
+                    f"H5_PRECHECK_{proto.upper()}_CLIENT "
+                    f"{client.stdout.strip()[-600:]}")
+                self.h4.mod.log(
+                    f"H5_PRECHECK_{proto.upper()}_SERVER "
+                    f"{server_state.strip()[-1000:]}")
+                raise HarnessError(
+                    f"precheck {proto} delivery failed: "
+                    f"{server_state.strip()[-400:]}")
+            self.h4.mod.log(f"H5_PRECHECK_{proto.upper()} PASS")
+        self.h4.mod.log("H5_BASELINE_PRECHECK PASS")
+
+    def precheck_srv6(self) -> None:
         checks = (
-            ("ipv6-vxlan", "h4j1", "2001:db8:4000::21",
-             H5_BASELINE_ADDR),
             ("srv6-end-dt6-sid1", "h4j1", "2001:db8:4000::21",
              "2001:db8:4000::11"),
             ("srv6-end-x-multiseg", "h4j1", "2001:db8:4000::21",
              "2001:db8:4000::13"),
         )
         for name, ns, source, dest in checks:
-            last = None
-            ok = False
-            for _ in range(2):
-                last = self.h4.mod.host(
-                    f"ip netns exec {ns} ping -6 -c 3 -W 2 -I {source} "
-                    f"{dest}", timeout=20)
-                ok = (last.returncode == 0
-                      and "0% packet loss" in last.stdout)
-                if ok:
-                    break
-                time.sleep(2)
-            self.h4.mod.record(
-                f"H5 path precheck {name}", ok,
-                last.stdout.strip()[-160:] if last else "no result")
-            if not ok:
-                if last is not None:
-                    self.h4.mod.log(
-                        f"H5_PRECHECK_DIAG {name} "
-                        f"{last.stdout.strip()[-400:]}")
-                self.h4.mod.log(
-                    "H5_PRECHECK_ROUTE " + self.h4.mod.host_out(
-                        f"ip netns exec {ns} ip -6 route get {dest}"))
-                raise HarnessError(f"path precheck failed: {name}")
+            self.precheck_one(name, ns, source, dest)
 
     # -- benchmark execution ----------------------------------------------
-    def run_cases(self) -> None:
-        for index, case in enumerate(self.cases, 1):
+    def run_cases(self, family: str | None = None) -> None:
+        selected = [c for c in self.cases
+                    if family is None or self.case_family(c) == family]
+        for index, case in enumerate(selected, 1):
             if self.watchdog and self.watchdog.stop_event.is_set():
                 raise SafetyStop("watchdog triggered")
             if not self.deadline.can_start(case_limit(case)):
                 self.h4.mod.log("H5_DEADLINE_STOP before " + case.id)
                 self.stop_reason = "campaign/restoration deadline"
                 break
-            self.h4.mod.log(f"H5_CASE_START {index}/{len(self.cases)} {case.id}")
+            self.h4.mod.log(
+                f"H5_CASE_START {index}/{len(selected)} {case.id}")
             if case.rate_mbps > self.max_mbps:
                 self.h4.mod.log(
                     f"H5_CASE_SKIP {case.id} rate exceeds --max-mbps")
@@ -955,6 +1235,8 @@ class H5Campaign:
 
     @staticmethod
     def client_source(case: Case) -> str | None:
+        if case.client_ns == H5_CLIENT_NS:
+            return H5_CLIENT_ADDR
         if case.client_ns == "h4j1":
             return "2001:db8:4000::21"
         if case.client_ns == "h4j2":
@@ -963,6 +1245,11 @@ class H5Campaign:
             return "2001:db8:4e02::2"
         return None
 
+    @staticmethod
+    def case_family(case: Case) -> str:
+        return ("baseline" if case.path.startswith("ipv6-vxlan")
+                else "srv6")
+
     def run_case(self, case: Case) -> None:
         port = 6200 + (len(self.results) + 1) % 300
         raw = H5_WORK / "cases"
@@ -970,8 +1257,8 @@ class H5Campaign:
         if case.proto == "latency":
             self.run_latency(case)
             return
-        client_on_erx = case.client_ns.startswith("h4e")
-        server_on_erx = case.server_ns.startswith("h4e")
+        client_on_erx = case.client_ns.startswith(("h4e", "h5e"))
+        server_on_erx = case.server_ns.startswith(("h4e", "h5e"))
         before = self.h4.physical_resource_state()
         stats_before = self.sample_stats()
         host_before = host_cpu_sample()
@@ -1086,6 +1373,7 @@ class H5Campaign:
                 "id": case.id, "path": case.path, "proto": case.proto,
                 "size": case.size, "rate_mbps": case.rate_mbps,
                 "duration": case.duration, "rep": case.rep,
+                "warmup": case.warmup,
                 "direction": case.direction,
                 "external_generator": not client_on_erx,
                 "valid": True, "optional": case.optional,
@@ -1123,7 +1411,7 @@ class H5Campaign:
         before = self.h4.physical_resource_state()
         stats_before = self.sample_stats()
         cmd = (f"ip netns exec {case.client_ns} ping -6 -c 20 -i 1 -W 2 "
-               f"-I 2001:db8:4000::21 {case.dest}")
+               f"-I {self.client_source(case)} {case.dest}")
         r = self.h4.mod.host(cmd, timeout=40)
         text = r.stdout
         tx = re.search(r"(\d+) packets transmitted, (\d+) received", text)
@@ -1149,6 +1437,7 @@ class H5Campaign:
             "id": case.id, "path": case.path, "proto": "latency",
             "size": 0, "rate_mbps": 0, "duration": case.duration,
             "rep": 1, "direction": "forward", "external_generator": True,
+            "warmup": 0,
             "valid": True, "optional": False, "client": client,
             "server": {}, "stats": {
                 "cpu": cpu_delta(stats_before.get("proc_stat", {}),
@@ -1188,7 +1477,7 @@ class H5Campaign:
         return parse_h5_stats(out)
 
     def read_server(self, case_id: str) -> str:
-        for _ in range(10):
+        for _ in range(15):
             rc, out = self.h4.guest(
                 f"sh /tmp/h4/h5-harness.sh server-state {case_id}",
                 timeout=15)
@@ -1196,7 +1485,8 @@ class H5Campaign:
                 m = re.search(
                     r"H5SERVER_SECTION out\n(.*?)\nH5SERVER_SECTION err",
                     out, re.S)
-                if m and m.group(1).strip() != "__ABSENT__":
+                if (m and m.group(1).strip()
+                        and m.group(1).strip() != "__ABSENT__"):
                     return m.group(1)
             time.sleep(1)
         return ""
@@ -1242,27 +1532,54 @@ class H5Campaign:
             "STAGE_ABSENT; fi; "
             "if ip netns list 2>/dev/null | grep -q '^h4'; then echo "
             "NS_PRESENT; else echo NS_ABSENT; fi; "
+            "if ip netns list 2>/dev/null | grep -q '^h5'; then echo "
+            "H5_NS_PRESENT; else echo H5_NS_ABSENT; fi; "
             "if sudo -n ip6tables -t mangle -S H5_BOUNDARY >/dev/null "
             "2>&1; then echo H5_CHAIN_PRESENT; else echo H5_CHAIN_ABSENT; fi; "
+            "if sudo -n ip6tables -S H5_INNER >/dev/null 2>&1; then "
+            "echo H5_INNER_PRESENT; else echo H5_INNER_ABSENT; fi; "
             f"if ip -6 route show {H5_BASELINE_ADDR}/128 2>/dev/null | "
             "grep -q .; then echo H5_ROUTE_PRESENT; else echo H5_ROUTE_ABSENT; "
-            "fi; echo FORWARDING=$(cat /proc/sys/net/ipv6/conf/all/forwarding); "
+            "fi; "
+            f"if ip -6 route show {H5_CLIENT_ADDR}/128 2>/dev/null | "
+            "grep -q .; then echo H5_REVERSE_PRESENT; else echo "
+            "H5_REVERSE_ABSENT; fi; "
+            "echo FORWARDING=$(cat /proc/sys/net/ipv6/conf/all/forwarding); "
             "echo TAINT=$(cat /proc/sys/kernel/tainted)")
         r = self.h4._ssh(cmd, timeout=30)
         out = r.stdout
+        host_out = self.h4.mod.host_out(
+            f"ip netns list 2>/dev/null | grep -qw {H5_CLIENT_NS} && "
+            "echo H5_CLIENT_NS_PRESENT; "
+            "ip netns list 2>/dev/null | grep -qw h4j0 && "
+            "ip netns exec h4j0 ip6tables -t mangle -S H5_BOUNDARY "
+            ">/dev/null 2>&1 && echo H5_CHAIN_PRESENT; "
+            "ip netns list 2>/dev/null | grep -qw h4j0 && "
+            "ip netns exec h4j0 ip6tables -S H5_INNER >/dev/null 2>&1 && "
+            "echo H5_INNER_PRESENT; "
+            f"ip -6 route show {H5_BASELINE_ADDR}/128 2>/dev/null | "
+            "grep -q . && echo H5_ROUTE_PRESENT; "
+            f"ip -6 route show {H5_CLIENT_ADDR}/128 2>/dev/null | "
+            "grep -q . && echo H5_REVERSE_PRESENT")
         self.post = {
             "module_absent": self.h4.line_token("MODULE_ABSENT", out),
             "staging_absent": self.h4.line_token("STAGE_ABSENT", out),
             "namespaces_absent": self.h4.line_token("NS_ABSENT", out),
+            "h5_namespaces_absent": self.h4.line_token("H5_NS_ABSENT", out),
             "h5_chain_absent": self.h4.line_token("H5_CHAIN_ABSENT", out),
+            "h5_inner_absent": self.h4.line_token("H5_INNER_ABSENT", out),
             "h5_route_absent": self.h4.line_token("H5_ROUTE_ABSENT", out),
+            "h5_reverse_absent": self.h4.line_token("H5_REVERSE_ABSENT", out),
+            "h5_host_absent": not host_out.strip(),
             "forwarding": self._token_value(out, "FORWARDING"),
             "taint": self._token_value(out, "TAINT"),
         }
         self.post_ok = all((
             self.post["module_absent"], self.post["staging_absent"],
-            self.post["namespaces_absent"], self.post["h5_chain_absent"],
-            self.post["h5_route_absent"]))
+            self.post["namespaces_absent"], self.post["h5_namespaces_absent"],
+            self.post["h5_chain_absent"], self.post["h5_inner_absent"],
+            self.post["h5_route_absent"], self.post["h5_reverse_absent"],
+            self.post["h5_host_absent"]))
         self.h4.mod.record("H5 post-run state", self.post_ok, str(self.post))
 
     @staticmethod
@@ -1272,16 +1589,26 @@ class H5Campaign:
 
     def write_summary(self) -> None:
         H5_WORK.mkdir(parents=True, exist_ok=True)
+        self.performance_exposure_s = sum(
+            (r.get("duration") or 0) + (r.get("warmup") or 0)
+            for r in self.results if r.get("valid"))
         summary = {
             "schema_version": "1.0", "phase": "H5",
             "baseline_head": "91452a76fe1d6201bc7d88b9455417bc40d8097c",
             "execution_head": git_head(),
             "candidate": self.h4.CANDIDATE_SHA,
             "attempt": self.attempt,
+            "deadline_utc": self.deadline_utc,
             "started": time.strftime("%Y-%m-%dT%H:%M:%SZ",
                                      time.gmtime(self.started_wall)),
             "work_dir": str(H5_WORK),
             "aborted": self.aborted, "stop_reason": self.stop_reason,
+            "setup_cycles": self.setup_cycles,
+            "physical_setup_cycles": sum(self.setup_cycles.values()),
+            "module_insertion_cycles": self.module_insertion_cycles,
+            "performance_exposure_s": round(self.performance_exposure_s, 3),
+            "baseline_cleanup_ok": self.baseline_cleanup_ok,
+            "srv6_cleanup_ok": self.srv6_cleanup_ok,
             "h5_cleanup_ok": self.h5_cleanup_ok,
             "teardown_ok": self.teardown_ok, "post_ok": self.post_ok,
             "post": self.post, "cases": self.results,
@@ -1293,7 +1620,8 @@ class H5Campaign:
         self.h4.mod.log(
             f"H5_CAMPAIGN_RESULT cases={len(self.results)} "
             f"aborted={self.aborted} h5_cleanup={self.h5_cleanup_ok} "
-            f"teardown={self.teardown_ok} post={self.post_ok}")
+            f"teardown={self.teardown_ok} post={self.post_ok} "
+            f"exposure_s={self.performance_exposure_s}")
 
     def execute(self) -> int:
         if os.environ.get("H5_PHYSICAL_AUTHORIZED") != "1":
@@ -1320,22 +1648,43 @@ class H5Campaign:
                 self.h4.open_session()
                 self.h4.refuse_existing_state()
                 self.began = True
+                self.watchdog.start()
                 self.h4.physical_resource_gate("starting")
                 self.h4.headroom_gate("pre-staging",
                                       self.h4.STAGING_ESTIMATE_KB)
                 self.h4.setup_host()
+                self.setup_cycles["h4"] += 1
                 staged = self.h4.stage_guest()
                 self.stage_h5_harness()
+                self.h5_staged = True
                 self.h4.physical_resource_gate("pre-mutation")
                 self.h4.headroom_gate("pre-insertion", staged)
                 self.h4.PRE_CAPTURE_TAKEN = self.h4.capture_erx("pre")
                 self.h4.insert_module()
+                self.module_insertion_cycles += 1
                 self.h4.setup_guest()
+                # Baseline family first.  Its dedicated namespaces and
+                # prefixes are independent of the H4 service/SID state.
                 self.setup_h5_host()
+                self.setup_cycles["h5_baseline"] += 1
                 self.setup_h5_guest()
-                self.precheck_paths()
-                self.watchdog.start()
-                self.run_cases()
+                self.precheck_baseline()
+                self.run_cases("baseline")
+                self.baseline_cleanup_ok = self.cleanup_h5_guest()
+                self.baseline_cleanup_ok = (
+                    self.cleanup_h5_host() and self.baseline_cleanup_ok)
+                if not self.baseline_cleanup_ok:
+                    raise CampaignError("baseline cleanup failed")
+                # SRv6 family.  It reuses the qualified H4 service/SID state.
+                self.setup_h5_srv6()
+                self.setup_cycles["h5_srv6"] += 1
+                self.precheck_srv6()
+                self.run_cases("srv6")
+                self.srv6_cleanup_ok = self.cleanup_h5_srv6_guest()
+                self.srv6_cleanup_ok = (
+                    self.cleanup_h5_srv6_host() and self.srv6_cleanup_ok)
+                if not self.srv6_cleanup_ok:
+                    raise CampaignError("SRv6 cleanup failed")
             except Exception as exc:  # noqa: BLE001
                 self.aborted = True
                 self.stop_reason = str(exc)
@@ -1351,21 +1700,53 @@ class H5Campaign:
                     self.h4.stop_guest()
                     self.lock.release()
                     return 2
-                try:
-                    self.h5_cleanup_ok = self.cleanup_h5_guest()
-                except Exception as exc:  # noqa: BLE001
-                    self.h5_cleanup_ok = False
-                    self.h4.mod.record("H5 cleanup", False, str(exc))
-                try:
-                    self.h5_host_cleanup_ok = self.cleanup_h5_host()
-                except Exception as exc:  # noqa: BLE001
-                    self.h5_host_cleanup_ok = False
-                    self.h4.mod.record("H5 host cleanup", False, str(exc))
-                try:
-                    self.teardown_ok = self.h4.cleanup_all()
-                except Exception as exc:  # noqa: BLE001
+                baseline_guest_ok = False
+                srv6_guest_ok = False
+                baseline_host_ok = False
+                srv6_host_ok = False
+                if self.h5_staged:
+                    try:
+                        baseline_guest_ok = self.cleanup_h5_guest()
+                    except Exception as exc:  # noqa: BLE001
+                        self.h4.mod.record("H5 baseline cleanup", False,
+                                           str(exc))
+                    try:
+                        srv6_guest_ok = self.cleanup_h5_srv6_guest()
+                    except Exception as exc:  # noqa: BLE001
+                        self.h4.mod.record("H5 SRv6 cleanup", False, str(exc))
+                    try:
+                        baseline_host_ok = self.cleanup_h5_host()
+                    except Exception as exc:  # noqa: BLE001
+                        self.h4.mod.record("H5 baseline host cleanup", False,
+                                           str(exc))
+                    try:
+                        srv6_host_ok = self.cleanup_h5_srv6_host()
+                    except Exception as exc:  # noqa: BLE001
+                        self.h4.mod.record("H5 SRv6 host cleanup", False,
+                                           str(exc))
+                else:
+                    # Nothing was staged; there is no H5 state to remove.
+                    baseline_guest_ok = srv6_guest_ok = True
+                    baseline_host_ok = srv6_host_ok = True
+                self.baseline_cleanup_ok = baseline_guest_ok and baseline_host_ok
+                self.srv6_cleanup_ok = srv6_guest_ok and srv6_host_ok
+                self.h5_cleanup_ok = (self.baseline_cleanup_ok
+                                      and self.srv6_cleanup_ok)
+                self.h5_host_cleanup_ok = baseline_host_ok and srv6_host_ok
+                if self.h5_cleanup_ok:
+                    try:
+                        self.teardown_ok = self.h4.cleanup_all()
+                    except Exception as exc:  # noqa: BLE001
+                        self.teardown_ok = False
+                        self.h4.mod.record("H5 teardown", False, str(exc))
+                else:
+                    # Fail closed: H4 state and the recovery staging stay in
+                    # place while any H5 experimental state remains.
                     self.teardown_ok = False
-                    self.h4.mod.record("H5 teardown", False, str(exc))
+                    self.h4.mod.record(
+                        "H5 teardown", False,
+                        "retained: H5 cleanup incomplete; H4 state and "
+                        "recovery tooling retained")
                 try:
                     self.post_verify()
                 except Exception as exc:  # noqa: BLE001
@@ -1394,10 +1775,13 @@ def main() -> int:
     parser.add_argument("--max-seconds", type=int, default=H5_MAX_SECONDS)
     parser.add_argument("--max-mbps", type=int, default=H5_MAX_MBPS)
     parser.add_argument("--max-pps", type=int, default=H5_MAX_PPS)
+    parser.add_argument("--deadline-utc", default="")
     parser.add_argument("--summary-out", default="")
     args = parser.parse_args()
-    if args.attempt < 1 or args.attempt > H5_MAX_ATTEMPTS:
-        print("H5_REFUSED: attempt must be 1..3")
+    if args.deadline_utc:
+        os.environ[H5_DEADLINE_ENV] = args.deadline_utc
+    if args.attempt < 1:
+        print("H5_REFUSED: attempt must be a positive number")
         return 2
     if args.max_seconds < 600 or args.max_seconds > 7200:
         print("H5_REFUSED: --max-seconds must be 600..7200")

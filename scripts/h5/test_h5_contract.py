@@ -52,6 +52,11 @@ class CampaignTests(unittest.TestCase):
     def test_client_source_mapping(self):
         self.assertEqual(
             self.rc.H5Campaign.client_source(
+                self.rc.Case("x", "p", "udp", "h5e1", "a",
+                             self.rc.H5_CLIENT_NS, "d")),
+            self.rc.H5_CLIENT_ADDR)
+        self.assertEqual(
+            self.rc.H5Campaign.client_source(
                 self.rc.Case("x", "p", "udp", "h4e1", "a", "h4j1", "d")),
             "2001:db8:4000::21")
         self.assertEqual(
@@ -215,7 +220,11 @@ class CampaignTests(unittest.TestCase):
         plan = json.loads(r.stdout)
         self.assertEqual(plan["case_count"], 99)
         self.assertLessEqual(plan["max_offered_mbps"], 400)
-        self.assertLessEqual(plan["max_attempts"], 3)
+        self.assertTrue(plan["time_bounded"])
+        self.assertIn("maintenance_deadline", plan)
+        self.assertGreaterEqual(plan["baseline_case_count"], 1)
+        self.assertGreaterEqual(plan["srv6_case_count"], 1)
+        self.assertNotIn("max_attempts", plan)
 
 
 class RefusalTests(unittest.TestCase):

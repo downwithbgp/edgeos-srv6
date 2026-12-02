@@ -41,17 +41,20 @@ production mutation is authorized.
 ### R3 — Campaign limits and retries
 
 - Define campaign duration, traffic limits, restoration deadline and watchdog behaviour
-  before execution.
-- Permit up to three physical attempts within the approved campaign, including the
-  initial attempt.
+  before execution. The campaign is bounded by the agreed maintenance deadline, not by a
+  fixed physical-attempt count.
+- Permit an initial physical attempt and time-bounded retries within the approved
+  maintenance window. Track physical setup cycles, module insertion cycles and actual
+  performance-exposure seconds separately.
 - A retry is permitted only when the previous failure is understood and classified as a
   harness or measurement defect, complete restoration is independently verified, the
   corrective change passed applicable off-device regression, the candidate and mutation
   scope are unchanged, and sufficient time remains for execution and guaranteed
   restoration.
 - No automatic retry after kernel faults, unexplained forwarding defects, production
-  connectivity degradation, unsafe cleanup or a watchdog-triggered emergency.
-- Stop at the approved deadline.
+  connectivity degradation, unsafe cleanup or a watchdog-triggered emergency. Never
+  repeatedly execute an unchanged failing configuration.
+- Stop at the approved deadline or when the restoration reserve is reached.
 
 ### R4 — Benchmark architecture
 
@@ -65,7 +68,10 @@ production mutation is authorized.
 ### R5 — Methodology
 
 Implement reproducible tests for native IPv6 forwarding, VXLAN forwarding, SRv6
-encapsulation, End, End.X, End.DT6, multi-segment forwarding and SRv6 over VXLAN.
+encapsulation, End, End.X, End.DT6, multi-segment forwarding and SRv6 over VXLAN. Keep the
+native baseline in dedicated experiment namespaces and prefixes, independent of the
+optional SRv6 service addresses and SID state. Verify bidirectional ICMPv6, UDP and TCP
+delivery before any performance traffic; a route lookup alone is not proof of connectivity.
 Characterize unidirectional and bidirectional traffic where feasible. Test small,
 intermediate and maximum supported packet sizes. Distinguish application payload, IPv6
 packet, Ethernet frame and wire-rate accounting. Test UDP for controlled offered load and
