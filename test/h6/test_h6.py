@@ -262,6 +262,15 @@ class H6Tests(unittest.TestCase):
         r = self.run_cli("reconcile-working", "--config", str(self.valid))
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_reassert_without_config_withdraws(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_cli("reassert", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((self.tmp / "state" / "state.json").exists())
+        fake = json.loads(self.state.read_text())
+        self.assertNotIn("mangle:EDGEOS-SRV6-BOUNDARY", fake["chains"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

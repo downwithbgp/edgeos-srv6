@@ -1215,6 +1215,16 @@ sub cmd_withdraw {
 
 sub cmd_reassert {
     my $state = load_state();
+    my $c = eval { read_config('active') };
+    if (!$c || $c->{disabled} || !length($c->{underlay} // '')) {
+        if ($state->{config_sha} || @{$state->{jumps}}) {
+            withdraw_state($state, 1);
+            clear_journal();
+            print "srv6 configuration absent; owned state withdrawn\n"
+                unless $OPT{json};
+        }
+        return 0;
+    }
     fail("no owned state") unless @{$state->{jumps}};
     my ($rc, $out) = capture_cmd($IPT, '-t', 'mangle', '-S',
         'PREROUTING');
