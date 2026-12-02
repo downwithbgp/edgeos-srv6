@@ -11,7 +11,7 @@ successful H4-B–H4-G and teardown evidence is preserved and is not downgraded.
 | Candidate module | SHA-256 `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`, 19,452 bytes, vermagic `4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT` |
 | Candidate changed | **No** — the H2/H3-qualified artifact, byte-identical to the failed run |
 | Kernel/transport | **Unchanged** — macvlan private attach on the existing isolated lab VXLAN; no kernel implementation change, no transport redesign |
-| Execution commit | `3aff865606a972ed0022dda7afc6ca39483e3db8` on `sr-iv-b/h2-readiness` (executable artifacts byte-identical to `1ff318e`; the record commit that follows records this hash only) |
+| Execution commit | `d22705ab7b49af81550f9dac6c7be290e227d68a` on `sr-iv-b/h2-readiness` (the reduced-staging feasibility closure; the record commit that follows records this hash only) |
 | Previous physical execution | HEAD `d95587805bb66e4237f650fd93df0473aae15bbd`, result **FAIL** (H4-A invocation failure; memory floor breach) |
 | Harness binding | `test/h4/h4-legacy.sh` `10bb6659…`; the harness used by the failed run is archived as `manifests/h4/evidence/h4-legacy.physical.sh` (`f46d16cc…`) and the immutable physical record still points to it |
 | Stock-core residual | **Unwaived**; no security waiver requested or implied |

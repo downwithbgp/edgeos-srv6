@@ -281,7 +281,7 @@
     "The stock-core validator residual remains unwaived.",
     "No physical retry was performed or is authorized by R3."
   ],
-  "execution_commit": "3aff865606a972ed0022dda7afc6ca39483e3db8",
+  "execution_commit": "d22705ab7b49af81550f9dac6c7be290e227d68a",
   "staging": {
     "record": "docs/phase-h4-r3/staging-footprint.md",
     "planning_estimate_kb": 5376,
