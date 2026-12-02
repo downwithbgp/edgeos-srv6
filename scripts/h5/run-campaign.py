@@ -859,9 +859,17 @@ class H5Campaign:
                     "prior attempt record is missing; a retry requires a "
                     "completed prior attempt")
             last = attempts[self.attempt - 2]
-            if last.get("verdict") != "HARNESS_DEFECT":
+            reduced = renewed.get("reduced_matrix", {})
+            owner_resume = (
+                last.get("verdict") == "SAFETY_STOP"
+                and reduced.get("approved_by") == "owner"
+                and reduced.get("attempt") == self.attempt
+            )
+            if last.get("verdict") != "HARNESS_DEFECT" and not owner_resume:
                 raise CampaignError(
-                    "retry is only permitted for a harness/measurement defect")
+                    "retry is only permitted for a harness/measurement "
+                    "defect or an owner-approved reduced matrix after a "
+                    "safety stop")
             if last.get("restoration_verified") is not True:
                 raise CampaignError(
                     "retry requires independent restoration verification")
