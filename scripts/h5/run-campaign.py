@@ -234,6 +234,13 @@ class Watchdog:
             self.stop_event.wait(self.interval)
 
 
+def git_head() -> str:
+    r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"],
+                       text=True, stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT)
+    return r.stdout.strip() if r.returncode == 0 else "unknown"
+
+
 def load_h4():
     os.environ.setdefault("H4_PHYSICAL_WORK", str(H5_WORK))
     spec = importlib.util.spec_from_file_location("h5_h4", H4_CONTROLLER)
@@ -610,6 +617,7 @@ class H5Campaign:
         self.post_ok = False
         self.post: dict = {}
         self.started_wall = time.time()
+        self.began = False
         self.h5_harness_sha = self.h4.file_sha256(H5_HARNESS)
 
     # -- campaign metadata -------------------------------------------------
@@ -1203,7 +1211,8 @@ class H5Campaign:
         H5_WORK.mkdir(parents=True, exist_ok=True)
         summary = {
             "schema_version": "1.0", "phase": "H5",
-            "execution_head": "91452a76fe1d6201bc7d88b9455417bc40d8097c",
+            "baseline_head": "91452a76fe1d6201bc7d88b9455417bc40d8097c",
+            "execution_head": git_head(),
             "candidate": self.h4.CANDIDATE_SHA,
             "attempt": self.attempt,
             "started": time.strftime("%Y-%m-%dT%H:%M:%SZ",
@@ -1247,6 +1256,7 @@ class H5Campaign:
             try:
                 self.h4.open_session()
                 self.h4.refuse_existing_state()
+                self.began = True
                 self.h4.physical_resource_gate("starting")
                 self.h4.headroom_gate("pre-staging",
                                       self.h4.STAGING_ESTIMATE_KB)
@@ -1270,6 +1280,13 @@ class H5Campaign:
             finally:
                 if self.watchdog is not None:
                     self.watchdog.stop()
+                if not self.began:
+                    # Refused before staging: do not run the automatic
+                    # teardown, because retained recovery tooling must not be
+                    # removed.
+                    self.h4.stop_guest()
+                    self.lock.release()
+                    return 2
                 try:
                     self.h5_cleanup_ok = self.cleanup_h5_guest()
                 except Exception as exc:  # noqa: BLE001
