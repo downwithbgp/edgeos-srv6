@@ -184,11 +184,45 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 0
+      },
+      {
+        "attempt": 4,
+        "execution_head": "a5b9c09c03ce130f766054e2c9bdee6486481a24",
+        "started": "2026-12-02T14:20:00Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: the request and reply traversed the H5 chains on both hosts (9/9 request and reply) and the receiver-veth ND worked (2/2), but the client received nothing; the h4j0 h5j1i neighbor for 2001:db8:5001::21 remained unresolved because the h5j1i ND was not allowed in the h4j0 H5_BOUNDARY. Add the h5j1i ND accepts and the client-neighbor diagnostic.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:22:17Z",
+        "evidence": "private H5 run attempt 4; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
+      },
+      {
+        "attempt": 5,
+        "execution_head": "7efed4650999ab0a72354c1fea9d368a7fa334e2",
+        "started": "2026-12-02T14:26:00Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: the h4j0 h5j1i neighbor for 2001:db8:5001::21 stayed FAILED; the h5j1 neighbor advertisement was not delivered; all other paths traversed. Add an exact static h4j0 neighbor for the client /128 using the h5j1s MAC.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:27:51Z",
+        "evidence": "private H5 run attempt 5; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
       }
     ],
-    "physical_setup_cycles": 6,
-    "module_insertion_cycles": 3,
+    "physical_setup_cycles": 10,
+    "module_insertion_cycles": 5,
     "performance_exposure_s": 0,
-    "status": "ATTEMPT 3 HARNESS_DEFECT — STATIC UNDERLAY NEIGHBORS + RECEIVER ND FIX; RETRY WITHIN WINDOW"
+    "status": "ATTEMPT 5 HARNESS_DEFECT — STATIC CLIENT NEIGHBOR FIX; RETRY WITHIN WINDOW"
   }
 }
