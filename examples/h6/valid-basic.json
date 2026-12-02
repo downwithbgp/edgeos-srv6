@@ -1,0 +1,59 @@
+{
+  "underlay": "vxlan900",
+  "underlay_local": "2001:db8:9000::3",
+  "locators": {
+    "blue": "2001:db8:9001:100::/64"
+  },
+  "remote_locators": [
+    "2001:db8:9001:200::/64"
+  ],
+  "segment_lists": {
+    "one": ["2001:db8:9001:100::1"],
+    "two": ["2001:db8:9001:100::2", "2001:db8:9001:100::1"]
+  },
+  "routes": [
+    {
+      "prefix": "2001:db8:4000::/64",
+      "segment_list": "one",
+      "table": 100,
+      "device": "vxlan900"
+    }
+  ],
+  "local_sids": [
+    {
+      "sid": "2001:db8:9001:100::1",
+      "behavior": "end-dt6",
+      "table": 100,
+      "device": "h4a0"
+    },
+    {
+      "sid": "2001:db8:9001:100::2",
+      "behavior": "end-x",
+      "nh6": "fd00::1",
+      "device": "vxlan900"
+    },
+    {
+      "sid": "2001:db8:9001:100::4",
+      "behavior": "end",
+      "device": "h4a0"
+    }
+  ],
+  "service_tables": {
+    "100": [
+      {
+        "prefix": "2001:db8:4e01::/64",
+        "device": "h4e1i",
+        "via": "2001:db8:4e01::2"
+      }
+    ]
+  },
+  "trust_interfaces": [],
+  "trust_sources": ["fd00::1/128"],
+  "service_links": {
+    "h4e1i": "2001:db8:4e01::/64"
+  },
+  "rate_limit": {
+    "pps": 1000,
+    "burst": 100
+  }
+}

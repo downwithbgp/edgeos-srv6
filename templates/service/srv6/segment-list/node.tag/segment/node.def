@@ -1,0 +1,4 @@
+type: ipv6addr
+multi: true
+help: Ordered segment SID
+val_help: <ipv6-address>; Segment SID

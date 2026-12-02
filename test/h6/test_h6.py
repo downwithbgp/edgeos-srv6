@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Off-device regression tests for the native H6 SRv6 extension.
+
+No sudo, no network namespaces and no router access.  The real reconciler is
+exercised through its JSON configuration source against a fake argv runtime.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+SCRIPT = REPO / "src" / "h6" / "vyatta-srv6"
+RUNNER = HERE / "fake-runner"
+VALID = REPO / "examples" / "h6" / "valid-basic.json"
+
+
+class H6Tests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="h6-test-"))
+        self.module = self.tmp / "srv6_core.ko"
+        self.module.write_bytes(b"H6TESTMODULE")
+        self.sha = hashlib.sha256(self.module.read_bytes()).hexdigest()
+        self.version = self.tmp / "version"
+        self.version.write_text(
+            "EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407\n")
+        self.proc = self.tmp / "modules"
+        self.proc.write_text("")
+        self.state = self.tmp / "fake-state.json"
+        self.log = self.tmp / "fake.log"
+        self.fake_state = {
+            "chains": {
+                "mangle:PREROUTING": [],
+                "filter:FORWARD": ["-j UNRELATED"],
+                "filter:UNRELATED": ["-j ACCEPT"],
+                "filter:INPUT": [],
+            },
+            "routes": {},
+            "ifaddrs": {
+                "h4e1i": ["2001:db8:4e01::2/64"],
+                "vxlan900": ["2001:db8:9000::3/64"],
+            },
+            "tunsrc": "::",
+            "module": False,
+            "module_refs": 0,
+        }
+        self.state.write_text(json.dumps(self.fake_state))
+        self.env = dict(os.environ)
+        self.env.update({
+            "EDGEOS_SRV6_TEST_MODE": "1",
+            "EDGEOS_SRV6_VERSION_FILE": str(self.version),
+            "EDGEOS_SRV6_UNAME": "4.14.54-UBNT",
+            "EDGEOS_SRV6_MODULE": str(self.module),
+            "EDGEOS_SRV6_MODULE_SHA": self.sha,
+            "EDGEOS_SRV6_MODULE_SIZE": str(len(self.module.read_bytes())),
+            "EDGEOS_SRV6_STATE_DIR": str(self.tmp / "state"),
+            "EDGEOS_SRV6_LOCK": str(self.tmp / "lock"),
+            "EDGEOS_SRV6_IP": "ip",
+            "EDGEOS_SRV6_IP6TABLES": "ip6tables",
+            "EDGEOS_SRV6_RUN": str(RUNNER),
+            "EDGEOS_SRV6_PROC_MODULES": str(self.proc),
+            "H6_FAKE_STATE": str(self.state),
+            "H6_FAKE_LOG": str(self.log),
+            "H6_FAKE_PROC_MODULES": str(self.proc),
+        })
+        self.valid = self.tmp / "valid.json"
+        shutil.copyfile(VALID, self.valid)
+        self.disabled = self.tmp / "disabled.json"
+        self.disabled.write_text(json.dumps({"disabled": True}))
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_cli(self, *args: str, env: dict | None = None):
+        e = dict(self.env)
+        if env:
+            e.update(env)
+        return subprocess.run(
+            ["perl", str(SCRIPT), *args], env=e, text=True,
+            capture_output=True, timeout=60)
+
+    def fake_log(self) -> list[dict]:
+        if not self.log.exists():
+            return []
+        return [json.loads(line) for line in
+                self.log.read_text().splitlines() if line.strip()]
+
+    def mutating(self) -> list[list[str]]:
+        out = []
+        for entry in self.fake_log():
+            argv = entry["argv"]
+            base = os.path.basename(argv[0]) if argv else ""
+            if base in ("ip6tables", "insmod", "rmmod"):
+                if any(x in argv for x in ("-A", "-I", "-D", "-N", "-F",
+                                           "-X")):
+                    out.append(argv)
+                elif base in ("insmod", "rmmod"):
+                    out.append(argv)
+            elif base == "ip" and "route" in argv and any(
+                    x in argv for x in ("replace", "del", "add")):
+                out.append(argv)
+            elif base == "ip" and "tunsrc" in argv and "set" in argv:
+                out.append(argv)
+        return out
+
+    def test_valid_config_accepts(self):
+        r = self.run_cli("validate-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("valid", r.stdout)
+
+    def test_invalid_config_rejects(self):
+        cfg = json.loads(self.valid.read_text())
+        cfg["trust_sources"] = []
+        path = self.tmp / "bad.json"
+        path.write_text(json.dumps(cfg))
+        r = self.run_cli("validate-working", "--config", str(path))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("trust source", r.stderr)
+
+    def test_hostile_ifname_rejected_without_execution(self):
+        cfg = json.loads(self.valid.read_text())
+        cfg["routes"][0]["device"] = "vxlan900;touch /tmp/h6-pwn"
+        path = self.tmp / "hostile.json"
+        path.write_text(json.dumps(cfg))
+        r = self.run_cli("validate-working", "--config", str(path))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("invalid route device", r.stderr)
+        self.assertFalse(Path("/tmp/h6-pwn").exists())
+
+    def test_apply_and_status(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.tmp / "state" / "state.json").exists())
+        fake = json.loads(self.state.read_text())
+        self.assertIn("mangle:EDGEOS-SRV6-BOUNDARY", fake["chains"])
+        self.assertIn("filter:EDGEOS-SRV6-INNER", fake["chains"])
+        self.assertTrue(fake["module"])
+        r = self.run_cli("status", "--json", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        status = json.loads(r.stdout)
+        self.assertEqual(status["config_valid"], 1)
+        self.assertEqual(status["module_loaded"], 1)
+        self.assertTrue(status["owned_sids"] >= 3)
+        self.assertTrue(status["owned_routes"] >= 1)
+
+    def test_apply_is_idempotent(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.log.write_text("")
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.mutating(), [])
+
+    def test_golden_h4_order_and_commands(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        cmds = [" ".join(c) for c in self.mutating()]
+        joined = "\n".join(cmds)
+        self.assertIn("-t mangle -N EDGEOS-SRV6-BOUNDARY", joined)
+        self.assertIn("-t filter -N EDGEOS-SRV6-INNER", joined)
+        self.assertIn("-I PREROUTING 1 -j EDGEOS-SRV6-BOUNDARY", joined)
+        self.assertIn("-I FORWARD 1 -j EDGEOS-SRV6-INNER", joined)
+        self.assertIn("insmod", joined)
+        self.assertIn("action End.DT6 table 100 dev h4a0", joined)
+        self.assertIn("action End.X nh6 fd00::1 dev vxlan900", joined)
+        self.assertIn("action End dev h4a0", joined)
+        self.assertIn("2001:db8:4000::/64 encap seg6 mode encap", joined)
+        self.assertIn("2001:db8:4e01::/64 dev h4e1i", joined)
+        # Boundary jump precedes module and forwarding.
+        jump = next(i for i, c in enumerate(cmds) if "-I PREROUTING" in c)
+        mod = next(i for i, c in enumerate(cmds) if c.startswith("insmod"))
+        fwd = next(i for i, c in enumerate(cmds)
+                   if "action End.DT6" in c)
+        self.assertLess(jump, mod)
+        self.assertLess(mod, fwd)
+
+    def test_withdraw_removes_only_owned_state(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_cli("withdraw", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        self.assertNotIn("mangle:EDGEOS-SRV6-BOUNDARY", fake["chains"])
+        self.assertNotIn("filter:EDGEOS-SRV6-INNER", fake["chains"])
+        self.assertIn("filter:UNRELATED", fake["chains"])
+        self.assertIn("-j UNRELATED", fake["chains"]["filter:FORWARD"])
+        self.assertFalse((self.tmp / "state" / "state.json").exists())
+
+    def test_rollback_leaves_immutable_residue(self):
+        r = self.run_cli(
+            "reconcile-working", "--config", str(self.valid),
+            env={"H6_FAIL_MATCH": "End.DT6"})
+        self.assertEqual(r.returncode, 1)
+        state = json.loads((self.tmp / "state" / "state.json").read_text())
+        self.assertTrue(state.get("residue"))
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 1)
+        self.assertRegex(r.stderr, r"interrupted operation|residue")
+
+    def test_disabled_config_withdraws(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_cli("reconcile-working", "--config",
+                         str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((self.tmp / "state" / "state.json").exists())
+        fake = json.loads(self.state.read_text())
+        self.assertNotIn("mangle:EDGEOS-SRV6-BOUNDARY", fake["chains"])
+
+    def test_plan_is_json_and_ordered(self):
+        r = self.run_cli("plan", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        plan = json.loads(r.stdout)
+        self.assertTrue(plan["boundary"])
+        self.assertTrue(plan["inner"])
+        self.assertEqual(len(plan["jumps"]), 2)
+        self.assertTrue(plan["forwarding"])
+        first = " ".join(str(x) for x in plan["boundary"][0])
+        self.assertIn("hashlimit", first)
+        # The boundary must start with SID accepts, not a service DROP.
+        sid = " ".join(str(x) for x in plan["boundary"][1])
+        self.assertIn("-d 2001:db8:9001:100::1/128", sid)
+        self.assertIn("-j ACCEPT", sid)
+
+    def test_withdraw_respects_module_references(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.proc.write_text("srv6_core 11387 2 - Live 0x00000000 (O)\n")
+        fake = json.loads(self.state.read_text())
+        fake["module_refs"] = 2
+        self.state.write_text(json.dumps(fake))
+        self.log.write_text("")
+        r = self.run_cli("withdraw", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        cmds = [" ".join(str(x) for x in c) for c in self.mutating()]
+        self.assertFalse(any(c.startswith("rmmod") for c in cmds))
+        fake = json.loads(self.state.read_text())
+        self.assertTrue(fake["module"])
+
+    def test_interrupted_journal_refuses_then_withdraw_recovers(self):
+        state_dir = self.tmp / "state"
+        state_dir.mkdir()
+        (state_dir / "journal.json").write_text(json.dumps({
+            "schema": 1, "operation": "apply", "phase": "applying",
+            "started": "2026-12-02T00:00:00Z",
+        }))
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("interrupted operation", r.stderr)
+        r = self.run_cli("withdraw", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((state_dir / "journal.json").exists())
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

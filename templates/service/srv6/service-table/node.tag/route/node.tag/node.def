@@ -1,0 +1,5 @@
+tag:
+priority: 500
+type: ipv6net
+help: Service route prefix
+val_help: <ipv6-prefix>; Service prefix

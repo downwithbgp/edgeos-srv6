@@ -1,0 +1,4 @@
+type: txt
+help: Disable the SRv6 extension (clean withdrawal)
+val_help: <true|false>; Disable state
+syntax:expression: pattern $VAR(@) "^(true|false)$" ; "disabled must be true or false"

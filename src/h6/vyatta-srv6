@@ -1,0 +1,1306 @@
+#!/usr/bin/perl
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# vyatta-srv6 — native EdgeOS SRv6 configuration and reconciliation helper.
+#
+# This is the off-device implementation of the H6 contract. It reads the
+# working/active EdgeOS configuration through my_cli_shell_api, validates it,
+# and applies only H6-owned forwarding and firewall state. A JSON config
+# source is provided for emulated-configuration tests. Commands are argv-form;
+# no configuration leaf is interpolated into a shell.
+
+use strict;
+use warnings;
+use JSON::PP;
+use Digest::SHA qw(sha256_hex);
+use Fcntl qw(:flock);
+use Getopt::Long qw(GetOptions);
+use File::Path qw(make_path);
+use Socket qw(AF_INET6 inet_pton);
+use POSIX qw(strftime uname);
+
+my $VERSION = '0.1.0';
+my $STATE_DIR = $ENV{EDGEOS_SRV6_STATE_DIR} // '/var/lib/edgeos-srv6';
+my $LOCK_PATH = $ENV{EDGEOS_SRV6_LOCK} // '/run/edgeos-srv6.lock';
+my $MODULE = $ENV{EDGEOS_SRV6_MODULE}
+    // '/lib/modules/4.14.54-UBNT/extra/srv6_core.ko';
+my $MODULE_SHA = $ENV{EDGEOS_SRV6_MODULE_SHA}
+    // '25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32';
+my $MODULE_SIZE = $ENV{EDGEOS_SRV6_MODULE_SIZE} // 19452;
+my $IP = $ENV{EDGEOS_SRV6_IP} // '/sbin/ip';
+my $IPT = $ENV{EDGEOS_SRV6_IP6TABLES} // '/sbin/ip6tables';
+my $API = $ENV{EDGEOS_SRV6_API}
+    // (($ENV{VYATTA_SBINDIR} // '/opt/vyatta/sbin') . '/my_cli_shell_api');
+my $RUN = $ENV{EDGEOS_SRV6_RUN};
+my $TEST = ($ENV{EDGEOS_SRV6_TEST_MODE} // '') eq '1' ? 1 : 0;
+my $PROTO = 99;
+my $CHAIN_B = 'EDGEOS-SRV6-BOUNDARY';
+my $CHAIN_I = 'EDGEOS-SRV6-INNER';
+my $MARK = 'edgeos-srv6-owned';
+
+my %OPT;
+GetOptions(\%OPT, 'config=s', 'json', 'source=s', 'dry-run', 'plan',
+    'allow-enabled', 'help') or usage(2);
+my $COMMAND = shift @ARGV // 'status';
+usage(2) if @ARGV;
+usage(0) if $OPT{help};
+
+# ---------------------------------------------------------------------------
+# Small utilities
+# ---------------------------------------------------------------------------
+
+sub usage {
+    my ($rc) = @_;
+    my $out = $rc ? \*STDERR : \*STDOUT;
+    print {$out} <<'USAGE';
+usage: vyatta-srv6 <command> [options]
+
+commands:
+  validate-working       validate the working configuration (no mutation)
+  reconcile-working      apply/verify the working configuration
+  reassert               re-assert the owned boundary jumps/rules
+  reconcile-active       apply/verify the active configuration (boot path)
+  withdraw               withdraw owned state after the config is removed/disabled
+  status [--json]        report configuration, module and owned state
+  version
+
+options:
+  --config PATH          JSON configuration source (emulated tests)
+  --source working|active configuration source (default working)
+  --dry-run              print the plan without mutating
+  --plan                 print the plan as JSON
+  --allow-enabled        permit withdraw while an enabled config remains
+  --json                 machine-readable status/plan output
+USAGE
+    exit $rc;
+}
+
+sub fail {
+    my ($msg) = @_;
+    die "vyatta-srv6: $msg\n";
+}
+
+sub logmsg {
+    my ($msg) = @_;
+    print STDERR "vyatta-srv6: $msg\n";
+}
+
+sub now {
+    return strftime('%Y-%m-%dT%H:%M:%SZ', gmtime);
+}
+
+sub read_file {
+    my ($path) = @_;
+    open my $fh, '<', $path or return undef;
+    local $/;
+    my $data = <$fh>;
+    close $fh;
+    return $data;
+}
+
+sub write_atomic {
+    my ($path, $data) = @_;
+    make_path($STATE_DIR) unless -d $STATE_DIR;
+    my $tmp = "$path.tmp.$$";
+    open my $fh, '>', $tmp or fail("cannot write $tmp: $!");
+    print {$fh} $data;
+    close $fh or fail("cannot close $tmp: $!");
+    rename $tmp, $path or fail("cannot rename $tmp: $!");
+}
+
+sub load_json {
+    my ($path) = @_;
+    my $text = read_file($path);
+    return undef unless defined $text && length $text;
+    my $data = eval { decode_json($text) };
+    return undef unless $data;
+    return $data;
+}
+
+sub save_json {
+    my ($path, $data) = @_;
+    write_atomic($path, JSON::PP->new->canonical->pretty->encode($data));
+}
+
+sub state_path { return "$STATE_DIR/state.json"; }
+sub journal_path { return "$STATE_DIR/journal.json"; }
+
+sub load_state {
+    return load_json(state_path()) // {
+        schema => 1, generation => 0, config_sha => '',
+        module_loaded => 0, tunsrc_prev => '', tunsrc_set => '',
+        boundary => [], inner => [], jumps => [],
+        routes => [], sids => [], service_routes => [],
+        service_links => {}, last => '', residue => undef,
+    };
+}
+
+sub save_state { my ($s) = @_; save_json(state_path(), $s); }
+sub load_journal { return load_json(journal_path()) // {}; }
+sub save_journal { my ($j) = @_; save_json(journal_path(), $j); }
+sub clear_journal { unlink journal_path(); }
+
+sub with_lock {
+    my ($code) = @_;
+    make_path($STATE_DIR) unless -d $STATE_DIR;
+    open my $fh, '>>', $LOCK_PATH or fail("cannot open lock $LOCK_PATH: $!");
+    flock($fh, LOCK_EX) or fail("cannot lock $LOCK_PATH: $!");
+    my $result = eval { $code->() };
+    my $err = $@;
+    close $fh;
+    die $err if $err;
+    return $result;
+}
+
+# ---------------------------------------------------------------------------
+# Command execution (real or injected fake runner)
+# ---------------------------------------------------------------------------
+
+sub run_cmd {
+    my @cmd = @_;
+    if ($RUN) {
+        system($RUN, @cmd);
+        return ($? >> 8);
+    }
+    system(@cmd);
+    return ($? >> 8);
+}
+
+sub capture_cmd {
+    my @cmd = @_;
+    my @real = $RUN ? ($RUN, @cmd) : @cmd;
+    open my $fh, '-|', @real or return (127, '');
+    local $/;
+    my $out = <$fh>;
+    my $ok = close $fh;
+    return ($? >> 8, defined $out ? $out : '');
+}
+
+sub api_cmd {
+    my @args = @_;
+    my @real = $RUN ? ($RUN, $API, @args) : ($API, @args);
+    open my $fh, '-|', @real or fail("cannot run configuration API");
+    local $/;
+    my $out = <$fh>;
+    my $ok = close $fh;
+    my $rc = $? >> 8;
+    return ($rc, defined $out ? $out : '');
+}
+
+sub api_exists {
+    my @path = @_;
+    my ($rc, $out) = api_cmd('exists', @path);
+    return 1 if $rc == 0;
+    return 0 if $rc == 1;
+    fail("configuration API exists failed: @path");
+}
+
+sub api_value {
+    my @path = @_;
+    my ($rc, $out) = api_cmd('returnValue', @path);
+    fail("configuration API returnValue failed: @path") if $rc != 0;
+    $out =~ s/\s+$//;
+    return $out;
+}
+
+sub api_values {
+    my @path = @_;
+    my ($rc, $out) = api_cmd('returnValues', @path);
+    fail("configuration API returnValues failed: @path") if $rc != 0;
+    my @vals = grep { length } split /\n/, $out;
+    return @vals;
+}
+
+sub api_list {
+    my @path = @_;
+    my ($rc, $out) = api_cmd('listNodes', @path);
+    fail("configuration API listNodes failed: @path") if $rc != 0;
+    my @vals = grep { length } split /\n/, $out;
+    return @vals;
+}
+
+# ---------------------------------------------------------------------------
+# IPv6 helpers
+# ---------------------------------------------------------------------------
+
+sub parse_prefix {
+    my ($text) = @_;
+    return undef unless defined $text && length $text;
+    my ($addr, $len) = split m{/}, $text, 2;
+    return undef unless defined $addr && defined $len && $len =~ /^\d+$/;
+    return undef if $len < 0 || $len > 128;
+    my $bytes = eval { inet_pton(AF_INET6, $addr) };
+    return undef unless $bytes;
+    return { bytes => $bytes, len => int($len), text => $text };
+}
+
+sub parse_addr {
+    my ($text) = @_;
+    return undef unless defined $text && length $text;
+    my $bytes = eval { inet_pton(AF_INET6, $text) };
+    return undef unless $bytes;
+    return { bytes => $bytes, len => 128, text => $text };
+}
+
+sub prefix_contains {
+    my ($net, $addr) = @_;
+    my $bits = $net->{len};
+    my $full = int($bits / 8);
+    my $rem = $bits % 8;
+    return 0 unless substr($net->{bytes}, 0, $full) eq
+        substr($addr->{bytes}, 0, $full);
+    return 1 if $rem == 0;
+    my $mask = (0xff << (8 - $rem)) & 0xff;
+    my $a = ord(substr($net->{bytes}, $full, 1)) & $mask;
+    my $b = ord(substr($addr->{bytes}, $full, 1)) & $mask;
+    return $a == $b;
+}
+
+sub ifname_ok {
+    my ($name) = @_;
+    return 0 unless defined $name && length $name;
+    return $name =~ /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$/ ? 1 : 0;
+}
+
+sub canon {
+    my ($data) = @_;
+    return JSON::PP->new->canonical->encode($data);
+}
+
+# ---------------------------------------------------------------------------
+# Configuration sources
+# ---------------------------------------------------------------------------
+
+sub empty_config {
+    return {
+        disabled => 0, underlay => '', underlay_local => '',
+        locators => {}, remote_locators => [], tunnel_source => '',
+        segment_lists => {}, routes => [], local_sids => [],
+        service_tables => {}, trust_interfaces => [], trust_sources => [],
+        rate_limit => undef, service_links => {},
+    };
+}
+
+sub read_json_config {
+    my ($path) = @_;
+    my $data = load_json($path) or fail("cannot read config $path");
+    my $c = empty_config();
+    $c->{disabled} = $data->{disabled} ? 1 : 0;
+    $c->{underlay} = $data->{underlay} // '';
+    $c->{underlay_local} = $data->{underlay_local} // '';
+    $c->{locators} = $data->{locators} // {};
+    $c->{remote_locators} = $data->{remote_locators} // [];
+    $c->{tunnel_source} = $data->{tunnel_source} // '';
+    $c->{segment_lists} = $data->{segment_lists} // {};
+    $c->{routes} = $data->{routes} // [];
+    $c->{local_sids} = $data->{local_sids} // [];
+    $c->{service_tables} = $data->{service_tables} // {};
+    $c->{trust_interfaces} = $data->{trust_interfaces} // [];
+    $c->{trust_sources} = $data->{trust_sources} // [];
+    $c->{rate_limit} = $data->{rate_limit};
+    $c->{service_links} = $data->{service_links} // {};
+    return $c;
+}
+
+sub read_api_config {
+    my $c = empty_config();
+    $c->{disabled} = api_exists('service', 'srv6', 'disabled') ? 1 : 0;
+    $c->{underlay} = api_value('service', 'srv6', 'underlay')
+        if api_exists('service', 'srv6', 'underlay');
+    $c->{underlay_local} = api_value('service', 'srv6', 'underlay-local')
+        if api_exists('service', 'srv6', 'underlay-local');
+    $c->{tunnel_source} = api_value('service', 'srv6', 'tunnel-source')
+        if api_exists('service', 'srv6', 'tunnel-source');
+    for my $name (api_list('service', 'srv6', 'locator')) {
+        my $p = api_value('service', 'srv6', 'locator', $name, 'prefix');
+        $c->{locators}->{$name} = $p;
+    }
+    $c->{remote_locators} = [api_values('service', 'srv6', 'remote-locator')]
+        if api_exists('service', 'srv6', 'remote-locator');
+    for my $name (api_list('service', 'srv6', 'segment-list')) {
+        $c->{segment_lists}->{$name} = [
+            api_values('service', 'srv6', 'segment-list', $name, 'segment')
+        ];
+    }
+    for my $prefix (api_list('service', 'srv6', 'route')) {
+        my %r = (prefix => $prefix);
+        $r{segment_list} = api_value(
+            'service', 'srv6', 'route', $prefix, 'segment-list');
+        $r{table} = api_value('service', 'srv6', 'route', $prefix, 'table')
+            if api_exists('service', 'srv6', 'route', $prefix, 'table');
+        $r{device} = api_value('service', 'srv6', 'route', $prefix, 'device')
+            if api_exists('service', 'srv6', 'route', $prefix, 'device');
+        push @{$c->{routes}}, \%r;
+    }
+    for my $sid (api_list('service', 'srv6', 'local-sid')) {
+        my %s = (sid => $sid);
+        $s{behavior} = api_value(
+            'service', 'srv6', 'local-sid', $sid, 'behavior');
+        $s{table} = api_value(
+            'service', 'srv6', 'local-sid', $sid, 'table')
+            if api_exists('service', 'srv6', 'local-sid', $sid, 'table');
+        $s{nh6} = api_value('service', 'srv6', 'local-sid', $sid, 'nh6')
+            if api_exists('service', 'srv6', 'local-sid', $sid, 'nh6');
+        $s{device} = api_value(
+            'service', 'srv6', 'local-sid', $sid, 'device')
+            if api_exists('service', 'srv6', 'local-sid', $sid, 'device');
+        push @{$c->{local_sids}}, \%s;
+    }
+    for my $id (api_list('service', 'srv6', 'service-table')) {
+        my @routes;
+        for my $prefix (api_list(
+                'service', 'srv6', 'service-table', $id, 'route')) {
+            my %r = (prefix => $prefix);
+            $r{device} = api_value(
+                'service', 'srv6', 'service-table', $id, 'route',
+                $prefix, 'device');
+            $r{via} = api_value(
+                'service', 'srv6', 'service-table', $id, 'route',
+                $prefix, 'via')
+                if api_exists('service', 'srv6', 'service-table', $id,
+                    'route', $prefix, 'via');
+            push @routes, \%r;
+        }
+        $c->{service_tables}->{$id} = \@routes;
+    }
+    $c->{trust_interfaces} = [
+        api_list('service', 'srv6', 'trust', 'interface')
+    ] if api_exists('service', 'srv6', 'trust', 'interface');
+    $c->{trust_sources} = [
+        api_values('service', 'srv6', 'trust', 'source')
+    ] if api_exists('service', 'srv6', 'trust', 'source');
+    if (api_exists('service', 'srv6', 'rate-limit', 'pps')) {
+        $c->{rate_limit} = {
+            pps => api_value('service', 'srv6', 'rate-limit', 'pps'),
+            burst => api_value(
+                'service', 'srv6', 'rate-limit', 'burst'),
+        };
+    }
+    return $c;
+}
+
+sub read_config {
+    my ($source) = @_;
+    return read_json_config($OPT{config}) if $OPT{config};
+    my $c = read_api_config();
+    return $c;
+}
+
+# ---------------------------------------------------------------------------
+# Derivation: underlay-local and service-link prefixes
+# ---------------------------------------------------------------------------
+
+sub derive_underlay_local {
+    my ($c) = @_;
+    return $c->{underlay_local} if length $c->{underlay_local};
+    my ($rc, $out) = capture_cmd(
+        $IP, '-6', '-o', 'addr', 'show', 'dev', $c->{underlay},
+        'scope', 'global');
+    return '' if $rc != 0;
+    for my $line (split /\n/, $out) {
+        return $1 if $line =~ m{\binet6\s+([0-9A-Fa-f:]+)/\d+};
+    }
+    return '';
+}
+
+sub derive_service_links {
+    my ($c) = @_;
+    return { %{$c->{service_links}} }
+        if $c->{service_links} && %{$c->{service_links}};
+    my %links;
+    for my $r (map { @{$c->{service_tables}->{$_}} }
+        sort keys %{$c->{service_tables}}) {
+        my $dev = $r->{device} // '';
+        next unless length $dev;
+        next if exists $links{$dev};
+        $links{$dev} = '';
+        my ($rc, $out) = capture_cmd(
+            $IP, '-6', '-o', 'addr', 'show', 'dev', $dev,
+            'scope', 'global');
+        next if $rc != 0;
+        for my $line (split /\n/, $out) {
+            if ($line =~ m{\binet6\s+([0-9A-Fa-f:]+)/(\d+)}) {
+                $links{$dev} = "$1/$2";
+                last;
+            }
+        }
+    }
+    return \%links;
+}
+
+# ---------------------------------------------------------------------------
+# Validation
+# ---------------------------------------------------------------------------
+
+sub platform_errors {
+    my @err;
+    my $version_file = $ENV{EDGEOS_SRV6_VERSION_FILE} // '/etc/version';
+    my $version = read_file($version_file);
+    if (!defined $version) {
+        push @err, "cannot read firmware identity $version_file";
+    } elsif ($version !~ /^EdgeRouter\.ER-e50\.v3\.0\.1\.5862409\./) {
+        $version =~ s/\s+$//;
+        push @err, "unsupported firmware: $version";
+    }
+    my $uname = $ENV{EDGEOS_SRV6_UNAME};
+    if (!defined $uname) {
+        chomp($uname = `uname -r`);
+    }
+    push @err, "unsupported kernel: $uname"
+        if $uname ne '4.14.54-UBNT';
+    if (!-f $MODULE) {
+        push @err, "missing module artifact $MODULE";
+    } else {
+        my $size = -s $MODULE;
+        push @err, "module size $size != $MODULE_SIZE"
+            if $size != $MODULE_SIZE;
+        open my $fh, '<:raw', $MODULE or push(@err, "cannot read module");
+        if ($fh) {
+            local $/;
+            my $data = <$fh>;
+            close $fh;
+            my $sha = sha256_hex($data);
+            push @err, "module hash $sha != $MODULE_SHA"
+                if $sha ne $MODULE_SHA;
+        }
+    }
+    return @err;
+}
+
+sub validate_config {
+    my ($c) = @_;
+    my @err;
+    return () if $c->{disabled};
+    push @err, "underlay is required"
+        unless length $c->{underlay};
+    push @err, "invalid underlay interface"
+        if length $c->{underlay} && !ifname_ok($c->{underlay});
+    push @err, "at least one trust source is required"
+        unless @{$c->{trust_sources}};
+    for my $src (@{$c->{trust_sources}}) {
+        push @err, "invalid trust source: $src"
+            unless parse_prefix($src);
+    }
+    for my $if (@{$c->{trust_interfaces}}) {
+        push @err, "invalid trust interface: $if"
+            unless ifname_ok($if);
+    }
+    my %loc;
+    my %seen_locator;
+    for my $name (sort keys %{$c->{locators}}) {
+        my $p = parse_prefix($c->{locators}->{$name});
+        if (!$p) {
+            push @err, "invalid locator $name";
+            next;
+        }
+        push @err, "duplicate locator prefix $c->{locators}->{$name}"
+            if $seen_locator{$p->{text}}++;
+        $loc{$name} = $p;
+    }
+    for my $r (@{$c->{remote_locators}}) {
+        push @err, "invalid remote-locator: $r" unless parse_prefix($r);
+    }
+    if (length $c->{tunnel_source}) {
+        push @err, "invalid tunnel-source"
+            unless parse_addr($c->{tunnel_source});
+    }
+    for my $name (sort keys %{$c->{segment_lists}}) {
+        my @segs = @{$c->{segment_lists}->{$name}};
+        if (@segs < 1 || @segs > 2) {
+            push @err, "segment-list $name must have 1 or 2 segments";
+            next;
+        }
+        for my $s (@segs) {
+            my $p = parse_prefix($s) || parse_addr($s);
+            push @err, "segment-list $name has a non-/128 segment: $s"
+                unless $p && $p->{len} == 128;
+        }
+    }
+    my %seen_route;
+    for my $r (@{$c->{routes}}) {
+        my $p = parse_prefix($r->{prefix});
+        push @err, "invalid route prefix: $r->{prefix}" unless $p;
+        push @err, "route $r->{prefix} references missing segment-list "
+            . "$r->{segment_list}"
+            unless exists $c->{segment_lists}->{$r->{segment_list}};
+        if (defined $r->{table}) {
+            push @err, "invalid route table: $r->{table}"
+                unless $r->{table} =~ /^\d+$/
+                && $r->{table} >= 1 && $r->{table} <= 252;
+        }
+        push @err, "invalid route device: $r->{device}"
+            if defined $r->{device} && length $r->{device}
+            && !ifname_ok($r->{device});
+        my $key = ($r->{prefix} // '') . '|' . ($r->{table} // 'main');
+        push @err, "duplicate route $key" if $seen_route{$key}++;
+    }
+    my %sid_seen;
+    my %sid_tables;
+    for my $s (@{$c->{local_sids}}) {
+        my $p = parse_prefix($s->{sid}) || parse_addr($s->{sid});
+        if (!$p || $p->{len} != 128) {
+            push @err, "local SID is not a /128: $s->{sid}";
+            next;
+        }
+        push @err, "duplicate local SID $s->{sid}"
+            if $sid_seen{$s->{sid}}++;
+        my $inside = 0;
+        for my $name (keys %loc) {
+            $inside = 1 if prefix_contains($loc{$name}, $p);
+        }
+        push @err, "local SID $s->{sid} is outside every locator"
+            unless $inside;
+        my $b = $s->{behavior} // '';
+        if ($b eq 'end') {
+            push @err, "end SID $s->{sid} must not have a table"
+                if defined $s->{table} && length $s->{table};
+        } elsif ($b eq 'end-x') {
+            push @err, "end-x SID $s->{sid} requires nh6"
+                unless length($s->{nh6} // '');
+            push @err, "end-x SID $s->{sid} requires device"
+                unless length($s->{device} // '');
+        } elsif ($b eq 'end-dt6') {
+            push @err, "end-dt6 SID $s->{sid} requires table"
+                unless defined $s->{table} && length $s->{table};
+            push @err, "end-dt6 SID $s->{sid} requires device"
+                unless length($s->{device} // '');
+            $sid_tables{$s->{table}} = 1 if defined $s->{table};
+        } else {
+            push @err, "unsupported behavior for $s->{sid}: $b";
+        }
+        push @err, "invalid end-x nh6 for $s->{sid}"
+            if $b eq 'end-x' && !parse_addr($s->{nh6} // '');
+        push @err, "invalid SID device for $s->{sid}"
+            if length($s->{device} // '') && !ifname_ok($s->{device});
+    }
+    my %svc_prefix;
+    my %svc_devices;
+    for my $id (sort keys %{$c->{service_tables}}) {
+        push @err, "invalid service-table id $id"
+            unless $id =~ /^\d+$/ && $id >= 1 && $id <= 252;
+        for my $r (@{$c->{service_tables}->{$id}}) {
+            my $p = parse_prefix($r->{prefix});
+            push @err, "invalid service route prefix: $r->{prefix}"
+                unless $p;
+            push @err, "invalid service device: $r->{device}"
+                unless ifname_ok($r->{device} // '');
+            push @err, "invalid service via: $r->{via}"
+                if defined $r->{via} && length $r->{via}
+                && !parse_addr($r->{via});
+            my $key = $r->{prefix} // '';
+            if ($svc_prefix{$key} && $svc_prefix{$key} ne $r->{device}) {
+                push @err, "service prefix $key maps to multiple devices";
+            }
+            $svc_prefix{$key} = $r->{device};
+            $svc_devices{$r->{device}} = 1 if length $r->{device} // '';
+        }
+    }
+    for my $t (sort keys %sid_tables) {
+        push @err, "end-dt6 references missing service-table $t"
+            unless exists $c->{service_tables}->{$t};
+    }
+    for my $dev (keys %svc_devices) {
+        push @err, "underlay $c->{underlay} is also a service device"
+            if $c->{underlay} eq $dev;
+        push @err, "trust interface $dev is also a service device"
+            if grep { $_ eq $dev } @{$c->{trust_interfaces}};
+    }
+    for my $if (@{$c->{trust_interfaces}}) {
+        push @err, "underlay $c->{underlay} is also a trust interface"
+            if $c->{underlay} eq $if;
+    }
+    if ($c->{rate_limit}) {
+        my $pps = $c->{rate_limit}->{pps};
+        my $burst = $c->{rate_limit}->{burst};
+        push @err, "invalid rate-limit pps"
+            unless defined $pps && $pps =~ /^\d+$/
+            && $pps >= 1 && $pps <= 1000000;
+        push @err, "invalid rate-limit burst"
+            unless defined $burst && $burst =~ /^\d+$/
+            && $burst >= 1 && $burst <= 100000;
+    }
+    my $ul = derive_underlay_local($c);
+    push @err, "cannot derive underlay-local" unless length $ul;
+    push @err, platform_errors();
+    return @err;
+}
+
+# ---------------------------------------------------------------------------
+# Plan generation
+# ---------------------------------------------------------------------------
+
+sub rule {
+    my (@args) = @_;
+    my @out;
+    my $inserted = 0;
+    for my $arg (@args) {
+        if (!$inserted && $arg eq '-j') {
+            push @out, ('-m', 'comment', '--comment', $MARK);
+            $inserted = 1;
+        }
+        push @out, $arg;
+    }
+    push @out, ('-m', 'comment', '--comment', $MARK) unless $inserted;
+    return \@out;
+}
+
+sub build_plan {
+    my ($c) = @_;
+    my %plan = (boundary => [], inner => [], jumps => [], forwarding => [],
+        module => 0, tunsrc => '', service_links => {});
+    return \%plan if $c->{disabled};
+    my $ul = $c->{underlay};
+    my $ul_local = derive_underlay_local($c);
+    my $links = derive_service_links($c);
+    $plan{service_links} = $links;
+    my @ingress = ($ul, @{$c->{trust_interfaces}});
+    my @peers = @{$c->{trust_sources}};
+    my @sids = map { $_->{sid} } @{$c->{local_sids}};
+    my @locals = values %{$c->{locators}};
+    my @remotes = @{$c->{remote_locators}};
+    my @service_pairs;
+    for my $id (sort keys %{$c->{service_tables}}) {
+        for my $r (@{$c->{service_tables}->{$id}}) {
+            push @service_pairs, [$r->{prefix}, $r->{device}];
+        }
+    }
+    my $B = $CHAIN_B;
+    my $I = $CHAIN_I;
+    if ($c->{rate_limit}) {
+        my $pps = $c->{rate_limit}->{pps};
+        my $burst = $c->{rate_limit}->{burst};
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $ul, '-p', 'ipv6-route',
+            '-m', 'hashlimit', '--hashlimit-above', "$pps/sec",
+            '--hashlimit-burst', $burst, '--hashlimit-mode', 'srcip,dstip',
+            '--hashlimit-name', 'edgeos-srv6', '-j', 'DROP');
+    }
+    for my $ing (@ingress) {
+        for my $peer (@peers) {
+            for my $sid (@sids) {
+                push @{$plan{boundary}}, rule(
+                    '-t', 'mangle', '-A', $B, '-i', $ing, '-s', $peer,
+                    '-d', "$sid/128", '-j', 'ACCEPT');
+            }
+        }
+    }
+    for my $loc (@locals) {
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $ul, '-d', $loc, '-j', 'DROP');
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '!', '-i', $ul, '-d', $loc, '-j',
+            'DROP');
+    }
+    for my $loc (@remotes) {
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-d', $loc, '-j', 'DROP');
+    }
+    push @{$plan{boundary}}, rule(
+        '-t', 'mangle', '-A', $B, '-d', "$ul_local/128", '-j', 'RETURN');
+    for my $peer (@peers) {
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-d', $peer, '-j', 'RETURN');
+    }
+    for my $pair (@service_pairs) {
+        my ($prefix, $dev) = @$pair;
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $dev, '-d', $prefix,
+            '-j', 'ACCEPT');
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $dev, '-d', 'ff00::/8',
+            '-j', 'ACCEPT');
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $dev, '-d', 'fe80::/10',
+            '-j', 'ACCEPT');
+        my $link = $links->{$dev} // '';
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $dev, '-d', $link,
+            '-j', 'ACCEPT') if length $link;
+    }
+    my %devs = map { $_->[1] => 1 } @service_pairs;
+    for my $dev (sort keys %devs) {
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $dev, '-j', 'DROP');
+    }
+    my %prefixes = map { $_->[0] => 1 } @service_pairs;
+    for my $prefix (sort keys %prefixes) {
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-d', $prefix, '-j', 'RETURN');
+    }
+    push @{$plan{boundary}}, rule(
+        '-t', 'mangle', '-A', $B, '-i', $ul, '-p', 'ipv6-icmp',
+        '-m', 'icmp6', '--icmpv6-type', '135', '-j', 'RETURN');
+    for my $peer (@peers) {
+        push @{$plan{boundary}}, rule(
+            '-t', 'mangle', '-A', $B, '-i', $ul, '-s', $peer, '-j', 'DROP');
+    }
+    for my $pair (@service_pairs) {
+        my ($prefix, $dev) = @$pair;
+        push @{$plan{inner}}, rule(
+            '-A', $I, '-i', $ul, '-d', $prefix, '-o', $dev, '-j', 'ACCEPT');
+    }
+    for my $loc (@locals) {
+        push @{$plan{inner}}, rule(
+            '-A', $I, '-i', $ul, '-d', $loc, '-j', 'ACCEPT');
+    }
+    for my $loc (@remotes) {
+        push @{$plan{inner}}, rule(
+            '-A', $I, '-i', $ul, '-d', $loc, '-j', 'ACCEPT');
+    }
+    push @{$plan{inner}}, rule(
+        '-A', $I, '-i', $ul, '-j', 'DROP');
+    push @{$plan{jumps}}, ['-t', 'mangle', '-I', 'PREROUTING', '1',
+        '-j', $B];
+    push @{$plan{jumps}}, ['-I', 'FORWARD', '1', '-j', $I];
+    for my $id (sort keys %{$c->{service_tables}}) {
+        for my $r (@{$c->{service_tables}->{$id}}) {
+            my @cmd = ('-6', 'route', 'replace', $r->{prefix},
+                'dev', $r->{device});
+            push @cmd, ('via', $r->{via}) if length($r->{via} // '');
+            push @cmd, ('table', $id, 'proto', $PROTO);
+            push @{$plan{forwarding}}, \@cmd;
+        }
+    }
+    for my $s (@{$c->{local_sids}}) {
+        my $sid = $s->{sid};
+        $sid =~ s{/128$}{};
+        my @cmd = ('-6', 'route', 'replace', "$sid/128",
+            'encap', 'seg6local', 'action');
+        if ($s->{behavior} eq 'end') {
+            push @cmd, ('End', 'dev', $s->{device} // $ul);
+        } elsif ($s->{behavior} eq 'end-x') {
+            push @cmd, ('End.X', 'nh6', $s->{nh6}, 'dev', $s->{device});
+        } else {
+            push @cmd, ('End.DT6', 'table', $s->{table}, 'dev',
+                $s->{device});
+        }
+        push @cmd, ('proto', $PROTO);
+        push @{$plan{forwarding}}, \@cmd;
+    }
+    for my $r (@{$c->{routes}}) {
+        my @segs = map {
+            my $seg = $_;
+            $seg =~ s{/128$}{};
+            $seg;
+        } @{$c->{segment_lists}->{$r->{segment_list}}};
+        my @cmd = ('-6', 'route', 'replace', $r->{prefix},
+            'encap', 'seg6', 'mode', 'encap', 'segs', join(',', @segs),
+            'dev', $r->{device} // $ul);
+        push @cmd, ('table', $r->{table}) if defined $r->{table};
+        push @cmd, ('proto', $PROTO);
+        push @{$plan{forwarding}}, \@cmd;
+    }
+    if (length $c->{tunnel_source}) {
+        $plan{tunsrc} = $c->{tunnel_source};
+    }
+    return \%plan;
+}
+
+# ---------------------------------------------------------------------------
+# Firewall/state application
+# ---------------------------------------------------------------------------
+
+sub chain_exists {
+    my ($chain) = @_;
+    my ($rc, $out) = capture_cmd($IPT, '-S', $chain);
+    return $rc == 0;
+}
+
+sub ip6tables_apply {
+    my ($spec) = @_;
+    my @cmd = ($IPT, @$spec);
+    return run_cmd(@cmd);
+}
+
+sub apply_jump {
+    my ($spec) = @_;
+    my @cmd = ($IPT, @$spec);
+    return run_cmd(@cmd);
+}
+
+sub remove_spec {
+    my ($spec, $table, $chain) = @_;
+    my @copy = @$spec;
+    for my $i (0 .. $#copy) {
+        if ($copy[$i] eq '-A') {
+            $copy[$i] = '-D';
+            last;
+        }
+    }
+    return run_cmd($IPT, @copy);
+}
+
+sub add_rule_list {
+    my ($specs, $applied) = @_;
+    for my $s (@$specs) {
+        my $rc = ip6tables_apply($s);
+        fail("ip6tables failed: @$s") if $rc != 0;
+        push @$applied, $s;
+    }
+}
+
+sub tunsrc_show {
+    my ($rc, $out) = capture_cmd($IP, '-6', 'sr', 'tunsrc', 'show');
+    return '' if $rc != 0;
+    $out =~ s/\s+$//;
+    return $out;
+}
+
+sub module_loaded {
+    my $text = read_file($ENV{EDGEOS_SRV6_PROC_MODULES}
+        // '/proc/modules') // '';
+    return $text =~ /^srv6_core\s/m ? 1 : 0;
+}
+
+sub module_refs {
+    my $text = read_file($ENV{EDGEOS_SRV6_PROC_MODULES}
+        // '/proc/modules') // '';
+    if ($text =~ /^srv6_core\s+\d+\s+(\d+)/m) {
+        return $1;
+    }
+    return '0';
+}
+
+sub verify_state {
+    my ($state) = @_;
+    return 0 unless $state->{config_sha};
+    for my $spec (@{$state->{jumps}}) {
+        next;
+    }
+    my ($rc, $out) = capture_cmd($IPT, '-t', 'mangle', '-S', $CHAIN_B);
+    return 0 if $rc != 0;
+    return 0 unless $out =~ /\Q$MARK\E/;
+    ($rc, $out) = capture_cmd($IPT, '-t', 'filter', '-S', $CHAIN_I);
+    return 0 if $rc != 0;
+    return 0 unless $out =~ /\Q$MARK\E/;
+    return 1;
+}
+
+sub apply_plan {
+    my ($plan, $state, $c) = @_;
+    my @applied;
+    my @fwd_applied;
+    my @rollback;
+    my $B = $CHAIN_B;
+    my $I = $CHAIN_I;
+    # Snapshot the previous owned state for rollback.
+    my $prev = {
+        jumps => [map { [@$_] } @{$state->{jumps}}],
+        boundary => [map { [@$_] } @{$state->{boundary}}],
+        inner => [map { [@$_] } @{$state->{inner}}],
+        routes => [map { [@$_] } @{$state->{routes}}],
+        sids => [map { [@$_] } @{$state->{sids}}],
+        service_routes => [map { [@$_] } @{$state->{service_routes}}],
+        tunsrc_prev => $state->{tunsrc_prev},
+        tunsrc_set => $state->{tunsrc_set},
+        module_loaded => $state->{module_loaded},
+    };
+    my $journal = {
+        schema => 1, operation => 'apply', phase => 'applying',
+        started => now(), config_sha => $state->{config_sha},
+        previous => $prev,
+    };
+    save_journal($journal);
+    my $ok = eval {
+        # Remove the previous owned rules first, in reverse order.
+        for my $s (reverse @{$prev->{boundary}}) {
+            my @copy = @$s;
+            for my $i (0 .. $#copy) {
+                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
+            }
+            run_cmd($IPT, @copy);
+        }
+        for my $s (reverse @{$prev->{inner}}) {
+            my @copy = @$s;
+            for my $i (0 .. $#copy) {
+                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
+            }
+            run_cmd($IPT, @copy);
+        }
+        for my $s (reverse @{$prev->{jumps}}) {
+            my @copy = @$s;
+            for my $i (0 .. $#copy) {
+                if ($copy[$i] eq '-I') { $copy[$i] = '-D'; last; }
+            }
+            run_cmd($IPT, @copy);
+        }
+        # Create the owned chains if absent.
+        for my $chain ($B, $I) {
+            my $table = $chain eq $B ? 'mangle' : 'filter';
+            my ($rc) = capture_cmd($IPT, '-t', $table, '-S', $chain);
+            if ($rc != 0) {
+                fail("cannot create chain $chain")
+                    if run_cmd($IPT, '-t', $table, '-N', $chain) != 0;
+                push @applied, ['-t', $table, '-N', $chain];
+            }
+        }
+        add_rule_list($plan->{boundary}, \@applied);
+        add_rule_list($plan->{inner}, \@applied);
+        for my $j (@{$plan->{jumps}}) {
+            fail("cannot install jump @$j")
+                if run_cmd($IPT, @$j) != 0;
+            push @applied, $j;
+        }
+        # Module.
+        my $loaded = module_loaded();
+        if (!$loaded) {
+            fail("cannot load $MODULE")
+                if run_cmd('insmod', $MODULE) != 0;
+            fail("module did not load") unless module_loaded();
+        }
+        # Remove the previous owned forwarding before applying the new set.
+        for my $cmd (@{$prev->{service_routes}}, @{$prev->{sids}},
+                @{$prev->{routes}}) {
+            my @del = @$cmd;
+            for my $i (0 .. $#del) {
+                if ($del[$i] eq 'replace') { $del[$i] = 'del'; last; }
+            }
+            run_cmd($IP, @del);
+        }
+        # Forwarding.
+        my @fwd;
+        for my $cmd (@{$plan->{forwarding}}) {
+            fail("forwarding failed: @$cmd")
+                if run_cmd($IP, @$cmd) != 0;
+            push @fwd, $cmd;
+            push @fwd_applied, $cmd;
+        }
+        # Tunnel source.
+        my $tunsrc_prev = tunsrc_show();
+        if (length $plan->{tunsrc}) {
+            fail("cannot set tunnel source")
+                if run_cmd($IP, '-6', 'sr', 'tunsrc', 'set',
+                    $plan->{tunsrc}) != 0;
+        }
+        # Persist the exact applied set.
+        $state->{boundary} = [map { [@$_] } @{$plan->{boundary}}];
+        $state->{inner} = [map { [@$_] } @{$plan->{inner}}];
+        $state->{jumps} = [map { [@$_] } @{$plan->{jumps}}];
+        my @svc = grep {
+            !(grep { $_ eq 'seg6' || $_ eq 'seg6local' } @$_)
+        } @fwd;
+        my @sids = grep {
+            grep { $_ eq 'seg6local' } @$_
+        } @fwd;
+        my @routes = grep {
+            (grep { $_ eq 'seg6' } @$_)
+                && !(grep { $_ eq 'seg6local' } @$_)
+        } @fwd;
+        $state->{service_routes} = [map { [@$_] } @svc];
+        $state->{sids} = [map { [@$_] } @sids];
+        $state->{routes} = [map { [@$_] } @routes];
+        $state->{module_loaded} = 1;
+        $state->{tunsrc_prev} = $tunsrc_prev;
+        $state->{tunsrc_set} = $plan->{tunsrc};
+        $state->{service_links} = $plan->{service_links};
+        $state->{last} = 'apply';
+        $state->{residue} = undef;
+        $state->{generation} = ($state->{generation} // 0) + 1;
+        save_state($state);
+        $journal->{phase} = 'done';
+        save_journal($journal);
+        clear_journal();
+        return 1;
+    };
+    if (!$ok) {
+        my $err = $@ || 'apply failed';
+        # Remove new forwarding, restore the previous forwarding, then
+        # restore the firewall snapshot in forward order.
+        for my $cmd (@fwd_applied) {
+            my @del = @$cmd;
+            for my $i (0 .. $#del) {
+                if ($del[$i] eq 'replace') { $del[$i] = 'del'; last; }
+            }
+            eval { run_cmd($IP, @del) };
+        }
+        for my $cmd (@{$prev->{service_routes}}, @{$prev->{sids}},
+                @{$prev->{routes}}) {
+            eval { run_cmd($IP, @$cmd) };
+        }
+        # Roll back: remove new firewall rules and restore the snapshot.
+        for my $s (reverse @applied) {
+            my @copy = @$s;
+            for my $i (0 .. $#copy) {
+                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
+                if ($copy[$i] eq '-I') { $copy[$i] = '-D'; last; }
+            }
+            eval { run_cmd($IPT, @copy) };
+        }
+        for my $s (@{$prev->{boundary}}, @{$prev->{inner}}) {
+            my @add = @$s;
+            for my $i (0 .. $#add) {
+                if ($add[$i] eq '-D') { $add[$i] = '-A'; last; }
+            }
+            eval { run_cmd($IPT, @add) };
+        }
+        for my $s (@{$prev->{jumps}}) {
+            my @add = @$s;
+            for my $i (0 .. $#add) {
+                if ($add[$i] eq '-D') { $add[$i] = '-I'; last; }
+            }
+            eval { run_cmd($IPT, @add) };
+        }
+        if (length($prev->{tunsrc_prev} // '')) {
+            eval { run_cmd($IP, '-6', 'sr', 'tunsrc', 'set',
+                $prev->{tunsrc_prev}) };
+        }
+        $state->{residue} = { at => now(), error => $err };
+        $state->{last} = 'failed';
+        save_state($state);
+        $journal->{phase} = 'failed';
+        save_journal($journal);
+        die $err;
+    }
+    return 1;
+}
+
+sub withdraw_state {
+    my ($state, $allow_enabled) = @_;
+    return 1 unless $state->{config_sha} || @{$state->{jumps}}
+        || @{$state->{boundary}} || @{$state->{inner}}
+        || @{$state->{routes}};
+    my $journal = {
+        schema => 1, operation => 'withdraw', phase => 'withdrawing',
+        started => now(), previous => $state,
+    };
+    save_journal($journal);
+    my $ok = eval {
+        for my $cmd (@{$state->{service_routes}}, @{$state->{sids}},
+                @{$state->{routes}}) {
+            my @del = @$cmd;
+            for my $i (0 .. $#del) {
+                if ($del[$i] eq 'replace') { $del[$i] = 'del'; last; }
+            }
+            run_cmd($IP, @del);
+        }
+        for my $s (reverse @{$state->{boundary}}, @{$state->{inner}}) {
+            my @copy = @$s;
+            for my $i (0 .. $#copy) {
+                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
+            }
+            run_cmd($IPT, @copy);
+        }
+        for my $s (reverse @{$state->{jumps}}) {
+            my @copy = @$s;
+            for my $i (0 .. $#copy) {
+                if ($copy[$i] eq '-I') { $copy[$i] = '-D'; last; }
+            }
+            run_cmd($IPT, @copy);
+        }
+        for my $chain ($CHAIN_B, $CHAIN_I) {
+            my $table = $chain eq $CHAIN_B ? 'mangle' : 'filter';
+            my ($rc) = capture_cmd($IPT, '-t', $table, '-S', $chain);
+            next if $rc != 0;
+            run_cmd($IPT, '-t', $table, '-F', $chain);
+            run_cmd($IPT, '-t', $table, '-X', $chain);
+        }
+        if (length($state->{tunsrc_set} // '')
+                && length($state->{tunsrc_prev} // '')) {
+            run_cmd($IP, '-6', 'sr', 'tunsrc', 'set',
+                $state->{tunsrc_prev});
+        }
+        my $refs = module_refs();
+        if (module_loaded() && $refs eq '0') {
+            run_cmd('rmmod', 'srv6_core');
+        }
+        $journal->{phase} = 'done';
+        save_journal($journal);
+        clear_journal();
+        unlink state_path();
+        return 1;
+    };
+    if (!$ok) {
+        my $err = $@ || 'withdraw failed';
+        $state->{residue} = { at => now(), error => $err };
+        $state->{last} = 'withdraw-failed';
+        save_state($state);
+        $journal->{phase} = 'failed';
+        save_journal($journal);
+        die $err;
+    }
+    return 1;
+}
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+sub config_digest {
+    my ($c) = @_;
+    my $copy = { %$c };
+    delete $copy->{service_links};
+    return sha256_hex(canon($copy));
+}
+
+sub cmd_validate {
+    my $c = read_config($OPT{source} // 'working');
+    my @err = validate_config($c);
+    if (@err) {
+        print STDERR "invalid configuration:\n";
+        print STDERR "  - $_\n" for @err;
+        return 1;
+    }
+    print "working configuration valid\n" unless $OPT{json};
+    return 0;
+}
+
+sub cmd_plan {
+    my $c = read_config($OPT{source} // 'working');
+    my @err = validate_config($c);
+    if (@err) {
+        print STDERR "invalid configuration:\n";
+        print STDERR "  - $_\n" for @err;
+        return 1;
+    }
+    print JSON::PP->new->canonical->pretty->encode(build_plan($c));
+    return 0;
+}
+
+sub cmd_apply {
+    my $c = read_config($OPT{source} // 'working');
+    my @err = validate_config($c);
+    if (@err) {
+        print STDERR "invalid configuration:\n";
+        print STDERR "  - $_\n" for @err;
+        return 1;
+    }
+    return with_lock(sub {
+        my $state = load_state();
+        my $journal = load_journal();
+        if (%$journal && ($journal->{phase} // '')
+                =~ /^(applying|rolling_back|withdrawing|failed)$/) {
+            fail("interrupted operation ($journal->{phase}); "
+                . "run withdraw before applying");
+        }
+        my $digest = config_digest($c);
+        if ($c->{disabled}) {
+            withdraw_state($state, 1) if $state->{config_sha};
+            print "srv6 disabled; owned state withdrawn\n"
+                unless $OPT{json};
+            return 0;
+        }
+        if ($state->{residue}) {
+            fail("residue present; resolve it before applying a new config");
+        }
+        if ($state->{config_sha} eq $digest && verify_state($state)) {
+            print "configuration unchanged; no action\n"
+                unless $OPT{json};
+            return 0;
+        }
+        my $plan = build_plan($c);
+        if ($OPT{dry_run} || $OPT{plan}) {
+            print JSON::PP->new->canonical->pretty->encode($plan);
+            return 0;
+        }
+        $state->{config_sha} = $digest;
+        apply_plan($plan, $state, $c);
+        print "reconciliation effective\n" unless $OPT{json};
+        return 0;
+    });
+}
+
+sub cmd_withdraw {
+    return with_lock(sub {
+        my $state = load_state();
+        my $c = eval { read_config($OPT{source} // 'working') };
+        if ($c && !$c->{disabled} && !$OPT{allow_enabled}) {
+            fail("withdrawal refused: configuration is enabled");
+        }
+        withdraw_state($state, $OPT{allow_enabled});
+        clear_journal();
+        print "owned state withdrawn\n" unless $OPT{json};
+        return 0;
+    });
+}
+
+sub cmd_reassert {
+    my $state = load_state();
+    fail("no owned state") unless @{$state->{jumps}};
+    my ($rc, $out) = capture_cmd($IPT, '-t', 'mangle', '-S',
+        'PREROUTING');
+    my $missing = $out !~ /\Q$CHAIN_B\E/;
+    if ($missing) {
+        my $j = $state->{jumps}->[0];
+        fail("cannot re-assert boundary jump")
+            if run_cmd($IPT, @$j) != 0;
+    }
+    ($rc, $out) = capture_cmd($IPT, '-t', 'filter', '-S', 'FORWARD');
+    if ($out !~ /\Q$CHAIN_I\E/) {
+        my $j = $state->{jumps}->[1];
+        fail("cannot re-assert inner jump")
+            if run_cmd($IPT, @$j) != 0;
+    }
+    print "boundary re-asserted\n" unless $OPT{json};
+    return 0;
+}
+
+sub cmd_status {
+    my $state = load_state();
+    my $c = eval { read_config($OPT{source} // 'working') };
+    my %status = (
+        schema => 1, version => $VERSION,
+        config_valid => 0, disabled => ($c && $c->{disabled}) ? 1 : 0,
+        committed_not_applied => 0, module_loaded => module_loaded() ? 1 : 0,
+        module_refs => module_refs(),
+        generation => $state->{generation} // 0,
+        config_sha => $state->{config_sha} // '',
+        owned_routes => scalar @{$state->{routes}},
+        owned_sids => scalar @{$state->{sids}},
+        owned_service_routes => scalar @{$state->{service_routes}},
+        boundary_rules => scalar @{$state->{boundary}},
+        inner_rules => scalar @{$state->{inner}},
+        jumps => scalar @{$state->{jumps}},
+        last => $state->{last} // '',
+        residue => $state->{residue},
+    );
+    if ($c) {
+        my @err = validate_config($c);
+        $status{config_valid} = @err ? 0 : 1;
+        $status{config_errors} = \@err;
+        if (!$c->{disabled} && $status{config_valid}
+                && $state->{config_sha} ne config_digest($c)) {
+            $status{committed_not_applied} = 1;
+        }
+    }
+    if ($OPT{json}) {
+        print JSON::PP->new->canonical->pretty->encode(\%status);
+    } else {
+        for my $k (qw(version config_valid disabled committed_not_applied
+                module_loaded module_refs generation owned_routes owned_sids
+                owned_service_routes boundary_rules inner_rules jumps last)) {
+            my $v = ref $status{$k} ? canon($status{$k}) : $status{$k};
+            print "$k: $v\n";
+        }
+        print "residue: " . canon($status{residue}) . "\n"
+            if $status{residue};
+    }
+    return 0;
+}
+
+my %dispatch = (
+    'validate-working' => \&cmd_validate,
+    'validate' => \&cmd_validate,
+    'reconcile-working' => \&cmd_apply,
+    'reconcile' => \&cmd_apply,
+    'reconcile-active' => \&cmd_apply,
+    'apply' => \&cmd_apply,
+    'reassert' => \&cmd_reassert,
+    'withdraw' => \&cmd_withdraw,
+    'status' => \&cmd_status,
+    'version' => sub { print "vyatta-srv6 $VERSION\n"; return 0; },
+    'plan' => \&cmd_plan,
+);
+
+if ($COMMAND eq 'version') {
+    exit($dispatch{version}->());
+}
+my $fn = $dispatch{$COMMAND} // sub {
+    print STDERR "unknown command: $COMMAND\n";
+    return 2;
+};
+my $rc = eval { $fn->() };
+if (my $err = $@) {
+    print STDERR $err;
+    exit 1;
+}
+exit($rc // 0);

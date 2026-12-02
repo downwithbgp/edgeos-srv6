@@ -1,0 +1,4 @@
+type: txt
+help: SID behavior
+val_help: <end|end-x|end-dt6>; Behavior
+syntax:expression: pattern $VAR(@) "^(end|end-x|end-dt6)$" ; "unsupported behavior"

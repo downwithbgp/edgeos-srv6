@@ -1,0 +1,4 @@
+type: txt
+help: SRv6 transport ingress interface
+val_help: <interface>; Existing interface
+syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$" ; "invalid interface name"

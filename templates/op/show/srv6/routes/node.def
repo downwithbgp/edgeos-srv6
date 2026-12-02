@@ -1,0 +1,2 @@
+run: /opt/vyatta/sbin/vyatta-srv6 status --json
+help: Show SRv6 routes state
