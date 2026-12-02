@@ -887,6 +887,35 @@ class H5Campaign:
         for cmd in cmds:
             if not self.h4.mod.host_ok(cmd):
                 raise CampaignError(f"H5 Jayne baseline setup failed: {cmd}")
+        h4_route = self.h4.mod.host_out(
+            f"ip -n h4j0 -6 route show {H5_BASELINE_ADDR}/128")
+        h4_reverse = self.h4.mod.host_out(
+            f"ip -n h4j0 -6 route show {H5_CLIENT_ADDR}/128")
+        client_route = self.h4.mod.host_out(
+            f"ip -n {H5_CLIENT_NS} -6 route show {H5_BASELINE_ADDR}/128")
+        mangle = self.h4.mod.host_out(
+            "ip netns exec h4j0 ip6tables -t mangle -S H5_BOUNDARY")
+        inner = self.h4.mod.host_out(
+            "ip netns exec h4j0 ip6tables -S H5_INNER")
+        problems = []
+        if H5_BASELINE_ADDR not in h4_route:
+            problems.append("h4j0 baseline route")
+        if H5_CLIENT_ADDR not in h4_reverse:
+            problems.append("h4j0 reverse route")
+        if H5_BASELINE_ADDR not in client_route:
+            problems.append("h5j1 baseline route")
+        if f"-s {H5_CLIENT_ADDR}/128" not in mangle:
+            problems.append("H5_BOUNDARY request rule")
+        if f"-s {H5_CLIENT_ADDR}/128" not in inner:
+            problems.append("H5_INNER request rule")
+        if problems:
+            raise CampaignError(
+                "H5 Jayne baseline check failed: " + ", ".join(problems)
+                + f"; h4_route={h4_route.strip()!r} "
+                + f"h4_reverse={h4_reverse.strip()!r} "
+                + f"client_route={client_route.strip()!r} "
+                + f"mangle={mangle.strip()[-400:]!r} "
+                + f"inner={inner.strip()[-400:]!r}")
 
     def h5_harness(self, action: str, timeout: int = 60) -> tuple[int, str]:
         """Run the staged H5 harness in the ER-X main namespace."""
@@ -1120,6 +1149,15 @@ class H5Campaign:
             counters = self.h5_harness("counters", timeout=30)[1]
             self.h4.mod.log(f"H5_PRECHECK_DIAG {name}\n{diag}\n{neigh}")
             self.h4.mod.log(f"H5_PRECHECK_ERX {name}\n{erx_diag}")
+            host_diag = self.h4.mod.host_out(
+                f"ip -n h4j0 -6 route show {dest}/128 2>/dev/null; "
+                f"ip -n h4j0 -6 route get {dest} from {source} 2>/dev/null; "
+                "ip netns exec h4j0 ip6tables -t mangle -L H5_BOUNDARY -vn "
+                "2>/dev/null; "
+                "ip netns exec h4j0 ip6tables -L H5_INNER -vn 2>/dev/null; "
+                "ip -n h4j0 link show h4j0u 2>/dev/null; "
+                "ip -n h4j0 link show h5j1i 2>/dev/null")
+            self.h4.mod.log(f"H5_PRECHECK_HOST {name}\n{host_diag}")
             self.h4.mod.log(f"H5_PRECHECK_COUNTERS {name}\n{counters}")
             raise HarnessError(f"path precheck failed: {name}")
 
