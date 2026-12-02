@@ -1,9 +1,14 @@
 # H4-R3 — physical qualification closure and execution-contract correction
 
-Status: **OFF-DEVICE REMEDIATION COMPLETE — RENEWED H4 OWNER AUTHORIZATION GATE.**
-The original physical H4 FAIL (execution HEAD `d95587805bb66e4237f650fd93df0473aae15bbd`,
-evidence HEAD `585d064a20c2ff3f2acb39eede6b73742cdc79ae`) is immutable and was not
-re-run. R3 performed no physical mutation or retry.
+Status: **AUTHORIZED ATTEMPT ABORTED BEFORE MUTATION — RESOURCE HEADROOM GATE.**
+The owner renewed authorization and all confirmations were given; the single attempt on
+published HEAD `da2bdbf93da460527279bd9eeb4cba4f130fa71b` aborted at the pre-staging
+headroom check (measured 115,460 kB < required 116,032 kB) before any staging or module
+insertion. The ER-X and Jayne were verified clean and production was uninterrupted; no
+qualification evidence was produced. The original physical H4 FAIL (execution HEAD
+`d95587805bb66e4237f650fd93df0473aae15bbd`, evidence HEAD
+`585d064a20c2ff3f2acb39eede6b73742cdc79ae`) is immutable. A further attempt requires
+renewed owner authorization.
 
 ## 1. What R3 corrected
 
@@ -40,8 +45,9 @@ re-run. R3 performed no physical mutation or retry.
 | H4_R3_FEASIBILITY | PASS — package itemized, reduced to 5,240 kB, budget enforced |
 | H4_R3_CONTROLLER | PREPARED — owner-guarded; not executed |
 | H4_R3_REVIEW | PASS — independent review, blocking findings resolved |
-| H4_R3_OWNER_GATE | **RENEWED AUTHORIZATION REQUIRED** |
-| H4_R3_PHYSICAL | **NOT EXECUTED** |
+| H4_R3_OWNER_GATE | CONFIRMED — owner renewed authorization and gave all current confirmations |
+| H4_R3_PHYSICAL_ATTEMPT | **ABORTED BEFORE MUTATION** — pre-staging headroom gate (115,460 < 116,032 kB); no staging, no insertion, no checkpoint |
+| H4_R3_PHYSICAL | **NO QUALIFICATION EVIDENCE** — H4 remains FAIL at the original execution |
 
 The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it.
 
@@ -59,6 +65,7 @@ The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it
 | [`review.md`](review.md) | Independent-review findings and resolution |
 | [`runbook.md`](runbook.md) | Corrected owner-guarded physical runbook |
 | [`authorization-package.md`](authorization-package.md) | Renewed H4 owner authorization package |
+| [`attempt-record.md`](attempt-record.md) | Authorized attempt record: preflight PASS, pre-mutation abort at the headroom gate, clean state, no retry |
 
 Specification: [`../../spec/h4-r3/requirements.md`](../../spec/h4-r3/requirements.md),
 [`design.md`](../../spec/h4-r3/design.md), [`tasks.md`](../../spec/h4-r3/tasks.md).

@@ -1,8 +1,11 @@
 # H4-R3 — renewed owner authorization package
 
-Status: **AWAITING OWNER AUTHORIZATION.** No physical retry has been performed and none is
-authorized by H4-R3. The original physical H4 verdict remains **FAIL** at H4-A; the
-successful H4-B–H4-G and teardown evidence is preserved and is not downgraded.
+Status: **AUTHORIZED ATTEMPT ABORTED BEFORE MUTATION.** The owner renewed authorization and
+all current confirmations were given; the single attempt aborted at the pre-staging
+headroom gate (115,460 kB measured against 116,032 kB required) before any staging or
+insertion. No qualification evidence was produced, no automatic retry follows, and the
+original physical H4 verdict remains **FAIL** at H4-A. A further attempt requires renewed
+owner authorization; see [`attempt-record.md`](attempt-record.md).
 
 ## 1. Identity
 
