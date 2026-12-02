@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
 """Off-device regression tests for the native H6 SRv6 extension.
 
 No sudo, no network namespaces and no router access.  The real reconciler is
@@ -270,6 +271,108 @@ class H6Tests(unittest.TestCase):
         self.assertFalse((self.tmp / "state" / "state.json").exists())
         fake = json.loads(self.state.read_text())
         self.assertNotIn("mangle:EDGEOS-SRV6-BOUNDARY", fake["chains"])
+
+    def test_status_health_and_exit_codes(self):
+        empty = self.tmp / "empty.json"
+        empty.write_text("{}")
+        r = self.run_cli("status", "--json", "--config", str(empty))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["health"], "unconfigured")
+        r = self.run_cli("status", "--json", "--config",
+                         str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["health"], "disabled")
+
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_cli("status", "--json", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        status = json.loads(r.stdout)
+        self.assertEqual(status["health"], "ok")
+        self.assertEqual(status["firewall"]["in_sync"], 1)
+        self.assertEqual(status["firewall"]["out_of_sync"], 0)
+        self.assertTrue(status["module"]["hash_ok"])
+
+        fake = json.loads(self.state.read_text())
+        fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"].pop()
+        self.state.write_text(json.dumps(fake))
+        r = self.run_cli("status", "--json", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 1)
+        status = json.loads(r.stdout)
+        self.assertEqual(status["health"], "degraded")
+        self.assertEqual(status["firewall"]["out_of_sync"], 1)
+        self.assertIn("firewall out of sync", status["health_reasons"])
+
+    def test_status_reports_invalid_and_post_hook(self):
+        cfg = json.loads(self.valid.read_text())
+        cfg["trust_sources"] = []
+        bad = self.tmp / "bad-status.json"
+        bad.write_text(json.dumps(cfg))
+        r = self.run_cli("status", "--json", "--config", str(bad))
+        self.assertEqual(r.returncode, 1)
+        status = json.loads(r.stdout)
+        self.assertEqual(status["health"], "failed")
+        self.assertEqual(status["config_valid"], 0)
+        self.assertTrue(status["config_errors"])
+
+        hook = self.tmp / "90-edgeos-srv6"
+        hook.write_text("#!/bin/sh\n")
+        r = self.run_cli("status", "--json", "--config", str(self.valid),
+                         env={"EDGEOS_SRV6_POST_HOOK": str(hook)})
+        status = json.loads(r.stdout)
+        self.assertEqual(status["post_hook"]["installed"], 1)
+        self.assertEqual(status["post_hook"]["path"], str(hook))
+
+    def test_show_commands_are_read_only_json(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.log.write_text("")
+        for command in ("routes", "sids", "segment-lists", "firewall",
+                        "module", "config"):
+            r = self.run_cli(command, "--json", "--config", str(self.valid))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            data = json.loads(r.stdout)
+            self.assertEqual(data["schema"], 1, command)
+        self.assertEqual(self.mutating(), [])
+
+        r = self.run_cli("routes", "--json", "--config", str(self.valid))
+        routes = json.loads(r.stdout)
+        self.assertEqual(routes["configured"][0]["prefix"],
+                         "2001:db8:4000::/64")
+        self.assertTrue(routes["owned"])
+
+        r = self.run_cli("sids", "--json", "--config", str(self.valid))
+        sids = json.loads(r.stdout)
+        self.assertEqual(len(sids["configured"]), 3)
+        self.assertTrue(sids["owned"])
+
+        r = self.run_cli("segment-lists", "--json", "--config",
+                         str(self.valid))
+        lists = json.loads(r.stdout)["segment_lists"]
+        self.assertEqual(len(lists["two"]), 2)
+
+        r = self.run_cli("firewall", "--json", "--config", str(self.valid))
+        firewall = json.loads(r.stdout)["firewall"]
+        self.assertEqual(firewall["in_sync"], 1)
+        self.assertEqual(firewall["boundary_chain_name"],
+                         "EDGEOS-SRV6-BOUNDARY")
+
+        r = self.run_cli("module", "--json", "--config", str(self.valid))
+        module = json.loads(r.stdout)["module"]
+        self.assertEqual(module["loaded"], 1)
+        self.assertEqual(module["hash_ok"], 1)
+
+        r = self.run_cli("config", "--json", "--config", str(self.valid))
+        self.assertEqual(json.loads(r.stdout)["config"]["underlay"],
+                         "vxlan900")
+
+    def test_show_templates_dispatch_read_only_commands(self):
+        root = REPO / "templates" / "op" / "show" / "srv6"
+        for command in ("status", "routes", "sids", "segment-lists",
+                        "firewall", "module", "config"):
+            text = (root / command / "node.def").read_text()
+            self.assertIn(
+                f"run: /opt/vyatta/sbin/vyatta-srv6 {command}\n", text)
 
 
 if __name__ == "__main__":

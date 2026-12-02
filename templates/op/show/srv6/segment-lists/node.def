@@ -1,2 +1,2 @@
-run: /opt/vyatta/sbin/vyatta-srv6 status --json
+run: /opt/vyatta/sbin/vyatta-srv6 segment-lists
 help: Show SRv6 segment-lists state

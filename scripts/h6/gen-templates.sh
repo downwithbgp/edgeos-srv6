@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: GPL-2.0
 #
 # Generate the native EdgeOS configuration and operational templates for H6.
 # The generated files are committed; this script keeps the hierarchy
@@ -216,7 +216,7 @@ EOF
 
 for cmd in status routes sids segment-lists firewall module config; do
     write "$TPL/op/show/srv6/$cmd/node.def" <<EOF
-run: /opt/vyatta/sbin/vyatta-srv6 status --json
+run: /opt/vyatta/sbin/vyatta-srv6 $cmd
 help: Show SRv6 $cmd state
 EOF
 done

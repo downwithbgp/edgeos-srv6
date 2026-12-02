@@ -33,6 +33,8 @@ my $API = $ENV{EDGEOS_SRV6_API}
     // (($ENV{VYATTA_SBINDIR} // '/opt/vyatta/sbin') . '/my_cli_shell_api');
 my $RUN = $ENV{EDGEOS_SRV6_RUN};
 my $TEST = ($ENV{EDGEOS_SRV6_TEST_MODE} // '') eq '1' ? 1 : 0;
+my $POST_HOOK = $ENV{EDGEOS_SRV6_POST_HOOK}
+    // '/config/scripts/commit/post-hooks.d/90-edgeos-srv6';
 my $PROTO = 99;
 my $CHAIN_B = 'EDGEOS-SRV6-BOUNDARY';
 my $CHAIN_I = 'EDGEOS-SRV6-INNER';
@@ -61,7 +63,13 @@ commands:
   reassert               re-assert the owned boundary jumps/rules
   reconcile-active       apply/verify the active configuration (boot path)
   withdraw               withdraw owned state after the config is removed/disabled
-  status [--json]        report configuration, module and owned state
+  status [--json]        report health, configuration, module and owned state
+  routes [--json]        show configured and owned encapsulation routes
+  sids [--json]          show configured and owned local SIDs
+  segment-lists [--json] show configured segment lists
+  firewall [--json]      show owned chains, jumps and out-of-sync state
+  module [--json]        show module artifact, load and reference state
+  config [--json]        show the normalized configuration
   version
 
 options:
@@ -864,9 +872,6 @@ sub module_refs {
 sub verify_state {
     my ($state) = @_;
     return 0 unless $state->{config_sha};
-    for my $spec (@{$state->{jumps}}) {
-        next;
-    }
     my ($rc, $out) = capture_cmd($IPT, '-t', 'mangle', '-S', $CHAIN_B);
     return 0 if $rc != 0;
     return 0 unless $out =~ /\Q$MARK\E/;
@@ -874,6 +879,125 @@ sub verify_state {
     return 0 if $rc != 0;
     return 0 unless $out =~ /\Q$MARK\E/;
     return 1;
+}
+
+sub live_chain_rules {
+    my ($table, $chain) = @_;
+    my ($rc, $out) = capture_cmd($IPT, '-t', $table, '-S', $chain);
+    return undef if $rc != 0;
+    my @rules;
+    for my $line (split /\n/, $out) {
+        push @rules, $1 if $line =~ /^-A \Q$chain\E(?:\s+(.*))?$/;
+    }
+    return \@rules;
+}
+
+sub spec_text {
+    my ($spec, $chain) = @_;
+    my @copy = @$spec;
+    my $at;
+    for my $i (0 .. $#copy) {
+        if ($copy[$i] eq $chain) { $at = $i; last; }
+    }
+    return '' unless defined $at;
+    return join(' ', @copy[$at + 1 .. $#copy]);
+}
+
+sub jump_status {
+    my ($table, $builtin, $target) = @_;
+    my ($rc, $out) = capture_cmd($IPT, '-t', $table, '-S', $builtin);
+    return (0, 0) if $rc != 0;
+    my @rules;
+    for my $line (split /\n/, $out) {
+        push @rules, $1 if $line =~ /^-A \Q$builtin\E(?:\s+(.*))?$/;
+    }
+    my $present = grep { /(?:^|\s)-j\s+\Q$target\E(?:\s|$)/ } @rules;
+    my $head = @rules
+        && $rules[0] =~ /(?:^|\s)-j\s+\Q$target\E(?:\s|$)/
+        ? 1 : 0;
+    return ($present ? 1 : 0, $head);
+}
+
+sub firewall_report {
+    my ($state) = @_;
+    my $owned = (@{$state->{boundary}} || @{$state->{inner}}
+        || @{$state->{jumps}}) ? 1 : 0;
+    my %report = (
+        owned => $owned, in_sync => 1, out_of_sync => 0,
+        boundary_rules => scalar @{$state->{boundary}},
+        inner_rules => scalar @{$state->{inner}},
+        boundary_live => 0, inner_live => 0,
+        boundary_chain => 0, inner_chain => 0,
+        boundary_jump => 0, inner_jump => 0,
+        boundary_jump_head => 0, inner_jump_head => 0,
+    );
+    return \%report unless $owned;
+    my $b = live_chain_rules('mangle', $CHAIN_B);
+    my $i = live_chain_rules('filter', $CHAIN_I);
+    $report{boundary_chain} = defined $b ? 1 : 0;
+    $report{inner_chain} = defined $i ? 1 : 0;
+    $report{boundary_live} = defined $b ? scalar @$b : 0;
+    $report{inner_live} = defined $i ? scalar @$i : 0;
+    my @want_b = map { spec_text($_, $CHAIN_B) } @{$state->{boundary}};
+    my @want_i = map { spec_text($_, $CHAIN_I) } @{$state->{inner}};
+    my $rules_ok = (defined $b && defined $i
+        && join("\n", @$b) eq join("\n", @want_b)
+        && join("\n", @$i) eq join("\n", @want_i)) ? 1 : 0;
+    my ($bp, $bh) = jump_status('mangle', 'PREROUTING', $CHAIN_B);
+    my ($ip, $ih) = jump_status('filter', 'FORWARD', $CHAIN_I);
+    $report{boundary_jump} = $bp;
+    $report{inner_jump} = $ip;
+    $report{boundary_jump_head} = $bh;
+    $report{inner_jump_head} = $ih;
+    $report{in_sync} = ($rules_ok && $bp && $ip && $bh && $ih) ? 1 : 0;
+    $report{out_of_sync} = $report{in_sync} ? 0 : 1;
+    return \%report;
+}
+
+sub module_report {
+    my %mod = (
+        path => $MODULE, loaded => module_loaded() ? 1 : 0,
+        refs => module_refs(), expected_size => $MODULE_SIZE,
+        expected_sha256 => $MODULE_SHA, present => 0, size => 0,
+        sha256 => '', size_ok => 0, hash_ok => 0,
+    );
+    if (-f $MODULE) {
+        $mod{present} = 1;
+        $mod{size} = -s $MODULE;
+        $mod{size_ok} = $mod{size} == $MODULE_SIZE ? 1 : 0;
+        open my $fh, '<:raw', $MODULE;
+        if ($fh) {
+            local $/;
+            my $data = <$fh>;
+            close $fh;
+            $mod{sha256} = sha256_hex($data);
+            $mod{hash_ok} = $mod{sha256} eq $MODULE_SHA ? 1 : 0;
+        }
+    }
+    return \%mod;
+}
+
+sub config_configured {
+    my ($c) = @_;
+    return 0 unless $c;
+    return 1 if $c->{disabled};
+    return 1 if length($c->{underlay} // '');
+    return 1 if %{$c->{locators}};
+    return 1 if @{$c->{remote_locators}};
+    return 1 if %{$c->{segment_lists}};
+    return 1 if @{$c->{routes}};
+    return 1 if @{$c->{local_sids}};
+    return 1 if %{$c->{service_tables}};
+    return 1 if @{$c->{trust_interfaces}} || @{$c->{trust_sources}};
+    return 0;
+}
+
+sub state_owned {
+    my ($state) = @_;
+    return ($state->{config_sha} || @{$state->{jumps}}
+        || @{$state->{boundary}} || @{$state->{inner}}
+        || @{$state->{routes}} || @{$state->{sids}}
+        || @{$state->{service_routes}}) ? 1 : 0;
 }
 
 sub apply_plan {
@@ -1246,14 +1370,32 @@ sub cmd_reassert {
 
 sub cmd_status {
     my $state = load_state();
+    my $journal = load_journal();
     my $c = eval { read_config($OPT{source} // 'working') };
+    my $configured = config_configured($c);
+    my $owned = state_owned($state);
+    my $firewall = firewall_report($state);
+    my $module = module_report();
+    my $post_hook_installed = -f $POST_HOOK ? 1 : 0;
+    my $journal_phase = $journal->{phase} // '';
     my %status = (
         schema => 1, version => $VERSION,
-        config_valid => 0, disabled => ($c && $c->{disabled}) ? 1 : 0,
-        committed_not_applied => 0, module_loaded => module_loaded() ? 1 : 0,
-        module_refs => module_refs(),
+        configured => $configured,
+        config_valid => $c ? 1 : 0, disabled => ($c && $c->{disabled}) ? 1 : 0,
+        committed_not_applied => 0,
+        health => 'unconfigured', health_reasons => [],
+        module_loaded => $module->{loaded},
+        module_refs => $module->{refs},
+        module => $module,
+        firewall => $firewall,
+        post_hook => {
+            path => $POST_HOOK,
+            installed => $post_hook_installed,
+        },
+        journal_phase => $journal_phase,
         generation => $state->{generation} // 0,
         config_sha => $state->{config_sha} // '',
+        owned => $owned,
         owned_routes => scalar @{$state->{routes}},
         owned_sids => scalar @{$state->{sids}},
         owned_service_routes => scalar @{$state->{service_routes}},
@@ -1262,8 +1404,11 @@ sub cmd_status {
         jumps => scalar @{$state->{jumps}},
         last => $state->{last} // '',
         residue => $state->{residue},
+        platform_errors => [platform_errors()],
     );
-    if ($c) {
+    if (!$c) {
+        push @{$status{health_reasons}}, 'configuration source unreadable';
+    } elsif ($configured) {
         my @err = validate_config($c);
         $status{config_valid} = @err ? 0 : 1;
         $status{config_errors} = \@err;
@@ -1272,17 +1417,227 @@ sub cmd_status {
             $status{committed_not_applied} = 1;
         }
     }
+    my @reasons;
+    my $health = 'ok';
+    if (!$c) {
+        $health = 'failed';
+    } elsif ($configured && !$status{config_valid}) {
+        $health = 'failed';
+        push @reasons, 'configuration invalid';
+    }
+    if ($state->{residue}) {
+        $health = 'failed';
+        push @reasons, 'residue present';
+    }
+    if ($journal_phase =~ /^(applying|rolling_back|withdrawing|failed)$/) {
+        $health = 'failed';
+        push @reasons, "interrupted operation $journal_phase";
+    }
+    if ($status{committed_not_applied}) {
+        $health = 'degraded' if $health eq 'ok';
+        push @reasons, 'committed but not applied';
+    }
+    if ($owned && !$firewall->{in_sync}) {
+        $health = 'degraded' if $health eq 'ok';
+        push @reasons, 'firewall out of sync';
+    }
+    if ($owned && !$status{disabled} && !$module->{loaded}) {
+        $health = 'degraded' if $health eq 'ok';
+        push @reasons, 'module not loaded';
+    }
+    if ($owned && !$configured) {
+        $health = 'degraded' if $health eq 'ok';
+        push @reasons, 'owned state remains without configuration';
+    }
+    if ($owned && $status{disabled}) {
+        $health = 'degraded' if $health eq 'ok';
+        push @reasons, 'owned state remains while disabled';
+    }
+    if ($health eq 'ok') {
+        if ($configured && $status{disabled}) {
+            $health = 'disabled';
+        } elsif (!$configured) {
+            $health = 'unconfigured';
+        }
+    }
+    $status{health} = $health;
+    $status{health_reasons} = \@reasons;
     if ($OPT{json}) {
         print JSON::PP->new->canonical->pretty->encode(\%status);
     } else {
-        for my $k (qw(version config_valid disabled committed_not_applied
-                module_loaded module_refs generation owned_routes owned_sids
-                owned_service_routes boundary_rules inner_rules jumps last)) {
+        for my $k (qw(version configured config_valid disabled
+                committed_not_applied health module_loaded module_refs
+                generation owned_routes owned_sids owned_service_routes
+                boundary_rules inner_rules jumps last)) {
             my $v = ref $status{$k} ? canon($status{$k}) : $status{$k};
             print "$k: $v\n";
         }
+        print "health_reasons: " . join('; ', @reasons) . "\n"
+            if @reasons;
+        print "post_hook: " . $POST_HOOK . " (installed="
+            . $post_hook_installed . ")\n";
+        print "journal_phase: $journal_phase\n" if length $journal_phase;
+        print "platform_errors: " . canon($status{platform_errors}) . "\n"
+            if @{$status{platform_errors}};
         print "residue: " . canon($status{residue}) . "\n"
             if $status{residue};
+    }
+    return ($health eq 'degraded' || $health eq 'failed') ? 1 : 0;
+}
+
+sub cmd_routes {
+    my $c = read_config($OPT{source} // 'working');
+    my $state = load_state();
+    my @configured = map {
+        { prefix => $_->{prefix} // '',
+          segment_list => $_->{segment_list} // '',
+          table => $_->{table} // '',
+          device => $_->{device} // '' }
+    } @{$c->{routes}};
+    my @owned = map { join(' ', @$_) } @{$state->{routes}};
+    if ($OPT{json}) {
+        print JSON::PP->new->canonical->pretty->encode({
+            schema => 1, version => $VERSION,
+            configured => \@configured, owned => \@owned,
+        });
+    } else {
+        for my $r (@configured) {
+            print "route $r->{prefix} segment-list $r->{segment_list}"
+                . (length $r->{table} ? " table $r->{table}" : '')
+                . (length $r->{device} ? " device $r->{device}" : '')
+                . "\n";
+        }
+        print "no configured routes\n" unless @configured;
+        print "owned: $_\n" for @owned;
+    }
+    return 0;
+}
+
+sub cmd_sids {
+    my $c = read_config($OPT{source} // 'working');
+    my $state = load_state();
+    my @configured = map {
+        { sid => $_->{sid} // '', behavior => $_->{behavior} // '',
+          table => $_->{table} // '', nh6 => $_->{nh6} // '',
+          device => $_->{device} // '' }
+    } @{$c->{local_sids}};
+    my @owned = map { join(' ', @$_) } @{$state->{sids}};
+    if ($OPT{json}) {
+        print JSON::PP->new->canonical->pretty->encode({
+            schema => 1, version => $VERSION,
+            configured => \@configured, owned => \@owned,
+        });
+    } else {
+        for my $s (@configured) {
+            print "local-sid $s->{sid} behavior $s->{behavior}"
+                . (length $s->{table} ? " table $s->{table}" : '')
+                . (length $s->{nh6} ? " nh6 $s->{nh6}" : '')
+                . (length $s->{device} ? " device $s->{device}" : '')
+                . "\n";
+        }
+        print "no configured local SIDs\n" unless @configured;
+        print "owned: $_\n" for @owned;
+    }
+    return 0;
+}
+
+sub cmd_segment_lists {
+    my $c = read_config($OPT{source} // 'working');
+    my %lists = map { $_ => [@{$c->{segment_lists}->{$_}}] }
+        sort keys %{$c->{segment_lists}};
+    if ($OPT{json}) {
+        print JSON::PP->new->canonical->pretty->encode({
+            schema => 1, version => $VERSION, segment_lists => \%lists,
+        });
+    } else {
+        for my $name (sort keys %lists) {
+            print "segment-list $name: " . join(', ', @{$lists{$name}})
+                . "\n";
+        }
+        print "no configured segment lists\n" unless %lists;
+    }
+    return 0;
+}
+
+sub cmd_firewall {
+    my $state = load_state();
+    my $report = firewall_report($state);
+    $report->{boundary_chain_name} = $CHAIN_B;
+    $report->{inner_chain_name} = $CHAIN_I;
+    $report->{marker} = $MARK;
+    if ($OPT{json}) {
+        print JSON::PP->new->canonical->pretty->encode({
+            schema => 1, version => $VERSION, firewall => $report,
+        });
+    } else {
+        for my $k (qw(owned in_sync out_of_sync boundary_rules inner_rules
+                boundary_chain inner_chain boundary_jump inner_jump
+                boundary_jump_head inner_jump_head)) {
+            print "$k: $report->{$k}\n";
+        }
+    }
+    return 0;
+}
+
+sub cmd_module {
+    my $report = module_report();
+    if ($OPT{json}) {
+        print JSON::PP->new->canonical->pretty->encode({
+            schema => 1, version => $VERSION, module => $report,
+        });
+    } else {
+        for my $k (qw(path present loaded refs size expected_size size_ok
+                sha256 expected_sha256 hash_ok)) {
+            print "$k: $report->{$k}\n";
+        }
+    }
+    return 0;
+}
+
+sub cmd_config {
+    my $c = read_config($OPT{source} // 'working');
+    if ($OPT{json}) {
+        print JSON::PP->new->canonical->pretty->encode({
+            schema => 1, version => $VERSION, config => $c,
+        });
+        return 0;
+    }
+    print "disabled: $c->{disabled}\n";
+    print "underlay: $c->{underlay}\n" if length $c->{underlay};
+    print "underlay-local: $c->{underlay_local}\n"
+        if length $c->{underlay_local};
+    print "tunnel-source: $c->{tunnel_source}\n"
+        if length $c->{tunnel_source};
+    print "locator $_: $c->{locators}->{$_}\n"
+        for sort keys %{$c->{locators}};
+    print "remote-locator: $_\n" for @{$c->{remote_locators}};
+    for my $name (sort keys %{$c->{segment_lists}}) {
+        print "segment-list $name: "
+            . join(', ', @{$c->{segment_lists}->{$name}}) . "\n";
+    }
+    for my $r (@{$c->{routes}}) {
+        print "route $r->{prefix} segment-list $r->{segment_list}"
+            . (defined $r->{table} ? " table $r->{table}" : '')
+            . (defined $r->{device} ? " device $r->{device}" : '') . "\n";
+    }
+    for my $s (@{$c->{local_sids}}) {
+        print "local-sid $s->{sid} behavior $s->{behavior}"
+            . (defined $s->{table} ? " table $s->{table}" : '')
+            . (defined $s->{nh6} ? " nh6 $s->{nh6}" : '')
+            . (defined $s->{device} ? " device $s->{device}" : '') . "\n";
+    }
+    for my $id (sort keys %{$c->{service_tables}}) {
+        for my $r (@{$c->{service_tables}->{$id}}) {
+            print "service-table $id route $r->{prefix}"
+                . " device $r->{device}"
+                . (defined $r->{via} ? " via $r->{via}" : '') . "\n";
+        }
+    }
+    print "trust interface $_\n" for @{$c->{trust_interfaces}};
+    print "trust source $_\n" for @{$c->{trust_sources}};
+    if ($c->{rate_limit}) {
+        print "rate-limit pps $c->{rate_limit}->{pps}"
+            . " burst $c->{rate_limit}->{burst}\n";
     }
     return 0;
 }
@@ -1297,6 +1652,12 @@ my %dispatch = (
     'reassert' => \&cmd_reassert,
     'withdraw' => \&cmd_withdraw,
     'status' => \&cmd_status,
+    'routes' => \&cmd_routes,
+    'sids' => \&cmd_sids,
+    'segment-lists' => \&cmd_segment_lists,
+    'firewall' => \&cmd_firewall,
+    'module' => \&cmd_module,
+    'config' => \&cmd_config,
     'version' => sub { print "vyatta-srv6 $VERSION\n"; return 0; },
     'plan' => \&cmd_plan,
 );
