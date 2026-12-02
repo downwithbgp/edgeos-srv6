@@ -87,25 +87,28 @@ figures. Malta guest memory is **not** used as evidence of MT7621 consumption.
 
 | Quantity | Value | Kind |
 |---|---|---|
-| Runtime abort floor (`MemAvailable`) | 98,304 kB (96 MB) | approved threshold, unchanged |
+| Starting minimum (`MemAvailable`) | 81,920 kB (80 MiB) | **owner-approved experimental guardrail** |
+| Pre-insertion minimum | 73,728 kB (72 MiB) | owner-approved experimental guardrail |
+| Runtime warning | < 65,536 kB (64 MiB) | owner-approved experimental guardrail |
+| Runtime hard abort floor | 49,152 kB (48 MiB) | owner-approved experimental guardrail |
+| Post-teardown floor | 49,152 kB (48 MiB) | owner-approved experimental guardrail |
 | Peak staging (minimal set) | 5,240 kB | estimated from page-rounded artifact sizes |
 | Staging estimate with overhead | 5,376 kB | planning value |
 | Experiment-window delta | 10,304 kB | **measured** in the physical run |
 | Safety margin | 2,048 kB | planning value (independent of the floor) |
-| **Required starting `MemAvailable`** | **116,032 kB** | floor + staging + delta + margin |
+| Budget check at the starting minimum | 81,920 − 5,376 − 10,304 − 2,048 = 64,192 kB | 15,040 kB above the hard floor |
+| **Pre-staging headroom requirement** | **81,920 kB** | max(starting minimum, 66,880 kB budget) |
+| **Pre-insertion requirement** | **73,728 kB** | max(pre-insertion minimum, 66,744 kB budget) |
 | Measured physical baseline | 117,364 kB | measured |
-| Headroom at the measured baseline | 1,332 kB | measured vs required |
-| **Pre-insertion requirement** | **110,656 kB** | floor + delta + margin |
-| Available after staging at the baseline | 112,124 kB | measured baseline − 5,240 kB |
-| Pre-insertion headroom | 1,468 kB | measured vs required |
 | Post-teardown recovery | returns to ≈ baseline | measured 117,164 kB after staging removal (original follow-up) |
 
 The gates are checked by `headroom_gate` **before any staging** and **immediately before
 `insmod`** (not after staging has already consumed the headroom), and the post-staging
 `du -sk /tmp/h4` is compared with the 5,376 + 512 kB budget before insertion. A shortfall
-aborts before mutation. The runtime floor, the starting/pre-mutation/post-teardown
-thresholds and the runtime warning levels are unchanged; the new values are planning
-headroom, not relaxed thresholds.
+aborts before mutation. The memory thresholds are the owner-approved experimental
+guardrails (2026-12-02); the storage floors and load limit are unchanged, and the
+measured delta and safety margin remain additional budget checks. No obsolete 96 MiB
+requirement is retained in any phase.
 
 ## 4. Enforcement and verification
 

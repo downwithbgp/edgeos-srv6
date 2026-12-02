@@ -1,14 +1,13 @@
 # H4-R3 — physical qualification closure and execution-contract correction
 
-Status: **AUTHORIZED ATTEMPT ABORTED BEFORE MUTATION — RESOURCE HEADROOM GATE.**
-The owner renewed authorization and all confirmations were given; the single attempt on
-published HEAD `da2bdbf93da460527279bd9eeb4cba4f130fa71b` aborted at the pre-staging
-headroom check (measured 115,460 kB < required 116,032 kB) before any staging or module
-insertion. The ER-X and Jayne were verified clean and production was uninterrupted; no
-qualification evidence was produced. The original physical H4 FAIL (execution HEAD
-`d95587805bb66e4237f650fd93df0473aae15bbd`, evidence HEAD
-`585d064a20c2ff3f2acb39eede6b73742cdc79ae`) is immutable. A further attempt requires
-renewed owner authorization.
+Status: **AUTHORIZED — OWNER-APPROVED RESOURCE POLICY REVISION; EXECUTION PENDING.**
+The owner approved prospective experimental memory guardrails (starting 80 MiB,
+pre-insertion 72 MiB, warning 64 MiB, hard abort 48 MiB) and renewed authorization for one
+bounded attempt after the corrections and affected tests pass. The previous attempt
+aborted before mutation under the former 96 MiB policy and is unchanged. The original
+physical H4 FAIL (execution HEAD `d95587805bb66e4237f650fd93df0473aae15bbd`, evidence HEAD
+`585d064a20c2ff3f2acb39eede6b73742cdc79ae`) is immutable, and neither attempt is
+reclassified.
 
 ## 1. What R3 corrected
 
@@ -39,7 +38,9 @@ renewed owner authorization.
 | H4_R3_SPEC | PASS |
 | H4_R3_PING6 | PASS — exact binary, wrapper, tests and guest evidence |
 | H4_R3_CHECKPOINTS | PASS — injected mandatory abort, no B–G |
-| H4_R3_RESOURCES | PASS — active gates, injected resource abort, memory analysis |
+| H4_R3_RESOURCES | PASS — owner-approved 80/72/64/48 MiB policy, active gates, boundary tests, memory analysis |
+| H4_R3_MONITORING | PASS — vmstat reclaim/stall, slab/shmem, socket, OOM diagnostics wired |
+| H4_R3_ABORT_PATH | PASS — NOT_RUN/NOT_APPLICABLE classification and independent residual verification |
 | H4_R3_BOUNDARY | PREPARED — analysis only; no security PASS; residual unwaived |
 | H4_R3_REGRESSION | PASS — two clean full runs 148/0/38, injections and drills |
 | H4_R3_FEASIBILITY | PASS — package itemized, reduced to 5,240 kB, budget enforced |

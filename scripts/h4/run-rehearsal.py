@@ -32,7 +32,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from physical_session import line_token  # noqa: E402
+from physical_session import (  # noqa: E402
+    health_findings, line_token, parse_health)
 
 REPO = Path(__file__).resolve().parents[2]
 WORK = REPO / ".work" / "h4"
@@ -111,6 +112,8 @@ def load_resource_policy() -> dict:
 RESOURCE_POLICY = load_resource_policy()
 REFERENCE_GUEST = True
 CHECKPOINT = ""
+HEALTH_PREV: dict = {}
+HEALTH_STALLS = 0
 MANDATORY_INJECT = ""
 RESOURCE_INJECT = ""
 HOST_INVARIANTS: dict[str, str] = {}
@@ -1395,6 +1398,23 @@ class CheckpointFailure(RuntimeError):
     """A mandatory checkpoint failed; the next checkpoint must not start."""
 
 
+def check_health(health: dict | None) -> tuple[list[str], list[str]]:
+    """Evaluate one health sample; escalate sustained direct-reclaim stalls."""
+    global HEALTH_PREV, HEALTH_STALLS
+    if health is None:
+        return [], []
+    failures, warnings = health_findings(HEALTH_PREV, health)
+    if warnings:
+        HEALTH_STALLS += 1
+        if HEALTH_STALLS >= 2:
+            failures.extend(warnings)
+            warnings = []
+    else:
+        HEALTH_STALLS = 0
+    HEALTH_PREV = dict(health)
+    return failures, warnings
+
+
 def resource_gate(phase: str, label: str = "", inject: str = "",
                   raise_on_fail: bool = True) -> bool:
     """Evaluate one resource phase and fail closed on an abort threshold.
@@ -1419,6 +1439,8 @@ def resource_gate(phase: str, label: str = "", inject: str = "",
         if raise_on_fail:
             raise CheckpointFailure(name)
         return False
+    health = parse_health(out)
+    health_failures, health_warnings = check_health(health)
     phases = RESOURCE_POLICY.get("phases", {})
     if phase == "runtime":
         abort = phases.get("runtime_abort", {})
@@ -1466,6 +1488,19 @@ def resource_gate(phase: str, label: str = "", inject: str = "",
             hit = value < limit if kind == "below" else value >= limit
             if hit:
                 warnings.append(f"{key}={value} vs warning {limit}")
+    warnings.extend(health_warnings)
+    failures.extend(health_failures)
+    if health is None:
+        record_status(f"{name} health", "NOT_APPLICABLE",
+                      "vendor kernel did not expose the counters")
+    elif health_failures:
+        pass
+    elif health_warnings:
+        record_status(f"{name} health", "WARN", "; ".join(health_warnings))
+    else:
+        record(f"{name} health", True,
+               f"shmem={health.get('shmem_kb')} slab={health.get('slab_kb')} "
+               f"sunreclaim={health.get('sunreclaim_kb')}")
     if warnings:
         record_status(name + " warning", "WARN", "; ".join(warnings))
     if failures:

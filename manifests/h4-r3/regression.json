@@ -16,7 +16,7 @@
   "artifacts": {
     "harness": {
       "path": "test/h4/h4-legacy.sh",
-      "sha256": "10bb6659b0685ae5f79d3f6d541cd7f29da3fb5a40bfc645b1f7301bcad5301c"
+      "sha256": "fc2ac3c356b4d4aa2cfb6eee1eb4de857f1e279efa15b16c54c69b2493e06f07"
     },
     "archived_physical_harness": {
       "path": "manifests/h4/evidence/h4-legacy.physical.sh",
@@ -29,15 +29,23 @@
     },
     "resource_policy": {
       "path": "manifests/h4-r3/resource-policy.json",
-      "sha256": "e0db403ef650b9ff11240617069908713a46f1b75d6564a190ed3586dc7f1c30"
+      "sha256": "cdbdb4376216646640425c48ae6aa114528ddad0399e4879ceac4df952d98cfb"
     },
     "controller": {
       "path": "scripts/h4/run-physical.py",
-      "sha256": "f9f4ef0d53f19813a4b2a58cf1ef1749dad1ef390b9df8ecccacd25a2f9d6f56"
+      "sha256": "8bf23d550b64aae06267b50ef14e4888565939066bd1e3a9617221e2a4c6b740"
     },
     "staging_tests": {
       "path": "scripts/h4/test_staging_budget.py",
-      "sha256": "dc0043179f86f8423adcd8d37065f013907d6f7d193e1c2ee66e26b9a8bba368"
+      "sha256": "9c6a54af5c0ce92b171514ea45ba9ce4fd2a73b5495a9f1d62d8ddd48f851f30"
+    },
+    "session_parser": {
+      "path": "scripts/h4/physical_session.py",
+      "sha256": "3683b2e07f432d3fb5c6eaeade7ebf40935ceb142d06cc3cdc058d8e81c5fa50"
+    },
+    "driver": {
+      "path": "scripts/h4/run-rehearsal.py",
+      "sha256": "06daa4d55bcc3c745c8a71dee9ed398b1173611c6bcd576bd1c7c91cf0acb38a"
     }
   },
   "runs": [
@@ -254,6 +262,33 @@
       ],
       "exit_rc": 0,
       "private_log": "~/.work/h4/r3d-full-1.out (private evidence, not committed)"
+    },
+    {
+      "name": "r3e-full-1",
+      "kind": "complete clean rehearsal with the revised policy and health-enabled harness",
+      "records": 203,
+      "pass": 165,
+      "fail": 0,
+      "classified": {
+        "NOT_APPLICABLE": 34,
+        "UNSUPPORTED": 2,
+        "NATIVE_REJECTION": 1,
+        "NOT_QUALIFIED": 1,
+        "PRESERVED": 0,
+        "RETAINED": 0
+      },
+      "aborted": false,
+      "checkpoints_started": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "exit_rc": 0,
+      "private_log": "~/.work/h4/r3e-full-1.out (private evidence, not committed)"
     }
   ],
   "test_suites": {
@@ -284,14 +319,21 @@
   "execution_commit": "d22705ab7b49af81550f9dac6c7be290e227d68a",
   "staging": {
     "record": "docs/phase-h4-r3/staging-footprint.md",
+    "policy_revision": "owner-approved 2026-12-02",
+    "starting_minimum_kb": 81920,
+    "pre_insertion_minimum_kb": 73728,
+    "runtime_warning_kb": 65536,
+    "runtime_abort_kb": 49152,
+    "post_teardown_floor_kb": 49152,
     "planning_estimate_kb": 5376,
     "measured_allocated_kb": 5240,
     "tolerance_kb": 512,
     "experiment_delta_kb": 10304,
     "safety_margin_kb": 2048,
-    "required_starting_mem_available_kb": 116032,
-    "pre_insertion_required_mem_available_kb": 110656,
-    "measured_baseline_kb": 117364,
+    "pre_staging_requirement_kb": 81920,
+    "pre_insertion_requirement_kb": 73728,
+    "budget_check_at_starting_minimum_kb": 64192,
+    "budget_check_headroom_kb": 15040,
     "reused_target_utilities": {
       "/sbin/ip": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
       "/bin/ping6": "7bd2619104f0e900cee477c0313d3d11068424ab09a1fc5cc2cabfff04b38e4c",
@@ -310,5 +352,26 @@
       "packet_behaviour_limitations": 4,
       "total": 38
     }
+  },
+  "policy_revision": {
+    "date": "2026-12-02",
+    "status": "owner-approved experimental guardrails",
+    "previous": {
+      "starting_kb": 98304,
+      "pre_mutation_kb": 98304,
+      "runtime_warning_kb": 131072,
+      "runtime_abort_kb": 98304,
+      "post_teardown_kb": 98304
+    },
+    "revised": {
+      "starting_kb": 81920,
+      "pre_insertion_kb": 73728,
+      "runtime_warning_kb": 65536,
+      "runtime_abort_kb": 49152,
+      "post_teardown_kb": 49152
+    },
+    "retained": "storage floors, load limit, measured experiment delta and safety margin",
+    "monitoring": "vmstat reclaim/allocstall, slab/shmem, socket counts, OOM diagnostics, independent observer",
+    "no_retrospective_reclassification": true
   }
 }

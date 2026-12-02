@@ -37,7 +37,10 @@ read-only evidence, not a retrospective change to the failed run.
 | Kernel module memory | not isolated | unavailable |
 
 The staging runtime (including the duplicate 15.8 MB runtime tar) and its tmpfs/page-cache
-footprint account for the largest measured component. That duplicate is removed in the
+footprint account for the largest measured component. The memory thresholds were revised
+by the owner on 2026-12-02 to prospective experimental guardrails (80/72/64/48 MiB); the
+original measurements above are retained unchanged and neither previous attempt is
+reclassified. That duplicate is removed in the
 corrected package: the target userspace is reused under hash verification and only the
 experiment's own files are staged (5,240 kB allocated; see
 [`staging-footprint.md`](staging-footprint.md)). The ER-X measurements remain the only

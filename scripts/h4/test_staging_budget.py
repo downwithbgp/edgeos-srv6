@@ -51,23 +51,34 @@ class StagingBudgetTests(unittest.TestCase):
         self.assertGreaterEqual(self.p.STAGING_ESTIMATE_KB, total_kb)
 
     def test_required_start_arithmetic(self):
-        self.assertEqual(self.p.required_start_kb(98304, 5376), 116032)
-        self.assertEqual(self.p.required_start_kb(98304, 5240), 115896)
+        self.assertEqual(self.p.required_start_kb(49152, 5376), 66880)
+        self.assertEqual(self.p.required_start_kb(49152, 5240), 66744)
 
     def test_headroom_is_a_margin_not_a_floor_change(self):
-        floor = 98304
+        floor = 49152
         need = self.p.required_start_kb(floor, self.p.STAGING_ESTIMATE_KB)
         self.assertGreater(need, floor + self.p.STAGING_ESTIMATE_KB)
         self.assertEqual(need - floor - self.p.STAGING_ESTIMATE_KB,
                          self.p.EXPERIMENT_DELTA_KB + self.p.SAFETY_MARGIN_KB)
 
     def test_pre_insertion_requirement(self):
-        need = self.p.required_start_kb(
-            self.p.mod.RESOURCE_POLICY["phases"]["runtime_abort"]
-            ["mem_available_kb_min"], 0)
-        self.assertEqual(
-            need, 98304 + self.p.EXPERIMENT_DELTA_KB
-            + self.p.SAFETY_MARGIN_KB)
+        need, phase_min, floor = self.p.headroom_requirement_kb(
+            "pre-insertion", 0)
+        self.assertEqual((need, phase_min, floor), (73728, 73728, 49152))
+
+    def test_revised_policy_values_and_no_obsolete_floor(self):
+        phases = self.p.mod.RESOURCE_POLICY["phases"]
+        self.assertEqual(phases["starting"]["mem_available_kb_min"], 81920)
+        self.assertEqual(phases["pre_mutation"]["mem_available_kb_min"], 73728)
+        self.assertEqual(phases["runtime_warning"]["mem_available_kb_below"], 65536)
+        self.assertEqual(phases["runtime_abort"]["mem_available_kb_min"], 49152)
+        self.assertEqual(phases["post_teardown"]["mem_available_kb_min"], 49152)
+        for name in ("starting", "pre_mutation", "runtime_abort",
+                     "post_teardown"):
+            self.assertNotEqual(phases[name]["mem_available_kb_min"], 98304)
+        self.assertEqual(phases["starting"]["rootfs_free_kb_min"], 102400)
+        self.assertEqual(phases["starting"]["tmp_free_kb_min"], 65536)
+        self.assertEqual(phases["starting"]["load_max_exclusive"], 6)
 
     def test_firmware_utils_are_pinned(self):
         self.assertEqual(len(self.p.FIRMWARE_UTILS), 4)
@@ -93,7 +104,8 @@ class StagingBudgetTests(unittest.TestCase):
     def test_headroom_gate_refuses_below_the_requirement(self):
         floor = self.p.mod.RESOURCE_POLICY["phases"]["runtime_abort"][
             "mem_available_kb_min"]
-        need = self.p.required_start_kb(floor, self.p.STAGING_ESTIMATE_KB)
+        need = self.p.headroom_requirement_kb(
+            "pre-staging", self.p.STAGING_ESTIMATE_KB)[0]
         original = self.p.physical_resource_state
         try:
             self.p.physical_resource_state = lambda: {
@@ -195,6 +207,76 @@ class StagingSequenceTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.p.stage_guest()
         self.assertEqual(self.scps, [])
+
+
+class AbortPathTests(unittest.TestCase):
+    """The pre-staging abort must classify un-attempted work as not run."""
+
+    def setUp(self):
+        self.p = load_physical()
+        self.records = []
+        self.original = (self.p._guest, self.p.guest, self.p._remove_staging,
+                         self.p.collect_evidence, self.p.capture_erx,
+                         self.p.compare_erx, self.p.physical_resource_gate,
+                         self.p.mod.record, self.p.mod.record_status)
+        self.p._guest = object()
+        self.p.mod.record = lambda name, ok, detail="": self.records.append(
+            ("PASS" if ok else "FAIL", name, detail))
+        self.p.mod.record_status = lambda name, status, detail="": self.records.append(
+            (status, name, detail))
+
+    def tearDown(self):
+        (self.p._guest, self.p.guest, self.p._remove_staging,
+         self.p.collect_evidence, self.p.capture_erx, self.p.compare_erx,
+         self.p.physical_resource_gate, self.p.mod.record,
+         self.p.mod.record_status) = self.original
+
+    def scripted(self, outputs):
+        def guest(cmd: str, timeout: int = 120):
+            for needle, out in outputs:
+                if needle in cmd:
+                    return 0, out
+            return 0, ""
+        self.p.guest = guest
+
+    def test_nothing_staged_is_not_run_and_not_failure(self):
+        self.scripted([
+            ("test -e /tmp/h4/h4-legacy.sh",
+             "STAGED=no\nMODULE=no\nNS=no\n"),
+            ("test -e /tmp/h4 && echo STAGE_PRESENT",
+             "STAGE_ABSENT\nMODULE_ABSENT\nNS_ABSENT\n"),
+        ])
+        self.assertTrue(self.p.cleanup_guest())
+        statuses = {name: status for status, name, _ in self.records}
+        self.assertEqual(statuses["teardown guest experimental state"], "NOT_RUN")
+        self.assertEqual(statuses["teardown module removal"], "NOT_APPLICABLE")
+        self.assertEqual(statuses["teardown evidence collection"],
+                         "NOT_APPLICABLE")
+        self.assertEqual(statuses["teardown staging removed"], "PASS")
+        self.assertEqual(statuses["teardown residual state"], "PASS")
+        self.assertNotIn("FAIL", [s for s, _, _ in self.records])
+
+    def test_staged_without_module_marks_removal_not_applicable(self):
+        self.p.capture_erx = lambda label: True
+        self.p.collect_evidence = lambda: Path("/tmp/evidence.tar")
+        self.p.compare_erx = lambda evidence: True
+        self.p._remove_staging = lambda: True
+        self.p.physical_resource_gate = lambda phase, raise_on_fail=True: True
+        self.scripted([
+            ("test -e /tmp/h4/h4-legacy.sh",
+             "STAGED=yes\nMODULE=no\nNS=no\n"),
+            ("sh /test/h4/h4-legacy.sh cleanup",
+             "H4_LEGACY_CLEANUP PASS\n"),
+            ("test -e /tmp/h4 && echo STAGE_PRESENT",
+             "STAGE_ABSENT\nMODULE_ABSENT\nNS_ABSENT\n"),
+            ("grep -q '^srv6_core '", "ABSENT\n"),
+        ])
+        self.assertTrue(self.p.cleanup_guest())
+        statuses = {name: status for status, name, _ in self.records}
+        self.assertEqual(statuses["teardown module drain"], "NOT_APPLICABLE")
+        self.assertEqual(statuses["teardown module removal"], "NOT_APPLICABLE")
+        self.assertEqual(statuses["teardown residual state"], "PASS")
+        self.assertNotIn("FAIL", [s for s, _, _ in self.records])
 
 
 def main() -> int:

@@ -694,6 +694,19 @@ resource() {
 	tmp=$(df -k /tmp 2>/dev/null | awk 'NR==2 {print $4}')
 	load=$(cut -d' ' -f1 /proc/loadavg 2>/dev/null)
 	echo "H4_RESOURCE mem_available_kb=${mem:-unavailable} rootfs_free_kb=${root:-unavailable} tmp_free_kb=${tmp:-unavailable} load=${load:-unavailable}"
+	# Memory-pressure and production-health supplement.  Read-only; the
+	# driver evaluates the deltas, not this shell function.
+	shmem=$(awk '/^Shmem:/ {print $2}' /proc/meminfo 2>/dev/null)
+	slab=$(awk '/^Slab:/ {print $2}' /proc/meminfo 2>/dev/null)
+	sunreclaim=$(awk '/^SUnreclaim:/ {print $2}' /proc/meminfo 2>/dev/null)
+	oom=$(awk '/^oom_kill / {print $2}' /proc/vmstat 2>/dev/null)
+	allocstall=$(awk '/^allocstall/ {s+=$2} END {print s+0}' /proc/vmstat 2>/dev/null)
+	pgscan=$(awk '/^pgscan_direct/ {s+=$2} END {print s+0}' /proc/vmstat 2>/dev/null)
+	pgsteal=$(awk '/^pgsteal_direct/ {s+=$2} END {print s+0}' /proc/vmstat 2>/dev/null)
+	sock_tcp=$(awk '/^TCP:/ {print $3}' /proc/net/sockstat 2>/dev/null)
+	sock_udp=$(awk '/^UDP:/ {print $3}' /proc/net/sockstat 2>/dev/null)
+	dmesg_fail=$(dmesg 2>/dev/null | grep -Eci 'out of memory|oom-kill|page allocation failure|allocation failure')
+	echo "H4_HEALTH shmem_kb=${shmem:-unavailable} slab_kb=${slab:-unavailable} sunreclaim_kb=${sunreclaim:-unavailable} oom_kill=${oom:-unavailable} allocstall=${allocstall:-unavailable} pgscan_direct=${pgscan:-unavailable} pgsteal_direct=${pgsteal:-unavailable} sock_tcp=${sock_tcp:-unavailable} sock_udp=${sock_udp:-unavailable} dmesg_fail=${dmesg_fail:-unavailable}"
 	if [ -n "${H4_RESOURCE_FAIL:-}" ]; then
 		return 1
 	fi

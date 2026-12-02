@@ -130,6 +130,68 @@ class ResourceTests(unittest.TestCase):
         self.assertIsNone(ps.parse_erx_resource(text))
 
 
+class HealthTests(unittest.TestCase):
+    def test_parse_health(self):
+        text = ("H4_RESOURCE mem_available_kb=120000 rootfs_free_kb=1 "
+                "tmp_free_kb=2 load=0.1\r\n"
+                "H4_HEALTH shmem_kb=1200 slab_kb=3400 sunreclaim_kb=900 "
+                "oom_kill=0 allocstall=3 pgscan_direct=10 pgsteal_direct=4 "
+                "sock_tcp=5 sock_udp=2 dmesg_fail=0\r\n")
+        health = ps.parse_health(text)
+        self.assertEqual(health["oom_kill"], 0)
+        self.assertEqual(health["allocstall"], 3)
+        self.assertEqual(health["shmem_kb"], 1200)
+        self.assertEqual(health["dmesg_fail"], 0)
+
+    def test_parse_health_unavailable_is_none_value(self):
+        health = ps.parse_health("H4_HEALTH shmem_kb=unavailable oom_kill=1\r\n")
+        self.assertIsNone(health["shmem_kb"])
+        self.assertEqual(health["oom_kill"], 1)
+
+    def test_parse_health_absent_is_none(self):
+        self.assertIsNone(ps.parse_health("H4_RESOURCE mem_available_kb=1\r\n"))
+
+    def test_health_oom_increment_is_failure(self):
+        failures, warnings = ps.health_findings(
+            {"oom_kill": 0, "allocstall": 5}, {"oom_kill": 1, "allocstall": 5})
+        self.assertTrue(failures)
+        self.assertFalse(warnings)
+
+    def test_health_dmesg_increment_is_failure(self):
+        failures, _ = ps.health_findings({"dmesg_fail": 0}, {"dmesg_fail": 1})
+        self.assertTrue(failures)
+
+    def test_health_reclaim_increment_is_warning(self):
+        failures, warnings = ps.health_findings(
+            {"oom_kill": 0, "allocstall": 5}, {"oom_kill": 0, "allocstall": 8})
+        self.assertFalse(failures)
+        self.assertTrue(warnings)
+
+    def test_health_steady_is_clean(self):
+        failures, warnings = ps.health_findings(
+            {"oom_kill": 1, "allocstall": 5, "dmesg_fail": 0},
+            {"oom_kill": 1, "allocstall": 5, "dmesg_fail": 0})
+        self.assertEqual((failures, warnings), ([], []))
+
+    def test_parse_erx_health(self):
+        text = ("Mem: 253192 1 2 3 4 110116\n"
+                "Shmem: 1200 kB\nSlab: 3400 kB\nSUnreclaim: 900 kB\n"
+                "oom_kill 0\nallocstall_dma 2\nallocstall_dma32 1\n"
+                "pgscan_direct 10\npgsteal_direct 4\n"
+                "TCP: inuse 5 orphan 0 tw 0 alloc 0 mem 0\n"
+                "UDP: inuse 2 mem 0\nH4_DMESG_FAIL 0\n")
+        health = ps.parse_erx_health(text)
+        self.assertEqual(health["oom_kill"], 0)
+        self.assertEqual(health["allocstall"], 3)
+        self.assertEqual(health["pgscan_direct"], 10)
+        self.assertEqual(health["sock_tcp"], 5)
+        self.assertEqual(health["sock_udp"], 2)
+        self.assertEqual(health["dmesg_fail"], 0)
+
+    def test_parse_erx_health_absent_is_none(self):
+        self.assertIsNone(ps.parse_erx_health("Mem: 1 2 3 4 5 6\n"))
+
+
 def main() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     result = unittest.TextTestRunner(verbosity=2).run(suite)

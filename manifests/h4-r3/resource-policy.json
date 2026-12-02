@@ -9,37 +9,37 @@
   },
   "phases": {
     "starting": {
-      "mem_available_kb_min": 98304,
+      "mem_available_kb_min": 81920,
       "rootfs_free_kb_min": 102400,
       "tmp_free_kb_min": 65536,
       "load_max_exclusive": 6
     },
     "pre_mutation": {
-      "mem_available_kb_min": 98304,
+      "mem_available_kb_min": 73728,
       "rootfs_free_kb_min": 102400,
       "tmp_free_kb_min": 65536,
       "load_max_exclusive": 6
     },
     "runtime_warning": {
-      "mem_available_kb_below": 131072,
+      "mem_available_kb_below": 65536,
       "rootfs_free_kb_below": 122880,
       "tmp_free_kb_below": 81920,
       "load_min": 4
     },
     "runtime_abort": {
-      "mem_available_kb_min": 98304,
+      "mem_available_kb_min": 49152,
       "rootfs_free_kb_min": 102400,
       "tmp_free_kb_min": 65536,
       "load_max_exclusive": 6
     },
     "post_teardown": {
-      "mem_available_kb_min": 98304,
+      "mem_available_kb_min": 49152,
       "rootfs_free_kb_min": 102400,
       "tmp_free_kb_min": 65536,
       "load_max_exclusive": 6
     }
   },
-  "source": "The abort/starting/pre-mutation/post-teardown thresholds are the existing approved H3 physical floors (MemAvailable 96 MB, rootfs 100 MB, /tmp 64 MB, load < 6). The runtime warning values are explicit headroom above those floors, not a redefinition of the failed run. No retrospective pass is claimed.",
+  "source": "Owner-approved revision (2026-12-02). Starting, pre-insertion, runtime-warning and runtime-abort memory thresholds are experimental guardrails, not production limits. The storage floors and load limit are unchanged. The measured experiment-window delta and the safety margin remain additional budget checks; no obsolete 96 MiB requirement is retained in any phase, including post-teardown.",
   "enforcement": "Active. The rehearsal driver and the physical controller evaluate the gates before/after each checkpoint, between setup and the first checkpoint, and after teardown once the experiment's own staging has been removed. A starting, pre-mutation, runtime-abort or post-teardown failure records FAIL and prevents the next checkpoint (or fails the teardown); warning excursions are recorded as WARN and do not abort. The policy is enforced by the checkpoint runner, not by passive sampling.",
   "physical_run_evidence": {
     "execution_head": "d95587805bb66e4237f650fd93df0473aae15bbd",
@@ -122,8 +122,8 @@
     }
   },
   "threshold_proposal": {
-    "status": "NOT APPROVED; separate owner decision required",
-    "observation": "The physical run's staging alone breached the 96 MB pre-mutation floor, and the measured module/topology/capture delta was about 10 MB. The corrected staging removes the duplicate runtime tar after extraction (measured 15,831,040 bytes no longer duplicated on the target); no other runtime pruning is implemented, and the next run must still demonstrate the approved 96 MB runtime floor. No lower threshold is adopted by this phase."
+    "status": "SUPERSEDED by the owner-approved revision",
+    "note": "The former proposal to keep the 96 MiB runtime floor is superseded; the previous thresholds are preserved in the revision block above. No retrospective pass is claimed."
   },
   "staging_budget": {
     "units": "kB",
@@ -132,11 +132,11 @@
     "staging_tolerance_kb": 512,
     "experiment_delta_kb": 10304,
     "safety_margin_kb": 2048,
-    "required_starting_mem_available_kb": 116032,
-    "pre_insertion_required_mem_available_kb": 110656,
+    "required_starting_mem_available_kb": 81920,
+    "pre_insertion_required_mem_available_kb": 73728,
     "measured_physical_baseline_kb": 117364,
     "headroom_at_measured_baseline_kb": 1332,
-    "derivation": "required_starting = runtime_abort_floor (98304) + staging_estimate (5376) + measured experiment delta (10304) + safety margin (2048) = 116032 kB; the observed physical baseline was 117364 kB, leaving 1332 kB. pre_insertion_required = floor + measured experiment delta + margin = 110656 kB; after staging at the observed baseline 112124 kB remains, leaving 1468 kB. The floor is unchanged; the estimate, delta and margin are planning values, not thresholds.",
+    "derivation": "pre-staging requirement = max(starting_min 81920, runtime_abort 49152 + staging 5376 + measured delta 10304 + margin 2048 = 66880) = 81920 kB. pre-insertion requirement = max(pre_insertion_min 73728, runtime_abort 49152 + measured delta 10304 + margin 2048 = 61504) = 73728 kB. Additional budget check at the starting minimum: 81920 - 5376 - 10304 - 2048 = 64192 kB, which stays 15040 kB above the 49152 kB hard abort floor. Runtime warning below 65536 kB; hard abort below 49152 kB; post-teardown floor 49152 kB. The storage floors and load limit are unchanged.",
     "measured_vs_estimated": {
       "measured": [
         "physical baseline MemAvailable 117364 kB",
@@ -153,6 +153,59 @@
       "module_harness_wrapper_invariants_kb": 64,
       "target_userspace_reused": "/sbin/ip, /bin/ping6, /sbin/ip6tables, busybox df/cut (sha256-verified)"
     },
-    "enforcement": "The physical controller checks the required starting headroom before any staging and the required pre-insertion headroom immediately before insmod; a shortfall aborts before mutation. After staging it measures du -sk /tmp/h4 and refuses to insert when the measured footprint exceeds the estimate plus tolerance."
+    "enforcement": "The physical controller checks the required starting headroom before any staging and the required pre-insertion headroom immediately before insmod; a shortfall aborts before mutation. After staging it measures du -sk /tmp/h4 and refuses to insert when the measured footprint exceeds the estimate plus tolerance.",
+    "runtime_warning_kb": 65536,
+    "runtime_abort_kb": 49152,
+    "post_teardown_floor_kb": 49152,
+    "budget_check_at_starting_minimum_kb": 64192,
+    "budget_check_headroom_kb": 15040,
+    "pre_insertion_budget_check_kb": 64192
+  },
+  "revision": {
+    "status": "APPROVED by the owner as prospective experimental guardrails",
+    "date": "2026-12-02",
+    "basis": "The original H4 run demonstrated SRv6 interoperability at a 74,072 kB minimum with no OOM, no allocation failure, no unexpected kernel diagnostic, no production interruption and approximately complete recovery; the staging footprint was then reduced by about 85%. The 96 MiB floor was a conservative experimental policy, not a demonstrated platform requirement.",
+    "previous_thresholds": {
+      "starting": {
+        "mem_available_kb_min": 98304,
+        "rootfs_free_kb_min": 102400,
+        "tmp_free_kb_min": 65536,
+        "load_max_exclusive": 6
+      },
+      "pre_mutation": {
+        "mem_available_kb_min": 98304,
+        "rootfs_free_kb_min": 102400,
+        "tmp_free_kb_min": 65536,
+        "load_max_exclusive": 6
+      },
+      "runtime_warning": {
+        "mem_available_kb_below": 131072,
+        "rootfs_free_kb_below": 122880,
+        "tmp_free_kb_below": 81920,
+        "load_min": 4
+      },
+      "runtime_abort": {
+        "mem_available_kb_min": 98304,
+        "rootfs_free_kb_min": 102400,
+        "tmp_free_kb_min": 65536,
+        "load_max_exclusive": 6
+      },
+      "post_teardown": {
+        "mem_available_kb_min": 98304,
+        "rootfs_free_kb_min": 102400,
+        "tmp_free_kb_min": 65536,
+        "load_max_exclusive": 6
+      }
+    },
+    "new_thresholds": {
+      "starting_mem_available_kb_min": 81920,
+      "pre_insertion_mem_available_kb_min": 73728,
+      "runtime_warning_mem_available_kb_below": 65536,
+      "runtime_abort_mem_available_kb_min": 49152,
+      "post_teardown_mem_available_kb_min": 49152
+    },
+    "not_production_limits": "These are owner-approved experimental guardrails for bounded H4 qualification, not claimed production operating limits.",
+    "preserved": "Storage floors (rootfs 102,400 kB, /tmp 65,536 kB), the load limit (< 6), the measured experiment-window delta (10,304 kB) and the safety margin (2,048 kB) are retained.",
+    "no_retrospective_reclassification": "Neither previous physical attempt is reclassified; the original FAIL record is unchanged."
   }
 }

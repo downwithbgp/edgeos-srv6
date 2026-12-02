@@ -3,6 +3,29 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4-R3 owner-approved resource policy revision — 2026-12-02
+
+- Revise the experimental memory policy on owner approval: starting 81,920 kB,
+  pre-insertion 73,728 kB, runtime warning 65,536 kB, runtime hard abort and
+  post-teardown floor 49,152 kB. These are experimental guardrails, not production
+  limits; the previous 96 MiB floor is not retained by any active phase, while the
+  storage floors, load limit, measured experiment delta and safety margin remain.
+- Reconcile the staging/headroom budget: pre-staging requirement 81,920 kB and
+  pre-insertion 73,728 kB, each the maximum of the phase minimum and the
+  staging+delta+margin budget (66,880/66,744 kB); the budget check leaves 64,192 kB,
+  15,040 kB above the hard floor.
+- Add memory-pressure and health monitoring: Shmem, Slab, SUnreclaim, oom_kill,
+  summed allocstall/pgscan_direct/pgsteal_direct deltas, socket in-use counts and
+  allocation-failure/OOM diagnostics. OOM or new diagnostics abort; sustained direct
+  reclaim stalls escalate; unsupported counters are NOT_APPLICABLE.
+- Correct the pre-staging abort classification: un-attempted operations are
+  NOT_RUN/NOT_APPLICABLE, no module-removal failure is recorded without an insertion,
+  no staged harness is required when nothing was staged, and residual state is
+  independently verified.
+- Verification: boundary-value tests for every revised threshold, abort-path tests,
+  make check and the publication audit. The original physical FAIL is preserved and
+  no physical retry is automatic.
+
 ## H4-R3 resource feasibility closure — 2026-12-02
 
 - Resolve the remaining staging-feasibility question without a physical retry. The

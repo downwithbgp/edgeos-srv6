@@ -1,11 +1,11 @@
 # H4-R3 — renewed owner authorization package
 
-Status: **AUTHORIZED ATTEMPT ABORTED BEFORE MUTATION.** The owner renewed authorization and
-all current confirmations were given; the single attempt aborted at the pre-staging
-headroom gate (115,460 kB measured against 116,032 kB required) before any staging or
-insertion. No qualification evidence was produced, no automatic retry follows, and the
-original physical H4 verdict remains **FAIL** at H4-A. A further attempt requires renewed
-owner authorization; see [`attempt-record.md`](attempt-record.md).
+Status: **AUTHORIZED — REVISED RESOURCE POLICY; EXECUTION PENDING.** The owner approved
+the revised experimental memory guardrails (80/72/64/48 MiB) and renewed authorization
+for one bounded attempt after the corrections and affected regression tests pass. The
+previous attempt aborted before mutation under the former policy and is unchanged (see
+[`attempt-record.md`](attempt-record.md)); the original physical H4 verdict remains
+**FAIL** at H4-A and is not reclassified.
 
 ## 1. Identity
 
@@ -28,8 +28,15 @@ owner authorization; see [`attempt-record.md`](attempt-record.md).
 - **Checkpoint enforcement:** a failed mandatory assertion now aborts before the next
   checkpoint. The injected H4-A failure proves H4-B–H4-G are not started, and the teardown
   still runs fail-closed.
-- **Resource gates:** starting, pre-mutation, runtime warning/abort and post-teardown gates
-  are enforced actively, not sampled. A violated gate prevents the next checkpoint.
+- **Resource gates:** starting (81,920 kB), pre-insertion (73,728 kB), runtime warning
+  (65,536 kB), hard abort (49,152 kB) and post-teardown (49,152 kB) gates are enforced
+  actively, not sampled. A violated gate prevents the next checkpoint. Memory pressure is
+  monitored with Shmem, Slab, SUnreclaim, OOM/allocation-failure diagnostics, direct
+  reclaim and allocation-stall deltas and socket counts; OOM or new diagnostics abort,
+  sustained reclaim stalls abort, and unsupported counters are `NOT_APPLICABLE`.
+- **Abort classification:** operations never attempted are `NOT_RUN`/`NOT_APPLICABLE`; a
+  pre-staging abort records no module-removal failure and requires no staged harness, and
+  the absence of residual state is independently verified.
 - **Staging and evidence:** the 15.8 MB runtime tar and the 15.4 MB extracted duplicate
   are gone. The target's own EdgeOS 3.0.1 userspace (`/sbin/ip`, `/bin/ping6`,
   `/sbin/ip6tables`, BusyBox `df`/`cut`) is reused under sha256 verification and the run
@@ -54,27 +61,29 @@ custody are as previously approved. The readable boundary is in
 
 | Phase | Requirement | Source |
 |---|---|---|
-| Starting | `MemAvailable` ≥ 98,304 kB (96 MB); rootfs free ≥ 102,400 kB; `/tmp` free ≥ 65,536 kB; load < 6 | Approved H3 physical floors |
-| Pre-mutation | Same as starting | `manifests/h4-r3/resource-policy.json` |
-| Runtime abort | Same floors, evaluated before and after every checkpoint | Same |
-| Runtime warning | `MemAvailable` < 131,072 kB, rootfs < 122,880 kB, `/tmp` < 81,920 kB or load ≥ 4 → `WARN` only | Explicit headroom, not a redefinition |
-| Starting headroom | `MemAvailable` ≥ 116,032 kB = floor 98,304 + staging 5,376 + measured delta 10,304 + margin 2,048; checked before any staging | `manifests/h4-r3/resource-policy.json` `staging_budget` |
-| Pre-insertion headroom | `MemAvailable` ≥ 110,656 kB = floor + delta + margin; checked immediately before `insmod` with the measured staging substituted | Same |
-| Post-teardown | Same floors, after the experiment staging is removed | Same |
+| Starting | `MemAvailable` ≥ 81,920 kB (80 MiB); rootfs free ≥ 102,400 kB; `/tmp` free ≥ 65,536 kB; load < 6 | Owner-approved experimental guardrail |
+| Pre-insertion | `MemAvailable` ≥ 73,728 kB (72 MiB); same storage and load | Same |
+| Runtime warning | `MemAvailable` < 65,536 kB, rootfs < 122,880 kB, `/tmp` < 81,920 kB or load ≥ 4 → `WARN` only | Same |
+| Runtime hard abort | `MemAvailable` < 49,152 kB (48 MiB), with the storage/load floors | Same |
+| Pre-staging headroom | max(81,920 starting minimum, 49,152 + staging 5,376 + delta 10,304 + margin 2,048 = 66,880) = **81,920 kB** | `manifests/h4-r3/resource-policy.json` `staging_budget` |
+| Pre-insertion headroom | max(73,728 pre-insertion minimum, 49,152 + measured staging 5,240 + delta + margin = 66,744) = **73,728 kB** | Same |
+| Post-teardown | `MemAvailable` ≥ 49,152 kB, with the storage/load floors, after staging removal | Same |
 
-The failed run's staging alone dropped `MemAvailable` to 84,376 kB before mutation and the
-runtime minimum was 74,072 kB. The corrected package's planned peak is 5,376 kB against a
-117,364 kB measured baseline: 116,032 kB required before staging (1,332 kB headroom) and
-110,656 kB required before insertion (1,468 kB headroom after the measured 5,240 kB
-staging). The post-staging `du -sk /tmp/h4` is checked against the budget before the
-single `insmod`. No threshold is lowered, and the failed run is not reclassified. A
-threshold change, if wanted, requires a separate owner decision.
+These are owner-approved experimental guardrails, not production operating limits. The
+original run and the previous pre-mutation abort are not reclassified. The failed run's
+staging alone dropped `MemAvailable` to 84,376 kB and the runtime minimum was 74,072 kB;
+the corrected package's planned peak is 5,376 kB. At the starting minimum the budget check
+leaves 64,192 kB, still 15,040 kB above the 49,152 kB hard abort floor. The post-staging
+`du -sk /tmp/h4` is checked against the budget before the single `insmod`. The storage
+floors and load limit are unchanged.
 
 ## 5. Abort behaviour
 
-Any mandatory FAIL, collector failure, missing output or violated resource gate aborts
-before the next checkpoint; the teardown still executes; retained protective boundaries are
-reported `RETAINED` and never removed by generic cleanup. There is no automatic retry, no
+Any mandatory FAIL, collector failure, missing output, OOM/allocation-failure diagnostic,
+sustained reclaim stall or violated resource gate aborts before the next checkpoint; the
+teardown still executes; operations never attempted are `NOT_RUN`/`NOT_APPLICABLE`;
+retained protective boundaries are reported `RETAINED` and never removed by generic
+cleanup, and residual state is independently verified. There is no automatic retry, no
 forced module removal and no reboot in the procedure.
 
 ## 6. Remaining security limitations

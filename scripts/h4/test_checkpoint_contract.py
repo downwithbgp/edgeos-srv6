@@ -156,6 +156,49 @@ class OwnerGuardTests(unittest.TestCase):
         self.assertIn("H4_PHYSICAL_REFUSED", r.stdout)
 
 
+class ResourceBoundaryTests(Base):
+    """Boundary values of the owner-approved revised resource policy."""
+
+    def gate(self, phase, mem, root=130000, tmp=90000, load=0.1):
+        self.fake_guest(resource=(
+            f"H4_RESOURCE mem_available_kb={mem} rootfs_free_kb={root} "
+            f"tmp_free_kb={tmp} load={load}\r\n"))
+        return self.mod.resource_gate(phase, raise_on_fail=False)
+
+    def test_starting_boundary(self):
+        self.assertFalse(self.gate("starting", 81919))
+        self.assertTrue(self.gate("starting", 81920))
+
+    def test_pre_mutation_boundary(self):
+        self.assertFalse(self.gate("pre-mutation", 73727))
+        self.assertTrue(self.gate("pre-mutation", 73728))
+
+    def test_runtime_warning_boundary(self):
+        self.assertTrue(self.gate("runtime", 65535))
+        self.assertTrue(any(r["status"] == "WARN" and "65535" in r["detail"]
+                            for r in self.mod.RESULTS))
+        self.mod.RESULTS.clear()
+        self.assertTrue(self.gate("runtime", 65536))
+        self.assertFalse(any(r["status"] == "WARN"
+                             for r in self.mod.RESULTS))
+
+    def test_runtime_hard_abort_boundary(self):
+        self.assertFalse(self.gate("runtime", 49151))
+        self.assertTrue(self.gate("runtime", 49152))
+
+    def test_post_teardown_boundary(self):
+        self.assertFalse(self.gate("post-teardown", 49151))
+        self.assertTrue(self.gate("post-teardown", 49152))
+
+    def test_storage_and_load_preserved(self):
+        self.assertFalse(self.gate("runtime", 200000, root=102399))
+        self.assertTrue(self.gate("runtime", 200000, root=102400))
+        self.assertFalse(self.gate("runtime", 200000, tmp=65535))
+        self.assertTrue(self.gate("runtime", 200000, tmp=65536))
+        self.assertFalse(self.gate("starting", 200000, load=6.0))
+        self.assertTrue(self.gate("starting", 200000, load=5.99))
+
+
 def main() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     result = unittest.TextTestRunner(verbosity=2).run(suite)

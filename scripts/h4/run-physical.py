@@ -37,8 +37,8 @@ REPO = HERE.parents[1]
 DRIVER = HERE / "run-rehearsal.py"
 sys.path.insert(0, str(HERE))
 from physical_session import (  # noqa: E402
-    SSHSession, line_token, parse_erx_resource, parse_resource,
-    rewrite_physical)
+    SSHSession, health_findings, line_token, parse_erx_health,
+    parse_erx_resource, parse_resource, rewrite_physical)
 
 # Private, owner-supplied values.  Never commit concrete values.
 ERX_HOST = os.environ.get("H4_ERX_HOST", "")
@@ -454,41 +454,94 @@ def _remove_staging() -> bool:
     return ok
 
 
+def guest_state() -> tuple[bool, bool, bool]:
+    """Read-only experiment state: (harness staged, module present, h4 ns)."""
+    rc, out = guest(
+        "test -e /tmp/h4/h4-legacy.sh && echo STAGED=yes || echo STAGED=no; "
+        "grep -q '^srv6_core ' /proc/modules && echo MODULE=yes "
+        "|| echo MODULE=no; "
+        "ip netns list | grep -q '^h4' && echo NS=yes || echo NS=no")
+    return (line_token("STAGED=yes", out), line_token("MODULE=yes", out),
+            line_token("NS=yes", out))
+
+
+def _verify_absent() -> bool:
+    """Independently verify that no experimental state remains."""
+    rc, out = guest(
+        "test -e /tmp/h4 && echo STAGE_PRESENT || echo STAGE_ABSENT; "
+        "grep -q '^srv6_core ' /proc/modules && echo MODULE_PRESENT "
+        "|| echo MODULE_ABSENT; "
+        "ip netns list | grep -q '^h4' && echo NS_PRESENT || echo NS_ABSENT")
+    return (line_token("STAGE_ABSENT", out)
+            and line_token("MODULE_ABSENT", out)
+            and line_token("NS_ABSENT", out))
+
+
 def cleanup_guest() -> bool:
     if _guest is None:
         mod.record("teardown guest experimental state", True,
                    "no guest started")
         return True
     try:
-        rc, out = guest("sh /test/h4-legacy.sh cleanup", timeout=120)
-        clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
-        if not clean and "H4_LEGACY_CLEANUP RETAIN" in out:
-            mod.record_status("teardown guest experimental state", "RETAINED",
-                              out.strip()[-160:])
-            mod.record("teardown module removal", False,
-                       "not attempted: protective boundary retained")
-            collect_evidence()
-            _remove_staging()
-            return False
-        mod.record("teardown guest experimental state", clean,
-                   out.strip()[-160:])
-        if not clean:
-            mod.record("teardown module removal", False,
-                       "not attempted: cleanup incomplete")
-            collect_evidence()
-            _remove_staging()
-            return False
+        staged, module, ns = guest_state()
+        if not staged and not module and not ns:
+            # The run aborted before staging or insertion: nothing was
+            # attempted, so nothing is classified as a cleanup failure.
+            clean = _verify_absent()
+            mod.record_status("teardown guest experimental state", "NOT_RUN",
+                              "nothing was staged and no module was inserted")
+            mod.record_status("teardown module removal", "NOT_APPLICABLE",
+                              "no module was inserted")
+            mod.record_status("teardown evidence collection", "NOT_APPLICABLE",
+                              "nothing was staged")
+            mod.record("teardown staging removed", clean,
+                       "verified /tmp/h4 absent" if clean
+                       else "staging/namespace state still present")
+            mod.record("teardown residual state", clean,
+                       "independent verification: no staging, no module, "
+                       "no experiment namespace")
+            return clean
+        if staged:
+            rc, out = guest("sh /test/h4/h4-legacy.sh cleanup", timeout=120)
+            clean = rc == 0 and "H4_LEGACY_CLEANUP PASS" in out
+            if not clean and "H4_LEGACY_CLEANUP RETAIN" in out:
+                mod.record_status("teardown guest experimental state",
+                                  "RETAINED", out.strip()[-160:])
+                mod.record("teardown module removal", False,
+                           "not attempted: protective boundary retained")
+                collect_evidence()
+                _remove_staging()
+                return False
+            mod.record("teardown guest experimental state", clean,
+                       out.strip()[-160:])
+            if not clean:
+                mod.record("teardown module removal", False,
+                           "not attempted: cleanup incomplete")
+                collect_evidence()
+                _remove_staging()
+                return False
+        else:
+            mod.record_status("teardown guest experimental state", "NOT_RUN",
+                              "staging absent; nothing to clean")
         rc, out = guest("grep -q '^srv6_core ' /proc/modules && "
                         "echo PRESENT || echo ABSENT")
-        if line_token("ABSENT", out):
-            mod.record("teardown module drain", True, "module absent")
-            mod.record("teardown module removal", True,
-                       "module absent; nothing to remove")
-            collect_evidence()
-            post_ok = _remove_staging() and physical_resource_gate(
-                "post-teardown", raise_on_fail=False)
-            return post_ok
-        rc, out = guest("sh /test/h4-legacy.sh module-refs", timeout=30)
+        module = line_token("PRESENT", out)
+        if not module:
+            mod.record_status("teardown module drain", "NOT_APPLICABLE",
+                              "no module was inserted")
+            mod.record_status("teardown module removal", "NOT_APPLICABLE",
+                              "no module was inserted")
+            capture_erx("post")
+            evidence = collect_evidence()
+            compare_erx(evidence)
+            removed = _remove_staging()
+            post_ok = physical_resource_gate("post-teardown",
+                                            raise_on_fail=False)
+            residual_clean = _verify_absent()
+            mod.record("teardown residual state", residual_clean,
+                       "independent verification after staging removal")
+            return removed and post_ok and residual_clean
+        rc, out = guest("sh /test/h4/h4-legacy.sh module-refs", timeout=30)
         match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
         refs = match.group(1) if match else "unknown"
         if refs != "0":
@@ -508,11 +561,15 @@ def cleanup_guest() -> bool:
         rc, dmesg = guest("dmesg | tail -30")
         mod.log("H4_RMMOD_DMESG\n" + dmesg[-3000:])
         capture_erx("post")
-        compare_erx(collect_evidence())
+        evidence = collect_evidence()
+        compare_erx(evidence)
         removed = _remove_staging()
         post_ok = physical_resource_gate("post-teardown",
                                         raise_on_fail=False)
-        return gone and removed and post_ok
+        residual_clean = _verify_absent()
+        mod.record("teardown residual state", residual_clean,
+                   "independent verification after module removal")
+        return gone and removed and post_ok and residual_clean
     except Exception as exc:  # noqa: BLE001
         mod.log(f"guest cleanup exception: {exc}")
         mod.record("teardown guest experimental state", False, str(exc))
@@ -525,7 +582,6 @@ def cleanup_guest() -> bool:
         except Exception as staging_exc:  # noqa: BLE001
             mod.log(f"staging removal exception: {staging_exc}")
         return False
-
 
 def stop_guest() -> None:
     global _guest
@@ -540,11 +596,50 @@ def stop_guest() -> None:
 # Physical resource gates (ER-X; the guest's storage is not the target).
 # ---------------------------------------------------------------------------
 
+HEALTH_PREV: dict = {}
+HEALTH_STALLS = 0
+
+
+def check_health(health: dict | None) -> tuple[list[str], list[str]]:
+    """Evaluate one health sample; escalate sustained direct-reclaim stalls."""
+    global HEALTH_PREV, HEALTH_STALLS
+    if not health or all(v is None for v in health.values()):
+        return [], []
+    failures, warnings = health_findings(HEALTH_PREV, health)
+    if warnings:
+        HEALTH_STALLS += 1
+        if HEALTH_STALLS >= 2:
+            failures.extend(warnings)
+            warnings = []
+    else:
+        HEALTH_STALLS = 0
+    HEALTH_PREV = dict(health)
+    return failures, warnings
+
+
+def physical_health_keys(values: dict) -> dict:
+    return {key: values.get(key) for key in (
+        "shmem_kb", "slab_kb", "sunreclaim_kb", "oom_kill", "allocstall",
+        "pgscan_direct", "pgsteal_direct", "sock_tcp", "sock_udp",
+        "dmesg_fail")}
+
+
 def physical_resource_state() -> dict[str, int | float] | None:
-    rc, out = guest("free -k; df -k / /tmp; cat /proc/loadavg", timeout=30)
+    rc, out = guest(
+        "free -k; df -k / /tmp; cat /proc/loadavg; "
+        "grep -E '^(Shmem|Slab|SUnreclaim):' /proc/meminfo; "
+        "grep -E '^(oom_kill |allocstall|pgscan_direct|pgsteal_direct)' "
+        "/proc/vmstat; cat /proc/net/sockstat 2>/dev/null; "
+        "echo H4_DMESG_FAIL $(dmesg 2>/dev/null | grep -Eci "
+        "'out of memory|oom-kill|page allocation failure|allocation failure')",
+        timeout=30)
     values = parse_erx_resource(out)
     if values is None:
         mod.log(f"H4_RESOURCE_RAW {out[-500:]!r}")
+        return None
+    health = parse_erx_health(out)
+    if health:
+        values.update(health)
     return values
 
 
@@ -573,6 +668,24 @@ def physical_resource_gate(phase: str, raise_on_fail: bool = True) -> bool:
         ok = value >= limit if kind == "min" else value < limit
         if not ok:
             failures.append(f"{key}={value} vs {kind} {limit}")
+    health = physical_health_keys(values)
+    health_failures, health_warnings = check_health(health)
+    failures.extend(health_failures)
+    if all(v is None for v in health.values()):
+        mod.record_status(f"{name} health", "NOT_APPLICABLE",
+                          "vendor kernel did not expose the counters")
+    elif health_failures:
+        pass
+    elif health_warnings:
+        mod.record_status(f"{name} health", "WARN",
+                          "; ".join(health_warnings))
+    else:
+        mod.record(f"{name} health", True,
+                   f"shmem={health['shmem_kb']} slab={health['slab_kb']} "
+                   f"sunreclaim={health['sunreclaim_kb']}")
+    if health_warnings and not health_failures:
+        mod.record_status(name + " warning", "WARN",
+                          "; ".join(health_warnings))
     if failures:
         mod.record(name, False, "; ".join(failures))
         if raise_on_fail:
@@ -593,22 +706,32 @@ def staging_budget_ok(staged_kb: int) -> bool:
 def required_start_kb(floor_kb: int, staging_kb: int,
                       delta_kb: int = EXPERIMENT_DELTA_KB,
                       margin_kb: int = SAFETY_MARGIN_KB) -> int:
-    """MemAvailable required before staging so the run stays above the floor."""
+    """MemAvailable required so staging plus the experiment stays above the floor."""
     return floor_kb + staging_kb + delta_kb + margin_kb
 
 
+def headroom_requirement_kb(phase: str, staging_kb: int) -> tuple[int, int, int]:
+    """Return (requirement, phase minimum, runtime floor) for a headroom phase."""
+    phases = mod.RESOURCE_POLICY.get("phases", {})
+    runtime_floor = int(
+        phases.get("runtime_abort", {}).get("mem_available_kb_min", 0))
+    phase_key = "starting" if phase == "pre-staging" else "pre_mutation"
+    phase_min = int(phases.get(phase_key, {}).get("mem_available_kb_min", 0))
+    budget = required_start_kb(runtime_floor, staging_kb)
+    return max(phase_min, budget), phase_min, runtime_floor
+
+
 def headroom_gate(phase: str, staging_kb: int) -> bool:
-    """Check required headroom before staging and before insertion."""
-    floor = int(mod.RESOURCE_POLICY.get("phases", {})
-                .get("runtime_abort", {}).get("mem_available_kb_min", 0))
+    """Check the revised phase minimum and the staging/delta/margin budget."""
+    need, phase_min, runtime_floor = headroom_requirement_kb(phase, staging_kb)
     values = physical_resource_state()
     name = f"headroom gate {phase}"
-    need = required_start_kb(floor, staging_kb)
-    ok = (values is not None and floor > 0
+    ok = (values is not None and phase_min > 0 and runtime_floor > 0
           and values["mem_available_kb"] >= need)
     detail = (f"mem={values['mem_available_kb'] if values else 'unavailable'} "
-              f"need>={need} floor={floor} staging={staging_kb} "
-              f"delta={EXPERIMENT_DELTA_KB} margin={SAFETY_MARGIN_KB}")
+              f"need>={need} phase_min={phase_min} floor={runtime_floor} "
+              f"staging={staging_kb} delta={EXPERIMENT_DELTA_KB} "
+              f"margin={SAFETY_MARGIN_KB}")
     mod.record(name, ok, detail)
     if not ok:
         raise mod.CheckpointFailure(name)

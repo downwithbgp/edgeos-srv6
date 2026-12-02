@@ -83,6 +83,84 @@ def parse_erx_resource(text: str) -> dict[str, int | float] | None:
     }
 
 
+HEALTH_RE = re.compile(r"(?m)^H4_HEALTH (.+)$")
+HEALTH_KEYS = ("shmem_kb", "slab_kb", "sunreclaim_kb", "oom_kill",
+               "allocstall", "pgscan_direct", "pgsteal_direct",
+               "sock_tcp", "sock_udp", "dmesg_fail")
+
+
+def parse_health(text: str) -> dict[str, int | None] | None:
+    """Parse the harness's H4_HEALTH line; None if absent."""
+    match = HEALTH_RE.search(normalise_crlf(text))
+    if match is None:
+        return None
+    values: dict[str, int | None] = {}
+    for token in match.group(1).split():
+        key, _, value = token.partition("=")
+        if key in HEALTH_KEYS:
+            values[key] = int(value) if value.isdigit() else None
+    return values
+
+
+def parse_erx_health(text: str) -> dict[str, int | None] | None:
+    """Parse the controller's raw /proc health sample (no H4_HEALTH line)."""
+    text = normalise_crlf(text)
+
+    def meminfo(key: str) -> int | None:
+        match = re.search(rf"(?m)^{key}:\s+(\d+)", text)
+        return int(match.group(1)) if match else None
+
+    def vm_sum(prefix: str) -> int | None:
+        values = [int(v) for v in re.findall(
+            rf"(?m)^{prefix}\w*\s+(\d+)", text)]
+        return sum(values) if values else None
+
+    oom = re.search(r"(?m)^oom_kill\s+(\d+)", text)
+    tcp = re.search(r"(?m)^TCP:\s+inuse\s+(\d+)", text)
+    udp = re.search(r"(?m)^UDP:\s+inuse\s+(\d+)", text)
+    dmesg = re.search(r"(?m)^H4_DMESG_FAIL\s+(\d+)", text)
+    values = {
+        "shmem_kb": meminfo("Shmem"),
+        "slab_kb": meminfo("Slab"),
+        "sunreclaim_kb": meminfo("SUnreclaim"),
+        "oom_kill": int(oom.group(1)) if oom else None,
+        "allocstall": vm_sum("allocstall"),
+        "pgscan_direct": vm_sum("pgscan_direct"),
+        "pgsteal_direct": vm_sum("pgsteal_direct"),
+        "sock_tcp": int(tcp.group(1)) if tcp else None,
+        "sock_udp": int(udp.group(1)) if udp else None,
+        "dmesg_fail": int(dmesg.group(1)) if dmesg else None,
+    }
+    if all(v is None for v in values.values()):
+        return None
+    return values
+
+
+def health_findings(prev: dict | None,
+                    cur: dict | None) -> tuple[list[str], list[str]]:
+    """Compare two health samples: (failures, warnings).
+
+    OOM kills and new allocation-failure diagnostics are failures.  Direct
+    reclaim stalls are warnings on first sight; the caller escalates a
+    sustained sequence.  Missing counters are not treated as healthy or
+    unhealthy; they are simply not compared.
+    """
+    if not cur:
+        return (["health counters unavailable"], [])
+    failures: list[str] = []
+    warnings: list[str] = []
+    if prev:
+        for key, label in (("oom_kill", "oom_kill"),
+                           ("dmesg_fail", "allocation/OOM diagnostics")):
+            before, after = prev.get(key), cur.get(key)
+            if before is not None and after is not None and after > before:
+                failures.append(f"{label} +{after - before}")
+        before, after = prev.get("allocstall"), cur.get("allocstall")
+        if before is not None and after is not None and after > before:
+            warnings.append(f"direct reclaim stall +{after - before}")
+    return failures, warnings
+
+
 def parse_resource(text: str) -> dict[str, int | float] | None:
     """Parse the harness's H4_RESOURCE line; None if absent/incomplete."""
     match = RESOURCE_RE.search(normalise_crlf(text))
