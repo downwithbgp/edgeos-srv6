@@ -115,10 +115,17 @@ requirement is retained in any phase.
 - `scripts/h4/run-physical.py`: target-utility verification, minimal staging,
   `required_start_kb`, `headroom_gate`, `staging_budget_ok`, post-staging measurement.
 - `manifests/h4-r3/resource-policy.json`: `staging_budget` block with the derivation.
-- `scripts/h4/test_staging_budget.py` (12 tests): package allocation, arithmetic, pinned
-  firmware hashes, no runtime archive, over-budget refusal, firmware-mismatch refusal, and
-  a scripted off-device rehearsal of the staging sequence (target-timeout reuse and the
-  static-BusyBox path).
+- `scripts/h4/test_staging_budget.py` (36 tests): package allocation, arithmetic, pinned
+  firmware hashes, no runtime archive, over-budget refusal, firmware-mismatch refusal, a
+  scripted off-device rehearsal of the staging sequence (target-timeout reuse and the
+  static-BusyBox path), allocated-size vs Shmem separation, cleanup/staging-retention
+  ordering, the existing-state guard and the fail-closed lifecycle contract.
+- `scripts/h4/test_physical_lifecycle.py` (6 root-level tests): the exact `/tmp/h4` layout,
+  authoritative path, cleanup-failure retention and recovery, undrained references,
+  evidence read-only behaviour and host-failure retention.
+- The controller now logs the unfiltered `du -sk /tmp/h4` allocation separately from the
+  Shmem delta; the parser is pinned by realistic echoed-CRLF fixtures, including the old
+  bare `awk` output and a `Shmem:` line (both correctly refused).
 - `make check` rc=0; the complete clean rehearsal on this tree passed 148/0/38 with rc=0.
 
 ## 5. Limitations

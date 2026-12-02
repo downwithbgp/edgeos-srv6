@@ -3,6 +3,31 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4-R3 execution-lifecycle correction — 2026-12-02
+
+- Correct the lifecycle exposed by the authorized physical run: one authoritative staged
+  harness path `/tmp/h4/h4-legacy.sh` for setup, checkpoint execution, cleanup and
+  module-refs; the staging is retained on cleanup RETAIN/FAIL, undrained module
+  references, failed normal `rmmod`, missing staging or an exception; evidence collection
+  cannot delete it; removal happens only after guest and host teardown and residual
+  verification succeed.
+- `execute()` refuses to start over retained staging/module/namespace state and skips the
+  automatic teardown on that refusal; a pre-mutation abort with no pre capture records
+  `ER-X pre/post invariants` as `NOT_APPLICABLE` instead of retaining staging.
+- Fix the staging measurement: unfiltered `du -sk /tmp/h4`, an anchored `<n> /tmp/h4`
+  parser, and separate allocated-size (5,240 kB) and Shmem-delta (about 5,444 kB)
+  fields.
+- Reconcile the reported 167 PASS as 136 enumerated H4-A–G checkpoint assertions plus 31
+  lifecycle assertions; the 3 teardown FAIL records and 4 classified H4-G records are
+  separate (174 total).
+- Off-device qualification: root E2E lifecycle 6/6 PASS; cleanup-path drill 52/0/10;
+  clean A 50/0/10; undrained drill 45/3/8 with removal deferred and no `rmmod`;
+  mandatory abort 50/2/10 with no B–G; resource abort 33/2/6 with no H4-A body;
+  `make check` rc=0; publication audit rc=0 with 0 high findings.
+- No physical execution, candidate change, transport change or resource-policy change.
+  H4 remains FAIL at the original execution; the R3 run remains not a compliant pass. A
+  renewed physical authorization request is prepared.
+
 ## H4-R3 authorized physical run — 2026-12-02
 
 - Execute the single authorized H4-A–H4-G attempt under the owner-approved

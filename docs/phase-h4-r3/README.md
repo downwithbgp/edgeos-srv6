@@ -10,6 +10,14 @@ experimental guardrails. The teardown defect was corrected in
 immutable and no attempt is reclassified. A further attempt requires renewed owner
 authorization.
 
+The execution-lifecycle defect is corrected off-device in
+`b99faaf68ca76f1da79c6bba9cf8e9dd1ab6605a`: the staged harness has one authoritative
+path, failed teardown retains `/tmp/h4` as recovery tooling, evidence collection cannot
+delete it, and a new execution refuses to start over retained state. The corrected tree
+passed `make check`, the publication audit, the root end-to-end lifecycle test and the
+reference cleanup-path, drain, mandatory-checkpoint and resource-gate drills. A renewed
+physical authorization request is prepared; no physical retry has been performed.
+
 ## 1. What R3 corrected
 
 - **EdgeOS ping6:** the root shell aliases `ping6` to `_vyatta_op_run ping6`, which rejects
@@ -47,6 +55,9 @@ authorization.
 | H4_R3_FEASIBILITY | PASS — package itemized, reduced to 5,240 kB, budget enforced |
 | H4_R3_CONTROLLER | PREPARED — owner-guarded; not executed |
 | H4_R3_REVIEW | PASS — independent review, blocking findings resolved |
+| H4_R3_LIFECYCLE | PASS — authoritative `/tmp/h4/h4-legacy.sh`, staging retention on failed teardown, existing-state guard, anchored parser |
+| H4_R3_REQUALIFICATION | PASS — root E2E 6/6, cleanup-path drill 52/0/10, clean A 50/0/10, drain 45/3/8 (no forced removal), mandatory 50/2/10, resource 33/2/6, make check and publication audit |
+| H4_R3_RENEWED_AUTH | PREPARED — one complete physical H4 qualification requested; awaiting explicit owner authorization |
 | H4_R3_OWNER_GATE | CONFIRMED — owner renewed authorization and gave all current confirmations |
 | H4_R3_PHYSICAL_ATTEMPT | ABORTED BEFORE MUTATION — pre-staging headroom gate under the former policy; no staging, no insertion, no checkpoint |
 | H4_R3_PHYSICAL_RUN | **A–G MANDATORY PASS** (167/0/4); in-run teardown FAIL (3 records) on the controller path defect, fixed in `0430f25`; residual state cleaned by the qualified procedure and verified |
@@ -65,6 +76,9 @@ The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it
 | [`staging-footprint.md`](staging-footprint.md) | Exact staged package, itemized footprint, reuse verification and the conservative budget |
 | [`boundary-observations.md`](boundary-observations.md) | Reference vs physical raw-injection and extension-header dispositions |
 | [`regression.md`](regression.md) | Two clean full runs, injected aborts, drills and reference-environment corrections |
+| [`assertion-accounting.md`](assertion-accounting.md) | 167 = 136 checkpoint + 31 lifecycle reconciliation; allocated staging vs Shmem |
+| [`lifecycle-correction.md`](lifecycle-correction.md) | Authoritative harness path, staging retention, parser and off-device requalification |
+| [`renewed-authorization-request.md`](renewed-authorization-request.md) | One complete physical H4 qualification request |
 | [`review.md`](review.md) | Independent-review findings and resolution |
 | [`runbook.md`](runbook.md) | Corrected owner-guarded physical runbook |
 | [`authorization-package.md`](authorization-package.md) | Renewed H4 owner authorization package |

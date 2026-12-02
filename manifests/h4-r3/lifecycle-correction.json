@@ -1,0 +1,161 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "record": "execution-lifecycle correction and off-device requalification",
+  "execution_commit": "b99faaf68ca76f1da79c6bba9cf8e9dd1ab6605a",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "changed": false
+  },
+  "transport": {
+    "selected": "macvlan private on the existing isolated lab VXLAN",
+    "changed": false
+  },
+  "authoritative_harness": {
+    "remote_path": "/tmp/h4/h4-legacy.sh",
+    "used_by": ["setup", "checkpoint execution", "cleanup", "module-refs"],
+    "legacy_extra_segment_removed": true
+  },
+  "lifecycle_correction": {
+    "staging_retained_on": [
+      "cleanup RETAIN or FAIL",
+      "undrained module references",
+      "failed normal rmmod",
+      "missing staging with residual module or namespace",
+      "cleanup exception"
+    ],
+    "staging_removed_only_after": [
+      "guest cleanup PASS",
+      "module references drain to zero",
+      "normal module removal succeeds",
+      "guest residual verification passes",
+      "host teardown succeeds"
+    ],
+    "evidence_collection_read_only_for_staging": true,
+    "existing_state_guard": "execute refuses to start over staging, module or namespace state and skips automatic teardown",
+    "pre_mutation_abort": "ER-X pre/post invariants NOT_APPLICABLE when no pre capture exists"
+  },
+  "staging_measurement": {
+    "command": "du -sk /tmp/h4",
+    "allocated_staging_kb": 5240,
+    "planning_estimate_kb": 5376,
+    "tolerance_kb": 512,
+    "shmem_delta_observed_kb": 5444,
+    "distinction": "allocated size and total Shmem change are separate measurements",
+    "old_parser_reported_kb": 5,
+    "old_parser_defect": "filtered du output and matched a digit in the echoed pty buffer"
+  },
+  "assertion_accounting": {
+    "checkpoint_pass": 136,
+    "checkpoint_detail": {"A": 21, "B": 11, "C": 11, "D": 9, "E": 31, "F": 19, "G": 34},
+    "lifecycle_pass": 31,
+    "pass_total": 167,
+    "fail": 3,
+    "classified": 4,
+    "record_total": 174,
+    "manifest": "manifests/h4-r3/assertion-accounting.json"
+  },
+  "tests": {
+    "test_staging_budget.py": {"pass": 36},
+    "test_physical_session.py": {"pass": 28},
+    "test_checkpoint_contract.py": {"pass": 17},
+    "test_assertion_accounting.py": {"pass": 6},
+    "test_physical_lifecycle.py": {"pass": 6, "requires_root": true},
+    "test_h4_ping6.sh": {"synthetic_cases": 7}
+  },
+  "qualification_runs": {
+    "root_e2e_lifecycle": {
+      "result": "6/6 PASS",
+      "covers": ["authoritative path", "cleanup failure retention", "recovery", "undrained refs", "evidence read-only", "host-failure retention", "nothing staged"]
+    },
+    "cleanup_path_drill": {
+      "command": "run-rehearsal.py --skip-build --only A --inject guest-cleanup-path",
+      "pass": 52,
+      "fail": 0,
+      "classified": 10,
+      "exit_rc": 0,
+      "invalid_path_rc": 127,
+      "harness_preserved": true,
+      "subsequent_cleanup": "H4_LEGACY_CLEANUP PASS",
+      "module_refs": 0,
+      "rmmod": "normal",
+      "teardown": "PASS"
+    },
+    "clean_reference": {
+      "command": "run-rehearsal.py --skip-build --only A",
+      "pass": 50,
+      "fail": 0,
+      "classified": 10,
+      "exit_rc": 0
+    },
+    "undrained_reference": {
+      "command": "run-rehearsal.py --skip-build --only A --inject guest-drain",
+      "pass": 45,
+      "fail": 3,
+      "classified": 8,
+      "exit_rc": 1,
+      "module_refs": 1,
+      "module_removal": "deferred",
+      "rmmod_attempted": false
+    },
+    "mandatory_abort": {
+      "command": "run-rehearsal.py --skip-build --inject-mandatory A",
+      "pass": 50,
+      "fail": 2,
+      "classified": 10,
+      "exit_rc": 1,
+      "checkpoints_started": ["A"],
+      "teardown": "PASS"
+    },
+    "resource_abort": {
+      "command": "run-rehearsal.py --skip-build --inject-resource A",
+      "pass": 33,
+      "fail": 2,
+      "classified": 6,
+      "exit_rc": 1,
+      "checkpoints_started": ["A"],
+      "h4_a_body_executed": false,
+      "teardown": "PASS"
+    }
+  },
+  "checks": {
+    "make_check": {"rc": 0},
+    "publication_audit": {"rc": 0, "high": 0},
+    "independent_review": {
+      "passes": 2,
+      "blocking_findings": 0,
+      "should_fix_resolved": [
+        "root and in-use staging guard in the E2E test",
+        "execute refuses retained state without running teardown",
+        "du command and Shmem measurement pinned",
+        "assertion-accounting checker",
+        "post-capture gating",
+        "harness override used in production",
+        "pre-mutation abort compares only when a pre capture exists",
+        "existing-state guard fails closed on missing or unreadable response"
+      ]
+    }
+  },
+  "preservation": {
+    "original_physical_fail": "manifests/h4/physical.json unchanged",
+    "authorized_r3_run": "manifests/h4-r3/physical-run.json unchanged",
+    "private_evidence": "unchanged",
+    "no_physical_execution": true,
+    "no_candidate_change": true,
+    "no_transport_change": true,
+    "no_resource_policy_change": true,
+    "no_kernel_change": true
+  },
+  "verdict": {
+    "h4": "FAIL at the original execution",
+    "authorized_r3_run": "not a compliant H4 PASS",
+    "compliant_h4_pass": false,
+    "physical_retry": "requires renewed explicit owner authorization",
+    "renewed_request": "docs/phase-h4-r3/renewed-authorization-request.md",
+    "h5_started": false,
+    "merge": false,
+    "tag": false,
+    "release": false
+  }
+}

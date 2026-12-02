@@ -73,7 +73,7 @@ same iputils implementation, not the former BusyBox `ping6`.
 
 - `test/h4/test-h4-ping6.sh`: seven synthetic cases pass (delivered, no reply, partial,
   invocation failure, unreachable, timeout, missing binary).
-- `scripts/h4/test_physical_session.py`: 14 parser/resource tests pass.
+- `scripts/h4/test_physical_session.py`: 28 parser/resource tests pass.
 - The first and second clean full regressions record
   `H4_PING6 DELIVERED <id> transmitted=3 received=3`.
 - The exact binary is exercised in the Malta system guest; the physical ER-X binary was
