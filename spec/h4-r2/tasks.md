@@ -112,6 +112,9 @@ Status: **OFF-DEVICE CORRECTION IN PROGRESS. PHYSICAL H4 NOT AUTHORIZED.**
       evidence retained; candidate/gates/rehearsal/mutations and the phase docs reconciled
       to the R2 runs; `CHANGELOG.md` H4-R2 section).
 - [x] `make check`, publication audit, applicable CI; independent diff review.
-- [ ] Commit logically separated corrections and evidence; push without force to the draft
-      PR; no merge, tag, release or binary publication.
-- [ ] Stop at the corrected H4 authorization gate. No physical H4; no H5.
+- [x] Commit logically separated corrections and evidence; push without force to the draft
+      PR; no merge, tag, release or binary publication (commits `da687a6`, `dfb4687` pushed
+      to `origin/sr-iv-b/h2-readiness` as a fast-forward).
+- [x] Stop at the corrected H4 authorization gate. No physical H4; no H5. The owner
+      authorization package is prepared and awaiting the owner; nothing further is
+      executed in this phase.
