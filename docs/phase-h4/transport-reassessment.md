@@ -2,7 +2,7 @@
 
 Status: **read-only reassessment; no VXLAN, SADR, FRR, interface or Unraid change was
 made.** The attachment was superseded by the H4-R2 namespace-confined macvlan design
-(§2 below); the transport itself is unchanged.
+(`spec/h4-r2/design.md` §2); the transport itself is unchanged.
 
 The selected H4 transport is the existing isolated lab VXLAN between the ER-X and Jayne.
 This reassessment was performed on Jayne with read-only commands; the private underlay

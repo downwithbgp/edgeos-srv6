@@ -149,6 +149,6 @@ vendor source archives are not redistributed.
 | SR-III-C | Root causes, MIPS forwarding, interop, FRR trace, firewall boundary | G5/G6/G7/G10 PASS; G9 BLOCKED; G8 restricted-model PASS; H2 BLOCKED |
 | SR-IV | Repository publication, recovery preparation, exact candidate, FRR runtime and SID anchor | In progress; H2 not authorized |
 | H3 | Isolated four-namespace forwarding harness, EdgeOS compatibility, Malta rehearsal and physical execution | **PASS (isolated experiment)**; production not ready; decision gate reached; H4 off-device rehearsal PASS, physical not authorized |
-| H4 | ER-X to modern Linux SRv6 interoperability | **OFF-DEVICE REHEARSAL PASS** (two hardened 98/0/4 runs; 12 repeated H4-F checkpoints 184/0 (180 records + 4 teardown); original flake preserved and reproduced); physical not authorized; owner gate prepared; no security waiver |
+| H4 | ER-X to modern Linux SRv6 interoperability | **OFF-DEVICE REHEARSAL PASS** (two clean R2 macvlan/VXLAN 131/0/4 runs; 12 repeated H4-F checkpoints 184/0 (180 records + 4 teardown); pre-R2 flake preserved and reproduced); physical not authorized; owner gate prepared; no security waiver |
 
 No release, tag, package or binary distribution exists.

@@ -35,6 +35,33 @@ REPO = Path(__file__).resolve().parents[2]
 WORK = REPO / ".work" / "h4"
 H3_TREE = REPO / ".work" / "sr-iii-b" / "linux-malta"
 H3_MODULE = REPO / ".work" / "sr-iii-c" / "malta-root" / "lib" / "modules" / "srv6_core.ko"
+MALTA_MODULE_SHA = "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486"
+MALTA_KERNEL_SHA = "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d"
+CANDIDATE_SHA = "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
+CANDIDATE_MANIFEST = REPO / "manifests" / "h4" / "candidate.json"
+
+
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def verify_artifacts() -> tuple[str, str, str]:
+    """Bind the run to the declared candidate and the built reference files."""
+    module = file_sha256(H3_MODULE)
+    kernel = file_sha256(H3_TREE / "vmlinux")
+    candidate = json.loads(
+        CANDIDATE_MANIFEST.read_text(encoding="utf-8"))["candidate"]["sha256"]
+    if module != MALTA_MODULE_SHA:
+        raise RuntimeError(f"Malta module hash mismatch: {module}")
+    if kernel != MALTA_KERNEL_SHA:
+        raise RuntimeError(f"Malta kernel hash mismatch: {kernel}")
+    if candidate != CANDIDATE_SHA:
+        raise RuntimeError(f"candidate manifest hash mismatch: {candidate}")
+    return candidate, module, kernel
 BUSYBOX = REPO / ".work" / "sr-iii-c" / "malta-root" / "bin" / "busybox"
 EDGEOS_ROOT = REPO / ".work" / "h3" / "extracted" / "rootfs"
 MIPS_TOOLS = REPO / ".work" / "h4" / "tools"
@@ -48,6 +75,7 @@ HOSTNS = "h4host"
 SERIAL_PATH = WORK / "serial.sock"
 
 UL_GUEST = "2001:db8:9000::1"
+GUEST_UL = "eth0"
 UL_HOST = "2001:db8:9000::2"
 XFER_HOST = "2001:db8:9002:2ff::1"
 XFER_J0 = "2001:db8:9002:2ff::2"
@@ -334,8 +362,8 @@ def initial_ns_snapshot() -> dict[str, str]:
             "cat /proc/sys/net/ipv6/conf/default/accept_ra"),
         "default_routes": normalise_routes(
             sh_out("ip -6 route show default")),
-        "hostfwd": sh_out("ip6tables -S 2>/dev/null | "
-                          "grep -c H4_HOSTFWD || true"),
+        "hostfwd": host_out("ip6tables -S 2>/dev/null | "
+                            "grep -c H4_HOSTFWD || true").strip(),
         "vxlan": sh_out("ip -d link show vxlan900c 2>/dev/null || "
                         "echo absent"),
         "vxlan_addr": sh_out("ip -6 addr show dev vxlan900c 2>/dev/null || "
@@ -402,7 +430,8 @@ def cleanup_guest() -> bool:
             record("teardown module removal", False,
                    "not attempted: cleanup incomplete")
             return False
-        rc, out = guest("sh /test/h4-legacy.sh module-refs", timeout=30)
+        drain = "H4_FAIL_DRAIN=1 " if INJECT == "guest-drain" else ""
+        rc, out = guest(f"{drain}sh /test/h4-legacy.sh module-refs", timeout=30)
         match = re.search(r"H4_MODULE_REFS\s+(\S+)", out)
         refs = match.group(1) if match else "unknown"
         if refs != "0":
@@ -495,6 +524,10 @@ def teardown_host() -> bool:
     leftover = h4j0_routes_present()
     record("teardown host remaining forwarding state removed", not leftover,
            "; ".join(leftover)[:200] if leftover else "no proto 99 route")
+    if leftover:
+        record_status("teardown host", "RETAINED",
+                      "protective boundary retained (remaining forwarding state)")
+        return False
     # 5. Restore temporary settings while the boundary remains.
     if INJECT == "host-sysctl":
         record("teardown host sysctl restoration", False,
@@ -759,7 +792,8 @@ def guest_env() -> str:
     """Environment for the guest harness under the selected transport."""
     extra = f"{GUEST_EXTRA} " if GUEST_EXTRA else ""
     if TRANSPORT == "macvlan":
-        return (f"{extra}H4_LOCAL={UL_GUEST} H4_PEER={OVL_ADDR} "
+        return (f"{extra}H4_UNDERLAY={GUEST_UL} H4_LOCAL={UL_GUEST} "
+                f"H4_PEER={OVL_ADDR} "
                 f"H4_PEER_XFER={OVL_ADDR} H4_TRANSFER_ROUTE=0 ")
     return extra
 
@@ -780,9 +814,9 @@ def setup_guest(skip_inner: bool = False) -> None:
     # self-documenting rather than trusting the command that was issued.
     _, state = guest(
         "{ echo -n 'SEG6_ALL='; cat /proc/sys/net/ipv6/conf/all/seg6_enabled; "
-        "echo -n 'SEG6_UL='; cat /proc/sys/net/ipv6/conf/eth0/seg6_enabled; "
+        f"echo -n 'SEG6_UL='; cat /proc/sys/net/ipv6/conf/{GUEST_UL}/seg6_enabled; "
         "echo -n 'FWD_ALL='; cat /proc/sys/net/ipv6/conf/all/forwarding; "
-        "echo -n 'FWD_UL='; cat /proc/sys/net/ipv6/conf/eth0/forwarding; "
+        f"echo -n 'FWD_UL='; cat /proc/sys/net/ipv6/conf/{GUEST_UL}/forwarding; "
         "echo -n 'TUNSRC='; /sbin/ip sr tunsrc show 2>/dev/null | awk "
         "'{print $NF}'; }", timeout=60)
     for line in state.replace("\r", "").splitlines():
@@ -1331,7 +1365,7 @@ def test_a() -> None:
         expect("mtu 1430" in out, "A: host underlay MTU 1430", out.strip()[:120])
         out = lab_out(f"ip -6 route show {ERX_LOC}::/64")
         expect(ERX_LOC in out, "A: host route to ER-X locator", out.strip()[:160])
-    _, out = guest("ip link show eth0")
+    _, out = guest(f"ip link show {GUEST_UL}")
     expect("mtu 1430" in out, "A: guest underlay MTU 1430", out.strip()[:120])
     _, out = guest(f"ip -6 route show {JAYNE_LOC}::/64")
     expect(JAYNE_LOC in out, "A: guest route to Jayne locator", out.strip()[:160])
@@ -1366,7 +1400,7 @@ def test_b() -> None:
     allow_before = host_counter("h4j0", "mangle", "H4_BOUNDARY",
                                 "h4-allow-" + JSID1)
     recv = host_recv("h4j1", 5601, 8)
-    guest_sniff("b-outer", "eth0", marker, 6)
+    guest_sniff("b-outer", GUEST_UL, marker, 6)
     inner = host_sniff("h4j1", "h4j1s", marker, 6)
     time.sleep(1)
     rc, out = guest(f"sh /test/h4-legacy.sh send h4e1 {SVC1.replace('::11', '::21')} "
@@ -1452,7 +1486,7 @@ def test_d() -> None:
         record("D: multi-segment receiver ready", False, detail)
         raise RuntimeError("H4-D receiver readiness failure")
     record("D: multi-segment receiver ready", True, detail)
-    guest_sniff("d-outer", "eth0", marker, 8, 2)
+    guest_sniff("d-outer", GUEST_UL, marker, 8, 2)
     out = host_send("h4j1", SVC1X, 5621, marker)
     expect("SENT" in out, "D: multi-segment sender transmitted")
     collected, parts = recv_collect(rid, 24)
@@ -1535,7 +1569,7 @@ def test_e() -> None:
         record("E: decoy receiver ready", False, detail)
         raise RuntimeError("H4-E decoy receiver readiness failure")
     record("E: decoy receiver ready", True, detail)
-    outer = guest_sniff("e-decoy-outer", "eth0", "h4-selftest", 6)
+    outer = guest_sniff("e-decoy-outer", GUEST_UL, "h4-selftest", 6)
     out = host_send("h4j1", DECOY, 5641, "h4-selftest")
     expect("SENT" in out, "E: table-less SID self-test sender")
     collected, parts = recv_collect(rid, 24)
@@ -1634,7 +1668,7 @@ def test_f() -> None:
            "F: withdrawal stops delivery (explicit TIMEOUT/exit 1)",
            f"exit={code} {out.strip()[-100:]}")
     guest("ip -6 route add 2001:db8:4000::21/128 encap seg6 mode encap "
-          f"segs {JSID1} dev eth0 proto 99", timeout=30)
+          f"segs {JSID1} dev {GUEST_UL} proto 99", timeout=30)
     recv = host_recv_ready("h4j1", 5662, 6)
     if recv is None:
         record("F: recovery receiver ready", False, "host receiver not bound")
@@ -1743,7 +1777,7 @@ def test_g() -> None:
 
     allow_before = guest_counter("mangle", "H4_BOUNDARY", "h4-allow-" + SID1)
     guest_recv_bg("h4e1", 5701, 6, "g-srh")
-    guest_sniff("g-outer", "eth0", "h4-g-srh", 6)
+    guest_sniff("g-outer", GUEST_UL, "h4-g-srh", 6)
     time.sleep(1)
     irc, iout = inject_host("h4-g-srh", SID1, [SID1], SVC1, 5701)
     expect(irc == 0 and "INJECTED" in iout,
@@ -1896,7 +1930,7 @@ def test_g() -> None:
     # Inner policy negative: a kernel-generated packet whose inner destination
     # is outside the service prefix must hit the post-decap drop.
     inner_before = guest_counter("filter", "H4_INNER", "h4-inner-drop")
-    guest("ip -6 route add 2001:db8:9000::/64 dev eth0 table 100 proto 99",
+    guest(f"ip -6 route add 2001:db8:9000::/64 dev {GUEST_UL} table 100 proto 99",
           timeout=30)
     host_ok(f"ip netns exec h4j0 ip -6 route add {UL_HOST}/128 "
             f"encap seg6 mode encap segs {SID1} dev h4j0u proto 99")
@@ -1908,7 +1942,7 @@ def test_g() -> None:
     expect(inner_after > inner_before, "G: inner-drop counter incremented",
            f"{inner_before}->{inner_after}")
     host_ok(f"ip netns exec h4j0 ip -6 route del {UL_HOST}/128 proto 99")
-    guest("ip -6 route del 2001:db8:9000::/64 dev eth0 table 100 "
+    guest(f"ip -6 route del 2001:db8:9000::/64 dev {GUEST_UL} table 100 "
           "proto 99", timeout=30)
 
     # Extension headers: classify the observed behavior; an observation is
@@ -1978,8 +2012,9 @@ def main() -> int:
                         choices=("macvlan", "direct"))
     parser.add_argument("--inject", default="",
                         choices=("", "guest-route", "guest-sysctl",
-                                 "guest-boundary-set", "host-route",
-                                 "host-sysctl", "host-boundary-set"))
+                                 "guest-boundary-set", "guest-drain",
+                                 "host-route", "host-sysctl",
+                                 "host-boundary-set"))
     parser.add_argument("--preserve", action="store_true",
                         help="retain lab state instead of cleaning up")
     parser.add_argument("--guest-env", default="",
@@ -1991,6 +2026,11 @@ def main() -> int:
     INJECT = args.inject
     PRESERVE = args.preserve
     GUEST_EXTRA = args.guest_env
+    try:
+        candidate_sha, module_sha, kernel_sha = verify_artifacts()
+    except (OSError, KeyError, ValueError, RuntimeError) as exc:
+        print(f"H4_ARTIFACT_MISMATCH {exc}")
+        return 1
     set_transport(args.transport)
     WORK.mkdir(parents=True, exist_ok=True)
     LOG_FILE = open(LOG, "wb")
@@ -2028,19 +2068,27 @@ def main() -> int:
         record("setup", False, str(exc))
     finally:
         cleanup()
-        if LOG_FILE:
-            LOG_FILE.close()
     passed = sum(1 for r in RESULTS if r["status"] == "PASS")
     failed = sum(1 for r in RESULTS if r["status"] == "FAIL")
     other = sum(1 for r in RESULTS if r["status"] not in ("PASS", "FAIL"))
-    print(f"H4_REHEARSAL_RESULT pass={passed} fail={failed} other={other}")
+    rc = 3 if PRESERVE else (0 if failed == 0 else 1)
+    result_line = f"H4_REHEARSAL_RESULT pass={passed} fail={failed} other={other}"
+    exit_line = f"H4_DRILL_EXIT rc={rc}"
+    print(result_line)
+    print(exit_line)
+    # Keep the result and exit status in the logged evidence as well as stdout.
+    if LOG_FILE:
+        LOG_FILE.write(b"\n" + result_line.encode() + b"\n"
+                       + exit_line.encode() + b"\n")
+        LOG_FILE.flush()
+        LOG_FILE.close()
     SUMMARY.write_text(json.dumps({
         "schema_version": "1.0",
         "phase": "H4",
         "mode": "rehearsal",
-        "candidate": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
-        "malta_module": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
-        "malta_kernel": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
+        "candidate": candidate_sha,
+        "malta_module": module_sha,
+        "malta_kernel": kernel_sha,
         "exact_artifact_malta": "REJECTED relocation overflow; fallback used; not forced",
         "transport": TRANSPORT,
         "guest_env": GUEST_EXTRA,
@@ -2055,7 +2103,9 @@ def main() -> int:
     }, indent=2) + "\n")
     if args.summary_out:
         Path(args.summary_out).write_text(SUMMARY.read_text())
-    return 0 if failed == 0 else 1
+    # Preserve mode is deliberately not a cleanup PASS; a distinct status
+    # prevents an rc-checking caller from treating a live lab as success.
+    return rc
 
 
 if __name__ == "__main__":

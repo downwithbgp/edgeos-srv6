@@ -1,0 +1,695 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4",
+  "mode": "rehearsal",
+  "candidate": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+  "malta_module": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
+  "malta_kernel": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
+  "exact_artifact_malta": "REJECTED relocation overflow; fallback used; not forced",
+  "transport": "macvlan",
+  "guest_env": "",
+  "inject": "",
+  "preserve": false,
+  "aborted": false,
+  "drill_fail": "",
+  "results": [
+    {
+      "test": "A: experimental->guest underlay ICMPv6",
+      "status": "PASS",
+      "detail": "9 ms\n\n--- 2001:db8:9000::1 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2003ms\nrtt min/avg/max/mdev = 1.389/4.951/11.078/4.351 ms"
+    },
+    {
+      "test": "A: guest->experimental underlay ICMPv6",
+      "status": "PASS",
+      "detail": "ng statistics ---\r\n3 packets transmitted, 3 packets received, 0% packet loss\r\nround-trip min/avg/max = 2.262/6.077/13.573 ms\r\n/ # echo QZ663845X4$?\r\nQZ663845X40"
+    },
+    {
+      "test": "A: macvlan transport MTU/mode/link-local suppression",
+      "status": "PASS",
+      "detail": "4: h4j0u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether 32:84:5d:70:6f:74 brd ff:ff:"
+    },
+    {
+      "test": "A: macvlan experimental address without link-local",
+      "status": "PASS",
+      "detail": "4: h4j0u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP group default qlen 1000 link-netns h4host\n    inet6 2001:db8:9000::3/64 scope gl"
+    },
+    {
+      "test": "A: experimental route to ER-X locator",
+      "status": "PASS",
+      "detail": "2001:db8:9001:100::/64 via 2001:db8:9000::1 dev h4j0u proto openr metric 1024 pref medium"
+    },
+    {
+      "test": "A: guest underlay MTU 1430",
+      "status": "PASS",
+      "detail": "/ # ip link show eth0\r\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc pfifo_fast state UP mode DEFAULT group "
+    },
+    {
+      "test": "A: guest route to Jayne locator",
+      "status": "PASS",
+      "detail": "ip -6 route show 2001:db8:9001:200::/64\r\necho QZ663845X6$?\r\n/ # ip -6 route show 2001:db8:9001:200::/64\r\n2001:db8:9001:200::/64 via 2001:db8:9000::3 dev eth0 pr"
+    },
+    {
+      "test": "A: stand-in keeps its existing VXLAN address",
+      "status": "PASS",
+      "detail": "2: vx900j: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN group default qlen 1000\n    inet6 2001:db8:9000::2/64 scope global nodad \n    "
+    },
+    {
+      "test": "A: stand-in has no default route",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "test": "A: stand-in forwarding unchanged",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "test": "A: stand-in FORWARD sentinel never incremented",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "test": "A: no H4_HOSTFWD chain on the stand-in",
+      "status": "PASS",
+      "detail": "absent"
+    },
+    {
+      "test": "A: legacy boundary/SID state",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "B: legacy sender transmitted",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "B: host allow counter incremented",
+      "status": "PASS",
+      "detail": "0->1"
+    },
+    {
+      "test": "B: UDP delivered to Jayne service 1",
+      "status": "PASS",
+      "detail": "RECEIVED 4 bytes from 2001:db8:4000::13 port 40460: h4-b"
+    },
+    {
+      "test": "B: inner UDP captured on Jayne",
+      "status": "PASS",
+      "detail": "4000::13 dst=2001:db8:4000::21 nexthdr=17 hlim=63 tc=0 flow=0xb91f4 plen=12\n INNER_UDP sport=40460 dport=5601 len=12 csum=0xdaab\nSNIFF_RESULT matched=1 wanted=1"
+    },
+    {
+      "test": "B: outer SRH to Jayne End.DT6 captured",
+      "status": "PASS",
+      "detail": "4000::13 dst=2001:db8:4000::21 nexthdr=17 hlim=64 tc=0 flow=0xb91f4 plen=12\r\n INNER_UDP sport=40460 dport=5601 len=12 csum=0xdaab\r\nSNIFF_RESULT matched=1 wanted=1\r\n/ # echo QZ663845X10$?\r\nQZ663845X100"
+    },
+    {
+      "test": "B: TCP server ready",
+      "status": "PASS",
+      "detail": "port 5602 bound"
+    },
+    {
+      "test": "B: TCP bidirectional to Jayne",
+      "status": "PASS",
+      "detail": "RECEIVED 8 bytes: h4-b-tcp\n\r\n/ # sh /test/h4-legacy.sh tcp-client h4e1 2001:db8:4000::21 5602 h4-b-tcp\r\nTCP_REPLY OK\r\n/ # echo QZ663845X12$?\r\nQZ663845X120"
+    },
+    {
+      "test": "C: modern sender transmitted",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "C: ER-X allow counter incremented",
+      "status": "PASS",
+      "detail": "5->6"
+    },
+    {
+      "test": "C: UDP delivered to ER-X service 1",
+      "status": "PASS",
+      "detail": "/dev/null\r\necho QZ663845X1/ # cat /tmp/h4/c-recv.out 2>/dev/null\r\nRECEIVED 4 bytes from 2001:db8:4000::21 port 53955: h4-c\r\n/ # echo QZ663845X17$?\r\nQZ663845X170"
+    },
+    {
+      "test": "C: outer SRH to ER-X End.DT6 captured",
+      "status": "PASS",
+      "detail": "db8:9001:100::1\nINNER_IPV6 src=2001:db8:4000::21 dst=2001:db8:4000::11 nexthdr=17 hlim=64 tc=0 flow=0x9e061 plen=12\n INNER_UDP sport=53955 dport=5611 len=12 csum=0xdbc1\nSNIFF_RESULT matched=1 wanted=1"
+    },
+    {
+      "test": "C: inner UDP captured on ER-X",
+      "status": "PASS",
+      "detail": "7 hlim=63 tc=0 flow=0x9e061 plen=12\r\n INNER_UDP sport=53955 dport=5611 len=12 csum=0xa5eb\r\nSNIFF_RESULT matched=1 wanted=1\r\n/ # echo QZ663845X18$?\r\nQZ663845X180"
+    },
+    {
+      "test": "C: TCP server ready",
+      "status": "PASS",
+      "detail": "port 5612 bound"
+    },
+    {
+      "test": "C: TCP bidirectional to ER-X",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/c-tcp.out 2>/dev/null\r\nRECEIVED 8 bytes: h4-c-tcp\r\n/ # echo QZ663845X22$?\r\nQZ663845X220TCP_REPLY OK"
+    },
+    {
+      "test": "D: multi-segment receiver ready",
+      "status": "PASS",
+      "detail": "READY port=5621"
+    },
+    {
+      "test": "D: multi-segment sender transmitted",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "D: multi-segment delivery",
+      "status": "PASS",
+      "detail": "RECEIVED 4 bytes from 2001:db8:4000::21 port 53145: h4-d"
+    },
+    {
+      "test": "D: ER-X End.X ingress DA/SL",
+      "status": "PASS",
+      "detail": "b8:9001:100::2\r\nINNER_IPV6 src=2001:db8:4000::21 dst=2001:db8:4000::13 nexthdr=17 hlim=64 tc=0 flow=0x2eb15 plen=12\r\n INNER_UDP sport=53145 dport=5621 len=12 csum=0xa908\r\nSNIFF_RESULT matched=2 wanted=2\r\n/ # echo QZ663845X28$?\r\nQZ663845X280"
+    },
+    {
+      "test": "D: terminal DA/SL after End.X",
+      "status": "PASS",
+      "detail": "b8:9001:100::2\r\nINNER_IPV6 src=2001:db8:4000::21 dst=2001:db8:4000::13 nexthdr=17 hlim=64 tc=0 flow=0x2eb15 plen=12\r\n INNER_UDP sport=53145 dport=5621 len=12 csum=0xa908\r\nSNIFF_RESULT matched=2 wanted=2\r\n/ # echo QZ663845X28$?\r\nQZ663845X280"
+    },
+    {
+      "test": "E: service 1 SID selects table 100",
+      "status": "PASS",
+      "detail": "/ # ip -6 route show 2001:db8:9001:100::1/128\r\n2001:db8:9001:100::1  encap seg6local action End.DT6 table 100 dev h4a0 proto 99 metric 1024 "
+    },
+    {
+      "test": "E: service 2 SID selects table 101",
+      "status": "PASS",
+      "detail": "ip -6 route show 2001:db8:9001:100::3/128\r\necho QZ663845X31$?\r\n/ # ip -6 route show 2001:db8:9001:100::3/128\r\n2001:db8:9001:100::3  encap se"
+    },
+    {
+      "test": "E: table 100 points at service 1 veth",
+      "status": "PASS",
+      "detail": "45X32$?\r\n/ # ip -6 route show table 100\r\n2001:db8:4000::/64 dev h4e1i proto 99 metric 1024 pref medium\r\n/ # echo QZ663845X32$?\r\nQZ663845X320"
+    },
+    {
+      "test": "E: table 101 points at service 2 veth",
+      "status": "PASS",
+      "detail": "45X33$?\r\n/ # ip -6 route show table 101\r\n2001:db8:4000::/64 dev h4e2i proto 99 metric 1024 pref medium\r\n/ # echo QZ663845X33$?\r\nQZ663845X330"
+    },
+    {
+      "test": "E: main-table decoy present",
+      "status": "PASS",
+      "detail": " ip -6 route show 2001:db8:4000::/64\r\n2001:db8:4000::/64 dev h4decoyi proto 99 metric 1024 pref medium\r\n/ # echo QZ663845X34$?\r\nQZ663845X340"
+    },
+    {
+      "test": "E: service 1 and 2 senders",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "E: service 1 delivered to table 100",
+      "status": "PASS",
+      "detail": "p/h4/e1.out 2>/dev/null\r\nRECEIVED 5 bytes from 2001:db8:4000::21 port 47173: h4-e1\r\n/ # echo QZ663845X37$?\r\nQZ663845X370"
+    },
+    {
+      "test": "E: service 2 delivered to table 101",
+      "status": "PASS",
+      "detail": "p/h4/e2.out 2>/dev/null\r\nRECEIVED 5 bytes from 2001:db8:4000::22 port 34467: h4-e2\r\n/ # echo QZ663845X38$?\r\nQZ663845X380"
+    },
+    {
+      "test": "E: no cross-service marker delivery",
+      "status": "PASS",
+      "detail": "ev/null\r\necho QZ663845X38$?\r\n/ # cat /tmp/h4/e2.out 2>/dev/null\r\nRECEIVED 5 bytes from 2001:db8:4000::22 port 34467: h4-e2\r\n/ # echo QZ663845X38$?\r\nQZ663845X380"
+    },
+    {
+      "test": "E: service-egress drop sender transmitted",
+      "status": "PASS",
+      "detail": "1 5699 h4-svc-drop\r\nSENT 11 bytes to 2001:db8:eeee::1 port 5699 marker=h4-svc-drop\r\n/ # echo QZ663845X41$?\r\nQZ663845X410"
+    },
+    {
+      "test": "E: service-egress drop counter incremented",
+      "status": "PASS",
+      "detail": "0->1"
+    },
+    {
+      "test": "E: decoy encap route installed",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "E: main-table SID self-test installed",
+      "status": "PASS",
+      "detail": " H4_TRANSFER_ROUTE=0 sh /test/h4-legacy.sh selftest-on\r\nH4_LEGACY_SELFTEST_ON PASS\r\n/ # echo QZ663845X44$?\r\nQZ663845X440"
+    },
+    {
+      "test": "E: main-table SID route present",
+      "status": "PASS",
+      "detail": "1:db8:9001:100::99  encap seg6local action End.DT6 table 254 dev h4a0 proto 99 metric 1024 pref medium\r\n/ # echo QZ663845X45$?\r\nQZ663845X450"
+    },
+    {
+      "test": "E: decoy receiver ready",
+      "status": "PASS",
+      "detail": "READY port=5641"
+    },
+    {
+      "test": "E: table-less SID self-test sender",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "E: decoy path self-test delivered",
+      "status": "PASS",
+      "detail": "RECEIVED 11 bytes from 2001:db8:4000::21 port 45886: h4-selftest"
+    },
+    {
+      "test": "E: decoy SID allow counter incremented",
+      "status": "PASS",
+      "detail": "1"
+    },
+    {
+      "test": "E: decoy inner counter incremented",
+      "status": "PASS",
+      "detail": "1"
+    },
+    {
+      "test": "E: main-table SID self-test removed",
+      "status": "PASS",
+      "detail": "4_TRANSFER_ROUTE=0 sh /test/h4-legacy.sh selftest-off\r\nH4_LEGACY_SELFTEST_OFF PASS\r\n/ # echo QZ663845X53$?\r\nQZ663845X530"
+    },
+    {
+      "test": "E: empty-table sender",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "E: empty table blackholes without decoy fallback",
+      "status": "PASS",
+      "detail": "tmp/h4/e-empty-decoy.out 2>/dev/null\r\necho QZ663845X64$?\r\n/ # cat /tmp/h4/e-empty-decoy.out 2>/dev/null\r\nTIMEOUT port 5642\r\n/ # echo QZ663845X64$?\r\nQZ663845X640"
+    },
+    {
+      "test": "E: table 100 service route restored",
+      "status": "PASS",
+      "detail": "/ # ip -6 route add 2001:db8:4000::/64 dev h4e1i table 100 proto 99\r\n/ # echo QZ663845X65$?\r\nQZ663845X650"
+    },
+    {
+      "test": "E: reverse service 1 delivered",
+      "status": "PASS",
+      "detail": "RECEIVED 7 bytes from 2001:db8:4000::13 port 45894: h4-rev1"
+    },
+    {
+      "test": "E: reverse service 2 delivered",
+      "status": "PASS",
+      "detail": "RECEIVED 7 bytes from 2001:db8:4000::13 port 56659: h4-rev2"
+    },
+    {
+      "test": "E: no cross-service reverse marker delivery",
+      "status": "PASS",
+      "detail": "RECEIVED 7 bytes from 2001:db8:4000::13 port 45894: h4-rev1\n | RECEIVED 7 bytes from 2001:db8:4000::13 port 56659: h4-rev2"
+    },
+    {
+      "test": "E: service-egress allow counter incremented",
+      "status": "PASS",
+      "detail": "11->13"
+    },
+    {
+      "test": "F: withdrawal receiver ready",
+      "status": "PASS",
+      "detail": "port 5661 bound"
+    },
+    {
+      "test": "F: withdrawal stops delivery (explicit TIMEOUT/exit 1)",
+      "status": "PASS",
+      "detail": "exit=1 TIMEOUT port 5661"
+    },
+    {
+      "test": "F: recovery receiver ready",
+      "status": "PASS",
+      "detail": "port 5662 bound"
+    },
+    {
+      "test": "F: restoration recovers delivery",
+      "status": "PASS",
+      "detail": "exit=0 RECEIVED 10 bytes from 2001:db8:4000::13 port 58175: h4-recover"
+    },
+    {
+      "test": "F: PTB receiver ready",
+      "status": "PASS",
+      "detail": "READY port=5663"
+    },
+    {
+      "test": "F: PTB sender transmitted",
+      "status": "PASS",
+      "detail": "SENT 1300 bytes to 2001:db8:4000::11 port 5663 marker=h4-20261201220904-e1126d-ptb-3"
+    },
+    {
+      "test": "F: overlarge datagram not delivered (explicit receiver TIMEOUT/exit 1)",
+      "status": "PASS",
+      "detail": "TIMEOUT port 5663"
+    },
+    {
+      "test": "F: ICMPv6 Packet Too Big independently captured",
+      "status": "PASS",
+      "detail": "946 dport=5663 len=1308 csum=0xe0d1\nFRAME iface=h4j1s len=1294 eth_proto=0x86dd\nOUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0xf0796 plen=1240\n INNER_ICMPV6 type=2 code=0\nSNIFF_RESULT matched=2 wanted=2"
+    },
+    {
+      "test": "F: PMTUD receiver ready",
+      "status": "PASS",
+      "detail": "READY port=5664"
+    },
+    {
+      "test": "F: PMTUD sender transmitted",
+      "status": "PASS",
+      "detail": "SENT 1200 bytes to 2001:db8:4000::11 port 5664 marker=h4-20261201220904-e1126d-pmtud-4"
+    },
+    {
+      "test": "F: PMTUD-sized delivery after restore",
+      "status": "PASS",
+      "detail": "4-e1126d-pmtud-4h4-20261201220904-e1126d-pmtud-4h4-20261201220904-e1126d-pmtud-4h4-20261201220904-e1126d-pmtud-4h4-20261201220904-e1126d-pmtud-4h4-2026120122090"
+    },
+    {
+      "test": "F: unreachable receiver ready",
+      "status": "PASS",
+      "detail": "READY port=5665"
+    },
+    {
+      "test": "F: unreachable sender transmitted",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "F: unreachable destination not delivered (explicit receiver TIMEOUT/exit 1)",
+      "status": "PASS",
+      "detail": "TIMEOUT port 5665"
+    },
+    {
+      "test": "F: ICMPv6 unreachable independently captured",
+      "status": "PASS",
+      "detail": "rt=55583 dport=5665 len=42 csum=0xdbdf\nFRAME iface=h4j1s len=144 eth_proto=0x86dd\nOUTER_IPV6 src=2001:db8:9000::1 dst=2001:db8:4000::21 nexthdr=58 hlim=63 tc=0 flow=0x26860 plen=90\n INNER_ICMPV6 type=1 code=0\nSNIFF_RESULT matched=2 wanted=2"
+    },
+    {
+      "test": "G: host SRv6 injector present",
+      "status": "PASS",
+      "detail": "/home/vadim/edgeos-srv6/.work/h4/host-tools/sr6inject"
+    },
+    {
+      "test": "G: guest MIPS injector present",
+      "status": "PASS",
+      "detail": "6inject && echo INJECTOR_OK\r\nINJECTOR_OK\r\n/ # echo QZ663845X104$?\r\nQZ663845X1040"
+    },
+    {
+      "test": "G: kernel-generated inner control sent",
+      "status": "PASS",
+      "detail": "SENT 9 bytes to 2001:db8:4000::11 port 5700 marker=h4-g-ctrl"
+    },
+    {
+      "test": "G: kernel-generated inner control delivered",
+      "status": "PASS",
+      "detail": "l.out 2>/dev/null\r\nRECEIVED 9 bytes from 2001:db8:4000::21 port 38216: h4-g-ctrl\r\n/ # echo QZ663845X108$?\r\nQZ663845X1080"
+    },
+    {
+      "test": "G: post-decap inner counter incremented",
+      "status": "PASS",
+      "detail": "14->15"
+    },
+    {
+      "test": "G: trusted SRH-bearing injector executed",
+      "status": "PASS",
+      "detail": "NJECTED iface=br-h4 len=134 outer_dst=2001:db8:9001:100::1 srh=1 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-srh"
+    },
+    {
+      "test": "G: allow counter incremented",
+      "status": "PASS",
+      "detail": "17->18"
+    },
+    {
+      "test": "G: trusted SRH-bearing raw injection",
+      "status": "UNSUPPORTED",
+      "detail": "raw SRH frame accepted by the boundary but not decapped by either End.DT6; kernel-generated H4-B/C are the positive controls"
+    },
+    {
+      "test": "G: trusted SRH-less injector executed",
+      "status": "PASS",
+      "detail": "ECTED iface=br-h4 len=112 outer_dst=2001:db8:9001:100::1 srh=0 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-nosrh"
+    },
+    {
+      "test": "G: trusted SRH-less raw injection",
+      "status": "UNSUPPORTED",
+      "detail": "raw SRH-less frame not decapped; recorded limitation"
+    },
+    {
+      "test": "G: untrusted SRH-bearing SID dropped",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/g-untrusted.out 2>/dev/null\r\nTIMEOUT port 5703\r\n/ # echo QZ663845X138$?\r\nQZ663845X1380"
+    },
+    {
+      "test": "G: untrusted-drop counter incremented",
+      "status": "PASS",
+      "detail": "0->1"
+    },
+    {
+      "test": "G: untrusted SRH-less SID dropped",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/g-untrusted-nosrh.out 2>/dev/null\r\nTIMEOUT port 5716\r\n/ # echo QZ663845X147$?\r\nQZ663845X1470"
+    },
+    {
+      "test": "G: SRH-less untrusted-drop counter incremented",
+      "status": "PASS",
+      "detail": "1->2"
+    },
+    {
+      "test": "G: spoofed-source injector executed",
+      "status": "PASS",
+      "detail": "ECTED iface=br-h4 len=136 outer_dst=2001:db8:9001:100::1 srh=1 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-spoof"
+    },
+    {
+      "test": "G: spoofed-source SID dropped",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/g-spoof.out 2>/dev/null\r\nTIMEOUT port 5704\r\n/ # echo QZ663845X156$?\r\nQZ663845X1560"
+    },
+    {
+      "test": "G: spoofed-source drop counter incremented",
+      "status": "PASS",
+      "detail": "0->1"
+    },
+    {
+      "test": "G: unauthorized-locator injector executed",
+      "status": "PASS",
+      "detail": "ED iface=br-h4 len=138 outer_dst=2001:db8:9001:100::98 srh=1 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-locator"
+    },
+    {
+      "test": "G: unauthorized locator SID dropped",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/g-locator.out 2>/dev/null\r\nTIMEOUT port 5705\r\n/ # echo QZ663845X163$?\r\nQZ663845X1630"
+    },
+    {
+      "test": "G: locator-drop counter incremented",
+      "status": "PASS",
+      "detail": "0->2"
+    },
+    {
+      "test": "G: SRH-less unauthorized-locator injector executed",
+      "status": "PASS",
+      "detail": "ce=br-h4 len=120 outer_dst=2001:db8:9001:100::98 srh=0 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-locator-nosrh"
+    },
+    {
+      "test": "G: SRH-less unauthorized locator SID dropped",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/g-locator-nosrh.out 2>/dev/null\r\nTIMEOUT port 5717\r\n/ # echo QZ663845X170$?\r\nQZ663845X1700"
+    },
+    {
+      "test": "G: out-of-documentation injector executed",
+      "status": "PASS",
+      "detail": "INJECTED iface=br-h4 len=110 outer_dst=2001:db8:eeee::1 srh=0 exts=0 sl=0 inner_dst=2001:db8:4000::11 marker=h4-g-doc"
+    },
+    {
+      "test": "G: outside documentation locator dropped",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/g-doc.out 2>/dev/null\r\nTIMEOUT port 5706\r\n/ # echo QZ663845X177$?\r\nQZ663845X1770"
+    },
+    {
+      "test": "G: source-containment counter incremented",
+      "status": "PASS",
+      "detail": "6->7"
+    },
+    {
+      "test": "G: fragmented authorized sender transmitted",
+      "status": "PASS",
+      "detail": "SENT 1800 bytes to 2001:db8:4000::11 port 5711 marker=h4-frag"
+    },
+    {
+      "test": "G: sender-fragmented authorized datagram delivered",
+      "status": "PASS",
+      "detail": "agh4-fragh4-fragh4-fragh4-fragh4-fragh4-fragh4-fragh4-fragh4-fragh4-fragh4-fragh\r\n/ # echo QZ663845X180$?\r\nQZ663845X1800"
+    },
+    {
+      "test": "G: fragmented unauthorized sender transmitted",
+      "status": "PASS",
+      "detail": "SENT 1800 bytes to 2001:db8:4000::11 port 5715 marker=h4-frag-bad"
+    },
+    {
+      "test": "G: sender-fragmented unauthorized SID dropped",
+      "status": "PASS",
+      "detail": "/ # cat /tmp/h4/g-frag-bad.out 2>/dev/null\r\nTIMEOUT port 5715\r\n/ # echo QZ663845X186$?\r\nQZ663845X1860"
+    },
+    {
+      "test": "G: inner-unpermitted sender transmitted",
+      "status": "PASS",
+      "detail": "SENT 10 bytes to 2001:db8:9000::2 port 5712 marker=h4-g-inner"
+    },
+    {
+      "test": "G: inner-drop counter incremented",
+      "status": "PASS",
+      "detail": "0->1"
+    },
+    {
+      "test": "G: Destination Options header dropped after boundary allow",
+      "status": "NATIVE_REJECTION",
+      "detail": "boundary allowed the SID; no delivery; native rejection, not a policy-enforcement claim"
+    },
+    {
+      "test": "G: Hop-by-Hop header dropped before boundary allow",
+      "status": "NOT_QUALIFIED",
+      "detail": "no delivery and no allow-counter increment"
+    },
+    {
+      "test": "G: boundary rule hash captured",
+      "status": "PASS",
+      "detail": ".sh rules-hash\r\n58cb4a178636372ea9e0c0c977e7c427197eb889a0c865b1a5672d59526dba12\r\n/ # echo QZ663845X211$?\r\nQZ663845X2110"
+    },
+    {
+      "test": "teardown guest experimental state",
+      "status": "PASS",
+      "detail": "0 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX\r\nH4_LEGACY_CLEANUP PASS\r\n/ # echo QZ663845X213$?\r\nQZ663845X2130"
+    },
+    {
+      "test": "teardown module drain",
+      "status": "PASS",
+      "detail": "0 references"
+    },
+    {
+      "test": "teardown module removal",
+      "status": "PASS",
+      "detail": "ho H4_MOD\r\r\nULE_ABSENT\r\nH4_MODULE_ABSENT\r\n/ # echo QZ663845X216$?\r\nQZ663845X2160"
+    },
+    {
+      "test": "teardown host SID/service routes removed",
+      "status": "PASS",
+      "detail": "exact routes absent"
+    },
+    {
+      "test": "teardown host SIDs not invocable",
+      "status": "PASS",
+      "detail": "no End/End.X route remains"
+    },
+    {
+      "test": "teardown host remaining forwarding state removed",
+      "status": "PASS",
+      "detail": "no proto 99 route"
+    },
+    {
+      "test": "teardown host settings restored under the boundary",
+      "status": "PASS",
+      "detail": "all.forwarding=0"
+    },
+    {
+      "test": "teardown host experiment interfaces removed",
+      "status": "PASS",
+      "detail": "macvlan removed before the namespace"
+    },
+    {
+      "test": "teardown host macvlan parent promiscuity restored",
+      "status": "PASS",
+      "detail": "info: Using default fan map value (33)\n2: vx900j: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n  "
+    },
+    {
+      "test": "teardown host boundary set verified",
+      "status": "PASS",
+      "detail": "matches the saved exact rule set"
+    },
+    {
+      "test": "teardown host boundary removed after forwarding exposure",
+      "status": "PASS",
+      "detail": "exact chains and jumps absent"
+    },
+    {
+      "test": "teardown host no experimental forwarding exposure",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "test": "teardown host stand-in forwarding unchanged",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "test": "teardown host stand-in default routes unchanged",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "test": "teardown host stand-in has no locator route",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "test": "teardown host FORWARD sentinel never incremented",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "test": "teardown production invariant unchanged: all_forwarding",
+      "status": "PASS",
+      "detail": "1"
+    },
+    {
+      "test": "teardown production invariant unchanged: default_forwarding",
+      "status": "PASS",
+      "detail": "1"
+    },
+    {
+      "test": "teardown production invariant unchanged: all_accept_ra",
+      "status": "PASS",
+      "detail": "1"
+    },
+    {
+      "test": "teardown production invariant unchanged: default_accept_ra",
+      "status": "PASS",
+      "detail": "1"
+    },
+    {
+      "test": "teardown production invariant unchanged: default_routes",
+      "status": "PASS",
+      "detail": "default via fe80::f29f:c2ff:fedf:78db dev enp1s0 proto ra metric 100 pref medium"
+    },
+    {
+      "test": "teardown production invariant unchanged: hostfwd",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "test": "teardown production invariant unchanged: vxlan",
+      "status": "PASS",
+      "detail": "382: vxlan900c: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1"
+    },
+    {
+      "test": "teardown production invariant unchanged: vxlan_addr",
+      "status": "PASS",
+      "detail": "382: vxlan900c: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN group default qlen 1000\n    inet6"
+    },
+    {
+      "test": "teardown production invariant unchanged: vxlan_promisc",
+      "status": "PASS",
+      "detail": "absent"
+    },
+    {
+      "test": "teardown host experimental namespaces",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "test": "teardown",
+      "status": "PASS",
+      "detail": "all experimental state removed"
+    }
+  ],
+  "pass": 131,
+  "fail": 0,
+  "other": 4
+}

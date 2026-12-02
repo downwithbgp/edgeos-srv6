@@ -154,9 +154,9 @@ def try_candidate(label: str, kind: str, mode: str) -> None:
 
     r = nsc(B, f"ip link add link vxb name c0 type {kind} mode {mode}")
     if r.returncode != 0:
-        record(f"{label}: create", False, r.stdout.strip()[:160])
+        record(f"{label}: create", "FAIL", r.stdout.strip()[:160])
         return
-    record(f"{label}: create", True, f"{kind} mode {mode}")
+    record(f"{label}: create", "PASS", f"{kind} mode {mode}")
     nsc(I, "echo 1 > /proc/sys/net/ipv6/conf/default/addr_gen_mode")
     nsc(B, "ip link set c0 netns " + I)
     nsc(I, "ip link set c0 addrgenmode none")
@@ -235,7 +235,9 @@ def main() -> int:
     other = sum(1 for _, s, _ in RESULTS if s not in ("PASS", "FAIL"))
     print(f"VXSEL_RESULT selected={selected} pass={passed} "
           f"fail={failed} other={other}")
-    return 0 if failed == 0 else 1
+    # The rejected candidates' FAIL records are the measurement; success means
+    # a transport that delivers SID-addressed transit frames was selected.
+    return 0 if selected else 1
 
 
 if __name__ == "__main__":

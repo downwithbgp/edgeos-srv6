@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "phase": "H4",
   "mode": "physical-mutation-plan",
-  "status": "PREPARED \u2014 OWNER AUTHORIZATION REQUIRED",
+  "status": "PREPARED — OWNER AUTHORIZATION REQUIRED",
   "physical_executed": false,
   "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
   "candidate": {
@@ -12,7 +12,7 @@
   },
   "transport": {
     "selected": "macvlan private on vxlan900c, moved into h4j0 as h4j0u",
-    "rejected": "IPvlan L2 \u2014 cannot deliver SID-addressed transit frames (ipvlan_handle_mode_l2 dispatches by destination L3 address)",
+    "rejected": "IPvlan L2 — cannot deliver SID-addressed transit frames (ipvlan_handle_mode_l2 dispatches by destination L3 address)",
     "evidence": "manifests/h4/evidence/r2-transport-selection.log",
     "vxlan_configuration_changed": false,
     "initial_ns_forwarding_changed": false,
@@ -27,7 +27,12 @@
     "ERX_UL_LOCAL": "ER-X experimental underlay address (<PROTECTED>/64)",
     "ERX_UL_PEER": "experimental underlay peer = the Jayne macvlan address",
     "JAYNE_OVERLAY": "Jayne h4j0u macvlan address in the existing lab /64",
-    "JAYNE_PARENT": "existing vxlan900c lab address (unchanged)"
+    "JAYNE_PARENT": "existing vxlan900c lab address (unchanged)",
+    "SID": "authorized ER-X SID under the experimental locator (/128); SID1/SID3 are the concrete End.DT6 instances, SID4 the unreachable-drill instance",
+    "SIDX": "ER-X multi-segment End.X SID under the experimental locator (/128)",
+    "JSID": "authorized Jayne SID under the experimental locator (/128); JSID1/JSID3 are the concrete End.DT6 instances",
+    "JSIDX": "Jayne multi-segment End.X SID under the experimental locator (/128)",
+    "SERVICE": "service prefix 2001:db8:4000::/64 reachable only through the SIDs"
   },
   "mutations": [
     {
@@ -44,28 +49,30 @@
       "failure": "abort before any SID/route; leave the module state recorded",
       "authorization": "owner: module load/remove on the production ER-X",
       "rehearsal": [
-        "X1"
+        "build_initramfs",
+        "start_guest",
+        "cleanup_guest"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "X2-sysctl",
       "target": "erx",
       "namespace": "initial",
       "object": "sysctl",
-      "identity": "net.ipv6.conf.all.{forwarding,seg6_enabled}, net.ipv6.conf.default.{forwarding,seg6_enabled}, net.ipv6.conf.ERX_UNDERLAY.{forwarding,seg6_enabled}",
+      "identity": "net.ipv6.conf.all.forwarding, net.ipv6.conf.ERX_UNDERLAY.forwarding (seg6_enabled and default.* recorded, unchanged)",
       "before": "recorded verbatim (values supplied outside Git)",
-      "intended": "all.forwarding=1, all.seg6_enabled=1, ERX_UNDERLAY.forwarding=1, ERX_UNDERLAY.seg6_enabled=1; default.* never changed",
+      "intended": "all.forwarding=1 and ERX_UNDERLAY.forwarding=1; all.seg6_enabled and ERX_UNDERLAY.seg6_enabled unchanged (matrix S0 0/0 passes every path; no global SRH reception is needed); default.* never changed",
       "ownership": "experiment (restored)",
-      "security": "global SRH reception and IPv6 forwarding are enabled on the ER-X while the exact boundary is installed; the stock-core residual remains unwaived",
+      "security": "global IPv6 forwarding is enabled on the ER-X while the exact boundary is installed; no global SRH-reception exposure; the stock-core residual remains unwaived",
       "cleanup": "restore every recorded value while the boundary remains",
       "failure": "RETAIN the boundary and stop; report TEARDOWN_RETAINED",
-      "authorization": "owner: global forwarding/SRH-reception exposure",
+      "authorization": "owner: global IPv6 forwarding exposure",
       "rehearsal": [
         "setup_sysctls",
         "restore_settings"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "X3-tunsrc",
@@ -73,18 +80,18 @@
       "namespace": "initial",
       "object": "tunnel-source",
       "identity": "ip sr tunsrc",
-      "before": "recorded (shared state; likely ::)",
-      "intended": "set to the ER-X experimental underlay address so encapsulation uses it",
+      "before": "recorded (shared state)",
+      "intended": "unchanged (matrix: tunsrc unset passes every path; the rehearsal sets it as the maximum superset)",
       "ownership": "experiment (shared state, restored)",
-      "security": "the tunnel source is shared daemon state; the exposure is the experimental underlay address while set",
-      "cleanup": "restore the recorded value; verify",
-      "failure": "RETAIN and stop",
-      "authorization": "owner: shared tunnel-source state change",
+      "security": "no shared tunnel-source state is changed",
+      "cleanup": "verify the recorded value is unchanged",
+      "failure": "abort if the recorded value cannot be read",
+      "authorization": "owner: none (no change)",
       "rehearsal": [
         "setup_sysctls",
         "restore_settings"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "X4-overlay-mtu",
@@ -103,7 +110,7 @@
         "setup_sysctls",
         "restore_settings"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "X5-topology",
@@ -122,7 +129,7 @@
         "create_topology",
         "cleanup_topology"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "X6-addresses",
@@ -140,7 +147,7 @@
       "rehearsal": [
         "create_topology"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "X7-routes-sids",
@@ -162,7 +169,7 @@
         "verify_sids_absent",
         "remove_remaining_routes"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "X8-boundary",
@@ -182,7 +189,7 @@
         "verify_boundary",
         "remove_boundary"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
       "rules": [
         "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -d SID/128 -m comment --comment h4-allow-SID -j ACCEPT   (SID1,SID3,SIDX,SID4)",
         "-A H4_BOUNDARY -i ERX_UNDERLAY -d 2001:db8:9001:100::/64 -m comment --comment h4-locator-drop -j DROP",
@@ -194,12 +201,6 @@
         "-A H4_BOUNDARY -i h4e1i -d ff00::/8 -m comment --comment h4-svc-mcast-h4e1i -j ACCEPT",
         "-A H4_BOUNDARY -i h4e1i -d fe80::/10 -m comment --comment h4-svc-ll-h4e1i -j ACCEPT",
         "-A H4_BOUNDARY -i h4e1i -d 2001:db8:4e01::/64 -m comment --comment h4-svc-link-h4e1i -j ACCEPT",
-        "-A H4_BOUNDARY -i h4e1i    -m comment --comment h4-svc-drop-h4e1i -j DROP",
-        "-A H4_BOUNDARY -i h4e2i    -m comment --comment h4-svc-drop-h4e2i -j DROP",
-        "-A H4_BOUNDARY -i h4decoyi -m comment --comment h4-svc-drop-h4decoyi -j DROP",
-        "-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN",
-        "-A H4_BOUNDARY -i ERX_UNDERLAY -p ipv6-icmp --icmpv6-type 135 -m comment --comment h4-nd-solicit -j RETURN",
-        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -m comment --comment h4-source-contain -j DROP",
         "-A H4_BOUNDARY -i h4e2i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4e2i -j ACCEPT",
         "-A H4_BOUNDARY -i h4e2i -d ff00::/8 -m comment --comment h4-svc-mcast-h4e2i -j ACCEPT",
         "-A H4_BOUNDARY -i h4e2i -d fe80::/10 -m comment --comment h4-svc-ll-h4e2i -j ACCEPT",
@@ -207,7 +208,13 @@
         "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4decoyi -j ACCEPT",
         "-A H4_BOUNDARY -i h4decoyi -d ff00::/8 -m comment --comment h4-svc-mcast-h4decoyi -j ACCEPT",
         "-A H4_BOUNDARY -i h4decoyi -d fe80::/10 -m comment --comment h4-svc-ll-h4decoyi -j ACCEPT",
-        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -m comment --comment h4-svc-link-h4decoyi -j ACCEPT"
+        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -m comment --comment h4-svc-link-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e1i    -m comment --comment h4-svc-drop-h4e1i -j DROP",
+        "-A H4_BOUNDARY -i h4e2i    -m comment --comment h4-svc-drop-h4e2i -j DROP",
+        "-A H4_BOUNDARY -i h4decoyi -m comment --comment h4-svc-drop-h4decoyi -j DROP",
+        "-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN",
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -p ipv6-icmp --icmpv6-type 135 -m comment --comment h4-nd-solicit -j RETURN",
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -m comment --comment h4-source-contain -j DROP"
       ],
       "jumps": [
         "-I PREROUTING 1 -j H4_BOUNDARY"
@@ -230,7 +237,7 @@
         "install_boundary",
         "remove_boundary"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
       "rules": [
         "-A H4_INNER -i ERX_UNDERLAY -d 2001:db8:4000::/64 -o h4e1i -m comment --comment h4-inner-svc1 -j ACCEPT",
         "-A H4_INNER -i ERX_UNDERLAY -d 2001:db8:4000::/64 -o h4e2i -m comment --comment h4-inner-svc2 -j ACCEPT",
@@ -261,7 +268,7 @@
         "transport_cmds",
         "teardown_host"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "J2-namespaces",
@@ -280,7 +287,7 @@
         "setup_host",
         "cleanup_host"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "J3-h4j0-sysctl",
@@ -299,7 +306,7 @@
         "setup_host",
         "teardown_host"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "J4-h4j0-tunsrc",
@@ -318,7 +325,7 @@
         "setup_host",
         "teardown_host"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "J5-h4j0-routes",
@@ -338,14 +345,14 @@
         "setup_host",
         "teardown_host"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "J6-h4j0-boundary",
       "target": "jayne",
       "namespace": "h4j0",
       "object": "firewall",
-      "identity": "mangle H4_BOUNDARY (+ PREROUTING jump) and filter H4_INNER (+ FORWARD jump) in h4j0",
+      "identity": "mangle H4_BOUNDARY (+ PREROUTING jump) in h4j0",
       "before": "absent",
       "intended": "installed and verified before the SIDs",
       "ownership": "experiment",
@@ -358,7 +365,7 @@
         "save_h4j0_rules",
         "teardown_host"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
       "rules": [
         "-A H4_BOUNDARY -i h4j0u -s ERX_UL_PEER -d JSID/128 -m comment --comment h4-allow-JSID -j ACCEPT  (JSID1,JSID3,JSIDX)",
         "-A H4_BOUNDARY -i h4j0u -s JAYNE_OVERLAY -d SID/128 -m comment --comment h4-nextseg-SID -j ACCEPT  (SID1,SID3)",
@@ -368,23 +375,48 @@
         "-A H4_BOUNDARY -d JAYNE_OVERLAY/128 -m comment --comment h4-underlay-local -j RETURN",
         "-A H4_BOUNDARY -d ERX_UL_PEER/128 -m comment --comment h4-underlay-peer -j RETURN",
         "-A H4_BOUNDARY -i h4j1i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4j1i -j ACCEPT",
-        "-A H4_BOUNDARY -i h4j2i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4j2i -j ACCEPT",
-        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4decoyi -j ACCEPT",
         "-A H4_BOUNDARY -i h4j1i -d ff00::/8 -m comment --comment h4-svc-mcast-h4j1i -j ACCEPT",
         "-A H4_BOUNDARY -i h4j1i -d fe80::/10 -m comment --comment h4-svc-ll-h4j1i -j ACCEPT",
-        "-A H4_BOUNDARY -i h4j1i -d 2001:db8:4a01::/64 -m comment --comment h4-svc-link-h4j1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j2i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4j2i -j ACCEPT",
         "-A H4_BOUNDARY -i h4j2i -d ff00::/8 -m comment --comment h4-svc-mcast-h4j2i -j ACCEPT",
         "-A H4_BOUNDARY -i h4j2i -d fe80::/10 -m comment --comment h4-svc-ll-h4j2i -j ACCEPT",
-        "-A H4_BOUNDARY -i h4j2i -d 2001:db8:4a02::/64 -m comment --comment h4-svc-link-h4j2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4decoyi -j ACCEPT",
         "-A H4_BOUNDARY -i h4decoyi -d ff00::/8 -m comment --comment h4-svc-mcast-h4decoyi -j ACCEPT",
         "-A H4_BOUNDARY -i h4decoyi -d fe80::/10 -m comment --comment h4-svc-ll-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j1i -d 2001:db8:4a01::/64 -m comment --comment h4-svc-link-h4j1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j2i -d 2001:db8:4a02::/64 -m comment --comment h4-svc-link-h4j2i -j ACCEPT",
         "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -m comment --comment h4-svc-link-h4decoyi -j ACCEPT",
         "-A H4_BOUNDARY -i h4j1i -m comment --comment h4-svc-drop-h4j1i -j DROP",
         "-A H4_BOUNDARY -i h4j2i -m comment --comment h4-svc-drop-h4j2i -j DROP",
         "-A H4_BOUNDARY -i h4decoyi -m comment --comment h4-svc-drop-h4decoyi -j DROP",
         "-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN",
         "-A H4_BOUNDARY -i h4j0u -p ipv6-icmp --icmpv6-type 135 -m comment --comment h4-nd-solicit -j RETURN",
-        "-A H4_BOUNDARY -i h4j0u -s ERX_UL_PEER -m comment --comment h4-source-contain -j DROP",
+        "-A H4_BOUNDARY -i h4j0u -s ERX_UL_PEER -m comment --comment h4-source-contain -j DROP"
+      ],
+      "jumps": [
+        "-I PREROUTING 1 -j H4_BOUNDARY"
+      ]
+    },
+    {
+      "id": "J7-h4j0-inner",
+      "target": "jayne",
+      "namespace": "h4j0",
+      "object": "firewall",
+      "identity": "filter H4_INNER (+ FORWARD jump) in h4j0",
+      "before": "absent",
+      "intended": "installed and verified before the SIDs",
+      "ownership": "experiment",
+      "security": "post-decapsulation inner policy: only the service prefix and the locators are reachable from the underlay",
+      "cleanup": "delete the saved exact rule set after the routes; retain on mismatch",
+      "failure": "retain and stop",
+      "authorization": "owner: none beyond the namespace",
+      "rehearsal": [
+        "setup_host",
+        "save_h4j0_rules",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
+      "rules": [
         "-A H4_INNER -i h4j0u -d 2001:db8:4000::/64 -o h4j1i -m comment --comment h4-inner-h4j1i -j ACCEPT",
         "-A H4_INNER -i h4j0u -d 2001:db8:4000::/64 -o h4j2i -m comment --comment h4-inner-h4j2i -j ACCEPT",
         "-A H4_INNER -i h4j0u -d 2001:db8:4000::/64 -o h4decoyi -m comment --comment h4-inner-h4decoyi -j ACCEPT",
@@ -393,7 +425,6 @@
         "-A H4_INNER -i h4j0u -m comment --comment h4-inner-drop -j DROP"
       ],
       "jumps": [
-        "-I PREROUTING 1 -j H4_BOUNDARY",
         "-I FORWARD 1 -j H4_INNER"
       ]
     },
@@ -405,7 +436,7 @@
       "identity": "filter FORWARD policy DROP + counted sentinel h4-host-fwd-sentinel",
       "before": "rehearsal-only",
       "intended": "prove no H4 traffic is forwarded by the initial namespace",
-      "ownership": "rehearsal only \u2014 NOT a physical mutation",
+      "ownership": "rehearsal only — NOT a physical mutation",
       "security": "assertion of the confinement claim",
       "cleanup": "with the stand-in namespace",
       "failure": "n/a (assertion fails the rehearsal)",
@@ -415,7 +446,7 @@
         "test_a",
         "teardown_host"
       ],
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     }
   ],
   "assertions": [
@@ -425,7 +456,7 @@
       "object": "initial-ns forwarding",
       "identity": "net.ipv6.conf.all.forwarding, default.forwarding",
       "claim": "unchanged from the recorded value",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "A2",
@@ -433,7 +464,7 @@
       "object": "initial-ns accept_ra",
       "identity": "net.ipv6.conf.all/default.accept_ra",
       "claim": "unchanged",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "A3",
@@ -441,7 +472,7 @@
       "object": "initial-ns default route",
       "identity": "ip -6 route show default (RA-volatile fields normalised)",
       "claim": "unchanged",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "A4",
@@ -449,7 +480,7 @@
       "object": "initial-ns SID/locator/forward chain",
       "identity": "no 2001:db8:9001 route, no H4_HOSTFWD chain",
       "claim": "absent",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "A5",
@@ -457,7 +488,7 @@
       "object": "vxlan900c",
       "identity": "flags, promiscuity, MTU, addresses, permanent FDB",
       "claim": "unchanged (promiscuity is transient while the macvlan exists)",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log,manifests/h4/evidence/r2-vxlan-attachment.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "A6",
@@ -465,7 +496,7 @@
       "object": "stand-in FORWARD sentinel",
       "identity": "h4-host-fwd-sentinel counter",
       "claim": "never increments",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "A7",
@@ -473,7 +504,7 @@
       "object": "production policy",
       "identity": "pre-existing chains/policies outside H4_*",
       "claim": "unchanged; no blanket flush and no positional deletion",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     {
       "id": "A8",
@@ -481,7 +512,7 @@
       "object": "module reference drainage",
       "identity": "/proc/modules refcount for srv6_core",
       "claim": "0 before the normal rmmod; never forced",
-      "evidence": "manifests/h4/evidence/r2-full-macvlan.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     }
   ],
   "cleanup_order": [
@@ -508,10 +539,20 @@
     "drain_failure": "RETAIN propagates as a failed cleanup; never converted to success by a generic handler"
   },
   "evidence": {
-    "full_macvlan_rehearsal": "manifests/h4/evidence/r2-full-macvlan.log",
+    "full_macvlan_rehearsal": "manifests/h4/evidence/r2-qualify-full-1.log",
     "transport_selection": "manifests/h4/evidence/r2-transport-selection.log",
     "attachment_qualification": "manifests/h4/evidence/r2-vxlan-attachment.log",
     "guest_teardown": "manifests/h4/evidence/r2-guest-teardown.log",
     "direct_mode_reference": "manifests/h4/evidence/r2-full-direct.log"
+  },
+  "failure_evidence": {
+    "route_removal_failure": "manifests/h4/evidence/r2-drill-route-host.log",
+    "sysctl_restoration_failure": "manifests/h4/evidence/r2-drill-sysctl-host.log",
+    "boundary_set_mismatch": "manifests/h4/evidence/r2-drill-boundary-host.log",
+    "module_reference_not_drained": "manifests/h4/evidence/r2-drill-drain.log",
+    "partial_setup": "manifests/h4/evidence/r2-drill-partial-after.log",
+    "abort_mode": "manifests/h4/evidence/r2-drill-abort.log",
+    "preserve_mode": "manifests/h4/evidence/r2-drill-preserve.log",
+    "drain_failure": "manifests/h4/evidence/r2-drill-drain.log"
   }
 }

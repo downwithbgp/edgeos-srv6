@@ -130,9 +130,10 @@ retains evidence and the lab state for inspection instead of silently deleting i
 
 ## 4. ER-X global-setting matrix
 
-The matrix uses the direct-mode ER-X guest with the qualified Malta module and runs
-H4-B..H4-F for each combination. The guest records and restores the baseline; the matrix
-wrapper captures the guest `seg6_enabled`/forwarding values.
+The matrix uses the macvlan ER-X guest with the qualified Malta module and runs H4-B..H4-D
+for the seg6 combinations and H4-B..H4-C for forwarding/tunsrc; the guest records and
+restores the baseline; the matrix wrapper captures the guest `seg6_enabled`/forwarding
+values.
 
 | Combination | `all.seg6_enabled` | ingress `seg6_enabled` |
 |---|---:|---:|

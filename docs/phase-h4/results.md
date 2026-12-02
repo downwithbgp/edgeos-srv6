@@ -25,8 +25,9 @@ transport reassessment is in [`transport-reassessment.md`](transport-reassessmen
 
 - Exact vendor artifact probe on the `-UBNT` Malta kernel: **rejected** with
   `relocation overflow`; not forced; H3 Malta reference fallback used.
-- **Two hardened full runs: 98 pass / 0 fail / 4 classified observations each; 12 repeated
-  H4-F checkpoints: 184 pass / 0 fail (180 H4-F records plus 4 teardown records).**
+- **Two clean R2 macvlan/VXLAN full runs: 131 pass / 0 fail / 4 classified observations
+  each; 12 repeated H4-F checkpoints: 184 pass / 0 fail (180 H4-F records plus 4
+  teardown records).** The two pre-R2 hardened runs (98/0/4) remain preserved as history.
 - Minimal reproduction: T0 SR-III-C connected positive control **5/0**; T1 minimal H4
   external ingress **7/0**; forwarding/seg6 probe **6/0**.
 - Abort/preserve drill: **`H4_ABORTED checkpoint=H4-B`** with verified teardown
@@ -72,7 +73,7 @@ the exact artifact remains rejected by Malta and is never forced. Details:
 | H4_DISCOVERY | PASS |
 | H4_TRANSPORT | PREPARED — owner approval and single-peer confirmation pending |
 | H4_HARNESS | **PASS** |
-| H4_REHEARSAL | **PASS — two hardened runs + 12×H4-F** |
+| H4_REHEARSAL | **PASS — two R2 runs + 12×H4-F** |
 | H4_SECURITY | PREPARED — production-firewall and residual authorization required |
 | H4_RUNBOOK | PREPARED — EXECUTABLE; physical execution awaiting authorization |
 | H4_OWNER_GATE | **PREPARED — AWAITING OWNER** |

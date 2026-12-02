@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -101,6 +102,18 @@ def run_case(name: str, guest_env: str, only: str, skip_build: bool,
     else:
         result["pass"] = result["fail"] = result["other"] = None
         result["paths"]["summary"] = "MISSING"
+    observed: dict[str, str] = {}
+    try:
+        text = log.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        text = ""
+    for line in text.splitlines():
+        match = re.search(
+            r"H4_GUEST_SETTINGS (SEG6_ALL|SEG6_UL|FWD_ALL|FWD_UL|TUNSRC)=(\S+)",
+            line)
+        if match:
+            observed[match.group(1)] = match.group(2)
+    result["observed"] = observed
     (OUT / f"{name}.result.json").write_text(
         json.dumps(result, indent=2) + "\n")
     return result
@@ -142,9 +155,14 @@ def main() -> int:
         print(f"MATRIX_RESULT {result['case']:<{width}} "
               f"pass={result['pass']} fail={result['fail']} "
               f"other={result['other']}")
+        if result.get("observed"):
+            print("  observed " + " ".join(
+                f"{key}={value}" for key, value in sorted(result["observed"].items())))
         for path, status in sorted(result["paths"].items()):
             print(f"  {path}: {status}")
-    return 0 if all(r["fail"] == 0 for r in results) else 1
+    # The matrix measures; an expected negative (F00-T1) is data, not a
+    # driver failure.  The exit status only says every case completed.
+    return 0 if all(r["pass"] is not None for r in results) else 1
 
 
 if __name__ == "__main__":

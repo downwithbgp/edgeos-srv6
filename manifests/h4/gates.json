@@ -20,8 +20,8 @@
     },
     "H4_TRANSPORT": {
       "status": "PREPARED",
-      "scope": "existing isolated lab VXLAN reassessed read-only and selected unmodified; VNI/remote/MTU/firewall unchanged; temporary-new-VXLAN fallback; owner single-peer confirmation and firewall/forwarding authorization pending",
-      "evidence": "docs/phase-h4/transport-reassessment.md,docs/phase-h4/topology.md"
+      "scope": "existing isolated lab VXLAN reassessed read-only and used unmodified; namespace-confined macvlan private attach on vxlan900c with transient parent promiscuity; no initial-ns forwarding, accept_ra, default-route or H4_HOSTFWD change on Jayne; owner single-peer confirmation, ER-X firewall/global-forwarding authorization and the transient attach pending",
+      "evidence": "docs/phase-h4/transport-reassessment.md,docs/phase-h4/topology.md,manifests/h4/evidence/r2-transport-selection.log"
     },
     "H4_HARNESS": {
       "status": "PASS",
@@ -30,12 +30,12 @@
     },
     "H4_REHEARSAL": {
       "status": "PASS",
-      "scope": "Malta 4.14.54 reference + host native 6.8: two hardened full runs, 98 pass / 0 fail / 4 classified observations each, plus 12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records); the original negative-receiver/serial flake (90/2/4) is preserved and reproduced with a deliberately delayed receiver start; exact vendor artifact rejected by Malta loader, fallback used, not forced",
-      "evidence": "manifests/h4/evidence/rehearsal-hardened.log,manifests/h4/evidence/rehearsal-hardened-repeat.log,manifests/h4/evidence/rehearsal-f-stress.log,manifests/h4/evidence/rehearsal-flake.log,manifests/h4/evidence/rehearsal-flake-repro.log,manifests/h4/evidence/exact-artifact-probe.log"
+      "scope": "Malta 4.14.54 reference + host native 6.8: two clean R2 full runs at 131 pass / 0 fail / 4 classified observations each; complete seg6/forwarding/tunsrc matrix (S0-S3 46/0; F00 33/8 as designed; F11 41/0); abort, preserve (exit 3), partial-setup (before/after boundary), route-removal, sysctl-restoration, boundary-set-mismatch and module-drain drills with fail-closed retention; exact vendor artifact rejected by the Malta loader, fallback used, not forced",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log,manifests/h4/evidence/r2-qualify-full-2.log,manifests/h4/evidence/r2-sysctl-matrix.log,manifests/h4/evidence/r2-transport-selection.log,manifests/h4/evidence/r2-drill-abort.log,manifests/h4/evidence/r2-drill-preserve.log,manifests/h4/evidence/r2-drill-drain.log"
     },
     "H4_SECURITY": {
       "status": "PREPARED",
-      "scope": "source-restricted mangle-PREROUTING allowlist, locator/source drops, service-egress policy before the seg6 input redirect, post-decap inner policy, SRH-less/fragment/extension-header accounting, namespace containment, stock-core residual; separate ER-X production-firewall, Jayne host-FORWARD and validator-residual authorization required; no waiver",
+      "scope": "source-restricted mangle-PREROUTING allowlist, locator/source drops, service-egress policy before the seg6 input redirect, post-decap inner policy, SRH-less/fragment/extension-header accounting, namespace containment, stock-core residual; no Jayne initial-ns forwarding/H4_HOSTFWD change; separate ER-X production-firewall and validator-residual authorization required; no waiver",
       "evidence": "docs/phase-h4/security-boundary.md,docs/phase-h4/root-cause.md"
     },
     "H4_RUNBOOK": {
@@ -44,7 +44,7 @@
       "evidence": "docs/phase-h4/runbook.md"
     },
     "H4_OWNER_GATE": {
-      "status": "PREPARED \u2014 AWAITING OWNER",
+      "status": "PREPARED — AWAITING OWNER",
       "scope": "final physical authorization request prepared; physical execution is not authorized and the H4 owner gate is not passed",
       "evidence": "docs/phase-h4/results.md,docs/phase-h4/runbook.md"
     },

@@ -3,8 +3,9 @@
 Status: **PASS — OFF-DEVICE. PHYSICAL EXECUTION NOT AUTHORIZED. THE OWNER GATE IS
 PREPARED — AWAITING OWNER.**
 
-Two hardened final-harness runs pass at 98/0/4; 12 repeated H4-F checkpoints pass at
-184/0 (180 H4-F records plus 4 teardown records). One intermediate final-harness attempt is preserved and classified as an H4-F
+Two clean R2 macvlan/VXLAN full rehearsals pass at 131/0/4; the pre-R2 hardened runs
+(98/0/4) remain recorded below. 12 repeated H4-F checkpoints pass at 184/0 (180 H4-F
+records plus 4 teardown records). One intermediate final-harness attempt is preserved and classified as an H4-F
 negative-receiver/serial flake (90/2/4; the PTB and unreachable ICMPv6 controls passed; the
 negative receiver files were empty). The flake is not counted as a PASS. The
 negative-receiver readiness/output residual is resolved: READY is published only after
@@ -121,10 +122,15 @@ log remains preserved unchanged. The reproduction is reproducible from the tree 
 
 | Run | Result | Evidence |
 |---|---|---|
-| Full rehearsal, hardened run 1 | **98 pass / 0 fail / 4 observations** | [`evidence/rehearsal-hardened.log`](../../manifests/h4/evidence/rehearsal-hardened.log) |
-| Full rehearsal, hardened run 2 | **98 pass / 0 fail / 4 observations** | [`evidence/rehearsal-hardened-repeat.log`](../../manifests/h4/evidence/rehearsal-hardened-repeat.log) |
+| Full rehearsal, R2 run 1 (macvlan/VXLAN) | **131 pass / 0 fail / 4 observations** | [`evidence/r2-qualify-full-1.log`](../../manifests/h4/evidence/r2-qualify-full-1.log) |
+| Full rehearsal, R2 run 2 (macvlan/VXLAN) | **131 pass / 0 fail / 4 observations** | [`evidence/r2-qualify-full-2.log`](../../manifests/h4/evidence/r2-qualify-full-2.log) |
+| Full rehearsal, pre-R2 hardened run 1 | **98 pass / 0 fail / 4 observations** | [`evidence/rehearsal-hardened.log`](../../manifests/h4/evidence/rehearsal-hardened.log) |
+| Full rehearsal, pre-R2 hardened run 2 | **98 pass / 0 fail / 4 observations** | [`evidence/rehearsal-hardened-repeat.log`](../../manifests/h4/evidence/rehearsal-hardened-repeat.log) |
 | Repeated H4-F checkpoints (12) | **184 pass / 0 fail / 0 other** (180 H4-F records plus 4 teardown); explicit TIMEOUT/exit 1 in every negative case | [`evidence/rehearsal-f-stress.log`](../../manifests/h4/evidence/rehearsal-f-stress.log) |
-| Abort/preserve drill | **`H4_ABORTED checkpoint=H4-B`; verified teardown** | [`evidence/abort-drill.log`](../../manifests/h4/evidence/abort-drill.log) |
+| Abort drill (R2) | **`H4_ABORTED checkpoint=H4-B`; verified teardown** | [`evidence/r2-drill-abort.log`](../../manifests/h4/evidence/r2-drill-abort.log) |
+| Preserve-mode drill (R2) | exit 3; lab state retained and snapshotted | [`evidence/r2-drill-preserve.log`](../../manifests/h4/evidence/r2-drill-preserve.log), [snapshot](../../manifests/h4/evidence/r2-drill-preserve-state.snapshot.txt) |
+| Failure drills (R2) | partial setup (before/after boundary), route-removal guest+host, sysctl-restoration guest+host, boundary-set mismatch guest+host, module-drain: all fail closed and retain the boundary | [`evidence/r2-drill-*`](../../manifests/h4/evidence/) |
+| Abort drill (pre-R2) | **`H4_ABORTED checkpoint=H4-B`; verified teardown** | [`evidence/abort-drill.log`](../../manifests/h4/evidence/abort-drill.log) |
 | Pre-hardening clean run 1 | 92 pass / 0 fail / 4 observations | [`evidence/rehearsal.log`](../../manifests/h4/evidence/rehearsal.log) |
 | Pre-hardening clean run 2 | 92 pass / 0 fail / 4 observations | [`evidence/rehearsal-repeat.log`](../../manifests/h4/evidence/rehearsal-repeat.log) |
 | Original intermediate attempt (classified flake) | 90 pass / 2 fail / 4 observations; the PTB/unreach ICMPv6 controls passed; the negative receiver files were empty | [`evidence/rehearsal-flake.log`](../../manifests/h4/evidence/rehearsal-flake.log) |
@@ -157,8 +163,9 @@ Classified observations (not PASSes):
 ## 6. Assessment
 
 The off-device H4 rehearsal passes with all mandatory assertions green under the hardened
-receiver, and it is repeatable from a freshly initialized lab: two full runs at 98/0/4 and
-12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is
+receiver, and it is repeatable from a freshly initialized lab: two R2 full runs at
+131/0/4 and 12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown
+records). The negative-receiver readiness/output residual is
 resolved; the original flake remains preserved and is reproduced with a delayed start. The
 candidate is unchanged; the exact artifact remains rejected by Malta and is never forced.
 The stock-core validator residual remains unwaived. No physical execution is authorized and

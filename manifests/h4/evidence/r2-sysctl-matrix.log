@@ -1,47 +1,39 @@
-H4-R2 ER-X seg6_enabled / forwarding / tunnel-source matrix
-reference build: H3 Malta 4.14.54 srv6_core.ko (the exact vendor artifact
-cannot load on Malta: relocation overflow, not forced)
-disposable guest + disposable host namespaces; no physical ER-X touched
-
-CASE F00-T1  env: H4_ALL_FORWARD=0 H4_UL_FORWARD=0 H4_SKIP_TUNSRC=0
-  observed: SEG6_ALL=1 | SEG6_UL=1 | FWD_ALL=0 | FWD_UL=0 | TUNSRC=2001:db8:9000::1
-  result: pass=33 fail=8 other=0
-    End.DT6 (ER-X): FAIL
-    encapsulation/End.DT6 (Jayne): FAIL
-
-CASE F11-T1  env: H4_ALL_FORWARD=1 H4_UL_FORWARD=1 H4_SKIP_TUNSRC=0
-  observed: SEG6_ALL=1 | SEG6_UL=1 | FWD_ALL=1 | FWD_UL=1 | TUNSRC=2001:db8:9000::1
-  result: pass=41 fail=0 other=0
-    End.DT6 (ER-X): PASS
-    encapsulation/End.DT6 (Jayne): PASS
-
-CASE F11-T0  env: H4_ALL_FORWARD=1 H4_UL_FORWARD=1 H4_SKIP_TUNSRC=1
-  observed: SEG6_ALL=1 | SEG6_UL=1 | FWD_ALL=1 | FWD_UL=1 | TUNSRC=::
-  result: pass=41 fail=0 other=0
-    End.DT6 (ER-X): PASS
-    encapsulation/End.DT6 (Jayne): PASS
-
-CONCLUSION (minimum necessary ER-X settings)
-
-1. all.seg6_enabled / ingress seg6_enabled: NOT required.
-   S0 (all=0, ingress=0) passes encapsulation, End.DT6 and End.X +
-   multi-segment identically to S3 (all=1, ingress=1).  The standalone
-   implementation installs its SIDs as seg6local LWT routes, so the packet is
-   delivered through the lwtunnel input redirect and never traverses the stock
-   ipv6_srh_rcv() gate that reads seg6_enabled.  This is the route-driven
-   implementation the requirements preferred; no global SRH-reception exposure
-   is needed.
-
-2. all.forwarding / ingress forwarding: REQUIRED.
-   F00-T1 (forwarding 0/0) fails 8 assertions: encapsulation/End.DT6 on Jayne
-   and End.DT6 on the ER-X do not deliver.  IPv6 forwarding must be enabled on
-   the ER-X for the decapsulated inner packet to reach the service veths.
-
-3. ip sr tunsrc: NOT required.
-   F11-T0 (tunsrc left unset, ::) passes every path.  The encapsulation route
-   selects the outgoing interface address as the outer source, so no shared
-   tunnel-source state has to be changed or restored.
-
-Residual: this is reference-build evidence.  The physical ER-X runs the exact
-vendor artifact; the preflight must confirm the same behaviour there.  The
-residual is carried in the owner package and is not waived.
+MATRIX_CASE S0 H4_ALL_SEG6=0 H4_UL_SEG6=0
+MATRIX_CASE S1 H4_ALL_SEG6=1 H4_UL_SEG6=0
+MATRIX_CASE S2 H4_ALL_SEG6=0 H4_UL_SEG6=1
+MATRIX_CASE S3 H4_ALL_SEG6=1 H4_UL_SEG6=1
+MATRIX_CASE F00-T1 H4_ALL_FORWARD=0 H4_UL_FORWARD=0 H4_SKIP_TUNSRC=0
+MATRIX_CASE F11-T1 H4_ALL_FORWARD=1 H4_UL_FORWARD=1 H4_SKIP_TUNSRC=0
+MATRIX_CASE F11-T0 H4_ALL_FORWARD=1 H4_UL_FORWARD=1 H4_SKIP_TUNSRC=1
+MATRIX_RESULT S0     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=0 SEG6_UL=0 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT S1     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=0 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT S2     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=0 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT S3     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT F00-T1 pass=33 fail=8 other=0
+  observed FWD_ALL=0 FWD_UL=0 SEG6_ALL=1 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): FAIL
+  encapsulation/End.DT6 (Jayne): FAIL
+MATRIX_RESULT F11-T1 pass=41 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT F11-T0 pass=41 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=1 TUNSRC=::
+  End.DT6 (ER-X): PASS
+  encapsulation/End.DT6 (Jayne): PASS

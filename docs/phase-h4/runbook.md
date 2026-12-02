@@ -17,8 +17,9 @@ The owner must confirm all of the following in writing:
 - [ ] The overlay is a single-peer trusted segment; no other host can inject VNI 900.
 - [ ] The exact temporary ER-X `H4_BOUNDARY`/`H4_INNER` rules in the production firewall
       tables.
-- [ ] `all.seg6_enabled` is the global gate; every ER-X interface's value is captured and
-      all are 0 except the overlay; the value is restored.
+- [ ] No `seg6_enabled` change is required: the matrix shows all/ingress 0/0 passes every
+      path. Record every ER-X interface value and leave it unchanged. IPv6 forwarding
+      (`all` and the overlay) is required and is separately authorized.
 - [ ] The temporary Jayne macvlan attach on `vxlan900c` and its move into `h4j0`. **No**
       initial-namespace forwarding, `accept_ra`, default-route or `H4_HOSTFWD` change is
       required; the attach raises the parent `promiscuity` to 1 while present and the flag
@@ -59,8 +60,8 @@ filter/raw accessibility and numeric `proto 99` parsing. Stop on any prerequisit
 
 | Object | Mutation |
 |---|---|
-| Sysctls | record and set `all.seg6_enabled=1`, `<overlay>.seg6_enabled=1`; the harness records/restores `all` and the overlay, and the physical preflight records every interface read-only |
-| Tunnel source | record and `ip sr tunsrc set <overlay>`; restore at teardown |
+| Sysctls | record every interface; set `all.forwarding=1` and `<overlay>.forwarding=1`; leave `seg6_enabled` and `default.*` unchanged (matrix S0 0/0 passes every path) |
+| Tunnel source | record; leave unchanged (matrix: unset passes every path); restore only if the preflight finds it changed |
 | Namespaces | create `h4e1`, `h4e2`, `h4decoy`, `h4u`; veths `h4e1i/s`, `h4e2i/s`, `h4decoyi/s`, `h4u0/1`; anchor `h4a0/1` |
 | Service addresses | `::11`, `::13` on `h4e1s`; `::12` on `h4e2s`; `::99` on `h4decoys` |
 | Routes | `proto 99` docs-prefix encap/outer/transfer/table/decoy/SID routes; exact prefixes only |
@@ -81,7 +82,11 @@ bootloader, VXLAN/SADR configuration or FRR state is changed. No persistence or 
 
 ## 5. Checkpoints
 
-Run the reviewed orchestrator; stop at the first failure; no automatic retry.
+Run the reviewed orchestrator; stop at the first failure; no automatic retry. Invoke
+it with `H4_ALL_SEG6=0 H4_UL_SEG6=0 H4_SKIP_TUNSRC=1` so `seg6_enabled` and `tunsrc`
+stay at their recorded values (matrix S0 0/0 and unset `tunsrc` pass every path);
+`all.forwarding=1` and the overlay `forwarding=1` are the authorized change. Any other
+`H4_*` override is out of scope for the physical run.
 
 - **H4-A** underlay: bidirectional ICMPv6, ND, MTU 1430, locator routes, production
   invariants.
@@ -113,12 +118,17 @@ sustained throughput. Reuse the H3 resource floors (MemAvailable 96 MB, rootfs 1
 ## 7. Teardown
 
 Remove the experimental userspace processes, `H4_BOUNDARY`/`H4_INNER` chains
-and jumps, exact `proto 99` routes, SIDs, namespaces, veths and the anchor. Restore
-`all.seg6_enabled`, the overlay `seg6_enabled`, the per-interface values, `tunsrc`, the host
-forwarding sysctls, the default route/`accept_ra` and any authorized temporary test-link
-configuration. Verify deferred references drain; one normal `rmmod`; never force. Verify
-both endpoints return to the pre-experiment state; preserve private logs on Jayne; verify no
-persistence, autoload, route leakage or production change; compare production invariants.
+and jumps, exact `proto 99` routes, SIDs, namespaces, veths and the anchor. Restore exactly
+the values the run changed: the ER-X `all.forwarding`/overlay-forwarding sysctls and the
+`h4j0` `seg6_enabled`/forwarding/`tunsrc` settings, each read back before the change.
+`seg6_enabled`, `tunsrc`, the default route and `accept_ra` are not modified by the
+authorized invocation (`H4_ALL_SEG6=0 H4_UL_SEG6=0 H4_SKIP_TUNSRC=1`; matrix S0 and the
+unset tunnel source pass every path); verify they still equal the recorded pre-run values
+instead of "restoring" them. Remove the temporary macvlan
+and verify the parent promiscuity returns to its recorded value. Verify deferred references
+drain; one normal `rmmod`; never force. Verify both endpoints return to the pre-experiment
+state; preserve private logs on Jayne; verify no persistence, autoload, route leakage or
+production change; compare production invariants.
 
 ## 8. Evidence
 

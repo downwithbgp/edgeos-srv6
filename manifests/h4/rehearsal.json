@@ -52,18 +52,18 @@
   },
   "results": {
     "full_run": {
-      "pass": 98,
+      "pass": 131,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal-hardened.log",
-      "evidence_sha256": "d2c90ba7634b28fde15036222f33ee0c0a1ac0c2a0584e161062ad76110091fd"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
+      "evidence_sha256": "584917faa39816b9f927884c45b900f51cd1f3644e9965ad2aa3e16ecb16ff88"
     },
     "repeat_run": {
-      "pass": 98,
+      "pass": 131,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal-hardened-repeat.log",
-      "evidence_sha256": "ac85e49423d4d7683c4bdc57d759b63976ecf03d346f494131fb23d6b9a24cff"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-2.log",
+      "evidence_sha256": "d2c5a77e07fa998b24f691337bc66c767fdf6ad0eb2db5fe7f1b9e6f513fd47a"
     },
     "pre_hardening_runs": {
       "full_run": {
@@ -126,11 +126,11 @@
       }
     },
     "abort_drill": {
-      "pass": 16,
+      "pass": 45,
       "fail": 1,
       "expected_fail": 1,
-      "evidence": "manifests/h4/evidence/abort-drill.log",
-      "evidence_sha256": "6bb595a96b72a55c99578adf9132a9d91f201d1859614af30713a45d953b43ef",
+      "evidence": "manifests/h4/evidence/r2-drill-abort.log",
+      "evidence_sha256": "323fc51ba8cb0c71f7e38485ff012ebd925818faeffed1636ad02fba2558afa6",
       "markers": [
         "H4_ABORTED checkpoint=H4-B",
         "teardown (all experimental state removed)"
@@ -145,9 +145,105 @@
         "evidence": "manifests/h4/evidence/rehearsal-flake.log",
         "evidence_sha256": "ccc5959c4c33ca2e69590c0edb997e7f5e9d5cd88d49e3e215d5bc097399babc",
         "initramfs_sha256": "ca928b4a96766ed1855d15a0cae9c192c6c911d5533a28746bf2328180330c61",
-        "classification": "harness negative-receiver/serial flake in H4-F; the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty. Not counted as a PASS; the pre-hardening clean runs are 92/0/4, and the hardened runs are 98/0/4 plus 12 repeated H4-F checkpoints at 184/0. The readiness/output residual is resolved and the flake is reproduced with a deliberately delayed receiver start."
+        "classification": "harness negative-receiver/serial flake in H4-F; the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty. Not counted as a PASS; the pre-hardening clean runs are 92/0/4, and the pre-R2 hardened runs are 98/0/4 plus 12 repeated H4-F checkpoints at 184/0. The readiness/output residual is resolved and the flake is reproduced with a deliberately delayed receiver start."
       }
-    ]
+    ],
+    "drills": {
+      "partial_setup_before_boundary": {
+        "pass": 27,
+        "fail": 1,
+        "evidence": "manifests/h4/evidence/r2-drill-partial-before.log",
+        "evidence_sha256": "a8b7094cf0852667a34f21db1a4055db2fada4e1b782b8dfe55fb1071217d2eb"
+      },
+      "partial_setup_after_boundary": {
+        "pass": 27,
+        "fail": 1,
+        "evidence": "manifests/h4/evidence/r2-drill-partial-after.log",
+        "evidence_sha256": "bebdf6e3a3b60e711de1b364344707d5d25c007960ef5fe35bde7c9045c38686"
+      },
+      "route_removal_guest": {
+        "pass": 36,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-route-guest.log",
+        "evidence_sha256": "4fd1b75992277dca232c329435fcc2deb7ca2af9eacf2a76606cefb71c04bac5"
+      },
+      "route_removal_host": {
+        "pass": 16,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-route-host.log",
+        "evidence_sha256": "d0905e1dffc027518af918d7cb4756bccabd0aebdfe051d90e21245001ad5159"
+      },
+      "sysctl_restoration_guest": {
+        "pass": 36,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-sysctl-guest.log",
+        "evidence_sha256": "9675537dc765f1a8a35ee4e11acce5b5d4c85e8b2c8e502140b737acca0f0710"
+      },
+      "sysctl_restoration_host": {
+        "pass": 19,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-sysctl-host.log",
+        "evidence_sha256": "a0fb9aad74540adc910fa85a4e3e4b97b0f23396a5ea8f56b0a5fe4f11c5e336"
+      },
+      "boundary_set_mismatch_guest": {
+        "pass": 36,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-boundary-guest.log",
+        "evidence_sha256": "6ecc3f43a43f6a4e14ac425d3d0d3010d6dcaf94547c7f35504e0b13231ff343"
+      },
+      "boundary_set_mismatch_host": {
+        "pass": 22,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-boundary-host.log",
+        "evidence_sha256": "eb49babd741cf8fe2e87d8eabcb7a0dca275c0f72fc683c0f7380d90af43a311"
+      },
+      "module_drain_failure": {
+        "pass": 37,
+        "fail": 3,
+        "evidence": "manifests/h4/evidence/r2-drill-drain.log",
+        "evidence_sha256": "da8821b109b710da86320a10ad162ec08d9e27ea81068b3c9ffec8e79aa68a82"
+      }
+    },
+    "preserve_drill": {
+      "pass": 13,
+      "fail": 0,
+      "exit_status": 3,
+      "evidence": "manifests/h4/evidence/r2-drill-preserve.log",
+      "evidence_sha256": "ead40dbd709c3890c8e5a09a575c6d8569bc32230ead0fa3376ec93ae2f94ab1",
+      "state_snapshot": "manifests/h4/evidence/r2-drill-preserve-state.snapshot.txt",
+      "state_snapshot_sha256": "56327d700babc539f867ccc013c12d4ce11d8e400572313f1dd1ef5c4481946d",
+      "markers": [
+        "PRESERVED: teardown (preserve mode)",
+        "H4_DRILL_EXIT rc=3"
+      ]
+    },
+    "sysctl_matrix": {
+      "cases": [
+        "S0",
+        "S1",
+        "S2",
+        "S3",
+        "F00-T1",
+        "F11-T1",
+        "F11-T0"
+      ],
+      "evidence": "manifests/h4/evidence/r2-sysctl-matrix.log",
+      "evidence_sha256": "f65b088d57358b0f699a3da0f891fed2e4274dc646cbde8b5055a3cb7b279ded",
+      "markers": [
+        "MATRIX_RESULT S0",
+        "MATRIX_RESULT S3",
+        "MATRIX_RESULT F00-T1",
+        "MATRIX_RESULT F11-T0"
+      ]
+    },
+    "transport_selection": {
+      "selected": "macvlan_private",
+      "evidence": "manifests/h4/evidence/r2-transport-selection.log",
+      "evidence_sha256": "f8a8d3a7df5f27e20c0f5c4947026494cd00478885c6de42ea3624cab0f79b80",
+      "markers": [
+        "VXSEL_RESULT selected=macvlan_private"
+      ]
+    }
   },
   "observations": [
     "UNSUPPORTED: hand-built SRH-bearing raw injection is accepted by the legacy boundary but not decapsulated by the legacy End.DT6; the modern raw injection did not reach the modern End.DT6; kernel-generated H4-B/H4-C are the positive controls",
@@ -184,9 +280,9 @@
     "negative PASS requires explicit TIMEOUT + exit status 1 plus an independent ICMPv6 type/destination/marker capture; missing output is never counted as non-delivery",
     "host-side H4-F receivers are readiness-gated and their real exit status is collected; --repeat-f repeats the checkpoint"
   ],
-  "assessment": "The off-device H4 rehearsal passes two hardened full runs at 98 pass / 0 fail / 4 classified observations each, plus 12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is resolved: every receiver publishes READY only after bind, has a unique identifier and a bounded lifetime, records its exit status, and is classified explicitly; missing output is never counted as non-delivery. A deliberately delayed-start reproduction reproduces the original flake signature (empty file at the old poll; TIMEOUT about 2.1s later; ICMPv6 controls passing), confirming the mechanism defect. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
+  "assessment": "The off-device H4 rehearsal passes two clean R2 macvlan/VXLAN full runs at 131 pass / 0 fail / 4 classified observations each, plus 12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is resolved: every receiver publishes READY only after bind, has a unique identifier and a bounded lifetime, records its exit status, and is classified explicitly; missing output is never counted as non-delivery. A deliberately delayed-start reproduction reproduces the original flake signature (empty file at the old poll; TIMEOUT about 2.1s later; ICMPv6 controls passing), confirming the mechanism defect. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
   "next_required": [
-    "Owner authorization of the existing isolated lab VXLAN, the temporary ER-X boundary rules, the temporary Jayne host forwarding allowance and the maintenance window",
+    "Owner authorization of the existing isolated lab VXLAN, the temporary ER-X boundary rules, the temporary macvlan attach (transient parent promiscuity) and the maintenance window",
     "Physical H4 execution under the prepared runbook; no physical action in this phase",
     "Refresh the candidate identity if any implementation change is later required"
   ],

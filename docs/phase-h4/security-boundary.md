@@ -68,8 +68,8 @@ A temporary `H4_BOUNDARY` chain is inserted first in mangle `PREROUTING`:
 
 The specific `ACCEPT` terminates the H4 chain for authorized experimental SIDs; the vendor
 `PREROUTING` hooks are intentionally not invoked for that tuple. The underlay `RETURN`s are
-defense in depth and require a pre-install check that the experimental catch-all contains no
-underlay or production address.
+defense in depth; the earlier broad documentation-prefix catch-all is removed, so there is
+no catch-all to pre-check. The final source-scoped containment follows the exact allows.
 
 Two rules were added by the R2 review and are counted for the negative tests:
 
@@ -177,9 +177,12 @@ tooling limitations; the kernel-generated H4-B/H4-C/H4-D paths are the positive 
   is required.
 - **ER-X:** SIDs, the existing lab VXLAN and the SID routes are in the initial namespace;
   moving the VXLAN would change existing state. The temporary `H4_BOUNDARY`/`H4_INNER`
-  rules touch the production firewall tables. The `all.seg6_enabled` value is the global
-  gate; every interface's value is captured and all are 0 except the overlay in the planned
-  run. Separate authorization is required.
+  rules touch the production firewall tables. The matrix measured `all.seg6_enabled` and
+  the ingress `seg6_enabled` as **not required** (S0 0/0 passes every path); the reviewed
+  invocation pins `H4_ALL_SEG6=0 H4_UL_SEG6=0 H4_SKIP_TUNSRC=1`, both are recorded and
+  left unchanged, so there is no global SRH-reception exposure. IPv6
+  forwarding **is** required (`all.forwarding=1` and the overlay `forwarding=1`) and is a
+  separate authorization.
 
 If either production-firewall authorization is refused, H4 cannot proceed with the selected
 transport. The fallback tunnel does not remove this requirement.

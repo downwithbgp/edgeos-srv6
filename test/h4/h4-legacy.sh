@@ -387,10 +387,16 @@ remove_boundary() {
 		esac
 		spec=$(printf '%s' "$spec" | tr -d '"')
 		[ -n "$spec" ] && $IPT -t mangle -D H4_BOUNDARY $spec || {
+			# Restore the jump so a partially removed set is still
+			# traversed; a RETAIN result must never mean "unreachable".
+			$IPT -t mangle -I PREROUTING 1 -j H4_BOUNDARY 2>/dev/null || true
 			fail "boundary rule delete: $spec"; return 1;
 		}
 	done <"$PRIOR/h4_boundary.rules"
-	$IPT -t mangle -X H4_BOUNDARY || { fail "boundary chain delete"; return 1; }
+	$IPT -t mangle -X H4_BOUNDARY || {
+		$IPT -t mangle -I PREROUTING 1 -j H4_BOUNDARY 2>/dev/null || true
+		fail "boundary chain delete"; return 1;
+	}
 	if [ -s "$PRIOR/h4_inner.rules" ]; then
 		$IPT -D FORWARD -j H4_INNER || { fail "inner jump delete"; return 1; }
 		while IFS= read -r line; do
@@ -400,10 +406,14 @@ remove_boundary() {
 			esac
 			spec=$(printf '%s' "$spec" | tr -d '"')
 			[ -n "$spec" ] && $IPT -D H4_INNER $spec || {
+				$IPT -I FORWARD 1 -j H4_INNER 2>/dev/null || true
 				fail "inner rule delete: $spec"; return 1;
 			}
 		done <"$PRIOR/h4_inner.rules"
-		$IPT -X H4_INNER || { fail "inner chain delete"; return 1; }
+		$IPT -X H4_INNER || {
+			$IPT -I FORWARD 1 -j H4_INNER 2>/dev/null || true
+			fail "inner chain delete"; return 1;
+		}
 	fi
 	return 0
 }
@@ -463,10 +473,6 @@ remove_remaining_routes() {
 		fail "table 102 route remains"; rc=1;
 	}
 	return "$rc"
-}
-
-remove_routes() {
-	remove_service_routes && remove_remaining_routes
 }
 
 cleanup_topology() {
@@ -664,6 +670,12 @@ rules_hash() {
 }
 
 module_refs() {
+	# Injected drain failure: exercise the "never force rmmod" guard without
+	# leaving a real reference behind.  The drill is labelled by the caller.
+	if [ "${H4_FAIL_DRAIN:-0}" = "1" ]; then
+		echo "H4_MODULE_REFS 1"
+		return 0
+	fi
 	n=$(awk '$1 == "srv6_core" {print $3}' /proc/modules 2>/dev/null)
 	echo "H4_MODULE_REFS ${n:-absent}"
 }

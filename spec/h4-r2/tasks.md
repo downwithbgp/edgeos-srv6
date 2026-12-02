@@ -42,7 +42,7 @@ Status: **OFF-DEVICE CORRECTION IN PROGRESS. PHYSICAL H4 NOT AUTHORIZED.**
       VXLAN+macvlan; no initial-ns forwarding/default routes/H4_HOSTFWD; host `FORWARD`
       sentinel; ordered host teardown; host invariant capture; failure-injection/preserve
       args; sentinel checks. Full A–G: 131 pass / 0 fail / 4 classified observations
-      (`manifests/h4/evidence/r2-full-macvlan.log`).
+      (`manifests/h4/evidence/r2-qualify-full-1.log`).
 - [x] `scripts/h4/run-vxlan-attachment.py`: committed disposable macvlan/IPvlan lab
       qualification (45 pass / 0 fail); recorded IPvlan L2 as unsuited.
 - [x] `scripts/h4/run-transport-selection.py`: scoped-counter transit-delivery comparison
@@ -70,7 +70,7 @@ Status: **OFF-DEVICE CORRECTION IN PROGRESS. PHYSICAL H4 NOT AUTHORIZED.**
       neither is required.
 - [x] Matrix labelled reference-build; exact-artifact residual carried into the owner
       package (§5).
-- [ ] Sysctl-restoration-failure and boundary-set-mismatch drills; hardened receiver; clean
+- [x] Sysctl-restoration-failure and boundary-set-mismatch drills; hardened receiver; clean
       environments for both full runs.
 - [x] Overlay MTU restore and `vxlan900c`/ER-X production invariant captures.
 - [x] Manifest `assertions` class; End.X `nh6` and outer-route retarget recorded against the
@@ -80,15 +80,28 @@ Status: **OFF-DEVICE CORRECTION IN PROGRESS. PHYSICAL H4 NOT AUTHORIZED.**
 
 ## 4. Qualification
 
-- [ ] Two clean full H4 rehearsals in the IPvlan/VXLAN transport mode; H4-A..H4-G pass;
-      four classified observations preserved.
+- [x] Two clean full H4 rehearsals in the macvlan/VXLAN transport mode; H4-A..H4-G pass;
+      four classified observations preserved (131 pass / 0 fail / 4 observations each;
+      `manifests/h4/evidence/r2-qualify-full-1.log`, `r2-qualify-full-2.log`).
 - [x] ER-X `seg6_enabled` matrix and forwarding/`tunsrc` matrix
-      (`manifests/h4/evidence/r2-sysctl-matrix.log`).
-- [ ] Normal teardown, abort drill, preserve-mode drill, partial-setup failure, route-removal
-      failure with boundary retention.
-- [ ] Production-policy sentinel checks and host forwarding/default-route invariant checks.
-- [ ] Independent review of the final manifest, harness, rules, teardown and evidence;
-      resolve blocking findings.
+      (`manifests/h4/evidence/r2-sysctl-matrix.log`): S0–S3 46/0 each with the observed
+      values read back (S0 `SEG6_ALL=0 SEG6_UL=0`), F00-T1 33/8, F11-T1 and F11-T0 41/0
+      (T0 observed `TUNSRC=::`).
+- [x] Normal teardown, abort drill, preserve-mode drill (exit 3, state retained and
+      snapshotted), partial-setup failure (before and after the boundary), route-removal,
+      sysctl-restoration, boundary-set-mismatch and module-drain failures with boundary
+      retention (`manifests/h4/evidence/r2-drill-*`).
+- [x] Production-policy preservation checks: the `h4host` stand-in `FORWARD` policy DROP
+      with the counted `h4-host-fwd-sentinel` never increments, `H4_HOSTFWD` is absent, and
+      the nine recorded initial-namespace invariants (forwarding, `accept_ra`, default route,
+      `H4_HOSTFWD`, `vxlan900c` state/address/promiscuity) compare unchanged in both full
+      runs (`manifests/h4/evidence/r2-qualify-full-1.log`, `r2-qualify-full-2.log`).
+- [x] Independent review of the final manifest, harness, rules, teardown and evidence:
+      three passes; the final pass reported no blocking findings and its should-fix items
+      (drill/matrix/selection evidence hash-binding, preserve exit-3 receipt, transport
+      status strings, checker chain derivation and negated-ingress parsing, `GUEST_UL`
+      substitution, stale run counts, runbook teardown wording, manifest placeholders) are
+      resolved in this change set.
 
 ## 5. Publication and owner gate
 

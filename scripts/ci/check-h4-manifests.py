@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -158,6 +159,30 @@ def check_mutations(bad: int) -> int:
             if comment not in harness and family not in harness:
                 bad += fail(f"mutations: {entry.get('id')} rule {comment} "
                             "absent from the harness")
+        # Every chain named in the identity must have its exact rules present.
+        identity = entry.get("identity", "")
+        for chain in sorted(set(re.findall(r"H4_[A-Z_]+", identity))):
+            if not any(chain in rule for rule in rules):
+                bad += fail(f"mutations: {entry.get('id')} declares {chain} "
+                            "without its rules")
+        # The recorded order must preserve the executable policy: for one
+        # ingress interface an ACCEPT may not follow a terminal DROP, and the
+        # source-containment rule must be the final rule in the set.
+        dropped: set[str] = set()
+        for rule in rules:
+            ingress = re.search(r"(?<!! )-i\s+(\S+)", rule)
+            target = re.search(r"-j\s+(\S+)", rule)
+            iface = ingress.group(1) if ingress else ""
+            action = target.group(1) if target else ""
+            if iface and action == "DROP":
+                dropped.add(iface)
+            elif iface and action == "ACCEPT" and iface in dropped:
+                bad += fail(f"mutations: {entry.get('id')} ACCEPT after DROP "
+                            f"for ingress {iface}")
+        if any("h4-source-contain" in rule for rule in rules) and \
+                "h4-source-contain" not in rules[-1]:
+            bad += fail(f"mutations: {entry.get('id')} source containment "
+                        "is not the final rule")
 
     assertions = man.get("assertions", [])
     if len(assertions) < 5:
@@ -171,6 +196,21 @@ def check_mutations(bad: int) -> int:
     for drill in REQUIRED_DRILLS:
         if not behavior.get(drill):
             bad += fail(f"mutations: failure_behaviour missing {drill}")
+
+    failure_evidence = man.get("failure_evidence", {})
+    for drill in REQUIRED_DRILLS:
+        rel = failure_evidence.get(drill)
+        if not rel:
+            bad += fail(f"mutations: failure_evidence missing {drill}")
+            continue
+        path = ROOT / str(rel)
+        if not path.is_file():
+            bad += fail(f"mutations: failure evidence missing for {drill}: {path}")
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if not re.search(r"(?m)^H4_REHEARSAL_RESULT ", text):
+            bad += fail(f"mutations: failure evidence for {drill} "
+                        "lacks a rehearsal result")
 
     order = man.get("cleanup_order", [])
     if len(order) < 10:
@@ -376,6 +416,41 @@ def main() -> int:
             if marker not in text:
                 bad += fail(f"rehearsal: {path} missing abort marker {marker!r}")
 
+    preserve = evidence.get("preserve_drill", {})
+    if preserve:
+        if preserve.get("exit_status") != 3:
+            bad += fail("rehearsal: the preserve drill must record exit status 3")
+        path = ROOT / str(preserve.get("evidence", ""))
+        if not path.is_file():
+            bad += fail(f"rehearsal: missing preserve evidence {path}")
+        else:
+            if sha256(path) != preserve.get("evidence_sha256"):
+                bad += fail(f"rehearsal: preserve evidence hash mismatch {path}")
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for marker in preserve.get("markers", []):
+                if marker not in text:
+                    bad += fail(f"rehearsal: {path} missing preserve marker "
+                                f"{marker!r}")
+        snapshot = ROOT / str(preserve.get("state_snapshot", ""))
+        if not snapshot.is_file():
+            bad += fail(f"rehearsal: missing preserved-state snapshot {snapshot}")
+        elif sha256(snapshot) != preserve.get("state_snapshot_sha256"):
+            bad += fail(f"rehearsal: preserved-state snapshot hash mismatch "
+                        f"{snapshot}")
+
+    for name, entry in evidence.get("drills", {}).items():
+        path = ROOT / str(entry.get("evidence", ""))
+        if not path.is_file():
+            bad += fail(f"rehearsal: missing drill evidence {path}")
+            continue
+        if sha256(path) != entry.get("evidence_sha256"):
+            bad += fail(f"rehearsal: drill evidence hash mismatch {path}")
+        text = path.read_text(encoding="utf-8", errors="replace")
+        marker = (f"H4_REHEARSAL_RESULT pass={entry.get('pass')} "
+                  f"fail={entry.get('fail')}")
+        if marker not in text:
+            bad += fail(f"rehearsal: {path} does not record {marker!r}")
+
     for key in ("full_run", "repeat_run"):
         entry = evidence.get(key, {})
         path = ROOT / str(entry.get("evidence", ""))
@@ -390,6 +465,23 @@ def main() -> int:
         ):
             if marker not in text:
                 bad += fail(f"rehearsal: {path} missing observation {marker!r}")
+
+    for label, key in (("sysctl matrix", "sysctl_matrix"),
+                       ("transport selection", "transport_selection")):
+        entry = evidence.get(key, {})
+        if not entry:
+            continue
+        path = ROOT / str(entry.get("evidence", ""))
+        if not path.is_file():
+            bad += fail(f"rehearsal: missing {label} evidence {path}")
+            continue
+        if sha256(path) != entry.get("evidence_sha256"):
+            bad += fail(f"rehearsal: {label} evidence hash mismatch {path}")
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for marker in entry.get("markers", []):
+            if marker not in text:
+                bad += fail(f"rehearsal: {path} missing {label} marker "
+                            f"{marker!r}")
 
     for flake in rehearsal.get("flakes", []):
         path = ROOT / str(flake.get("evidence", ""))
