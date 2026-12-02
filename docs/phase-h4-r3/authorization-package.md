@@ -1,11 +1,12 @@
 # H4-R3 — renewed owner authorization package
 
-Status: **AUTHORIZED — REVISED RESOURCE POLICY; EXECUTION PENDING.** The owner approved
-the revised experimental memory guardrails (80/72/64/48 MiB) and renewed authorization
-for one bounded attempt after the corrections and affected regression tests pass. The
-previous attempt aborted before mutation under the former policy and is unchanged (see
-[`attempt-record.md`](attempt-record.md)); the original physical H4 verdict remains
-**FAIL** at H4-A and is not reclassified.
+Status: **EXECUTED — A–G MANDATORY PASS; IN-RUN TEARDOWN FAILED ON A CONTROLLER DEFECT;
+NOT A COMPLIANT PASS.** The authorized run passed every mandatory checkpoint assertion
+(167 PASS / 3 teardown FAIL / 4 classified) under the revised experimental guardrails. The
+teardown path defect was corrected in `0430f25`; the residual state was cleaned by the
+qualified procedure and verified. The original physical H4 verdict remains **FAIL** and is
+not reclassified; a further attempt requires renewed owner authorization. See
+[`run-record.md`](run-record.md) and [`attempt-record.md`](attempt-record.md).
 
 ## 1. Identity
 

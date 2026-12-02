@@ -3,6 +3,23 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4-R3 authorized physical run — 2026-12-02
+
+- Execute the single authorized H4-A–H4-G attempt under the owner-approved
+  80/72/64/48 MiB experimental policy on HEAD `8d636d4`. All mandatory checkpoint
+  assertions pass: A 21, B 11, C 11, D 9, E 31, F 19, G 34 (167 PASS / 0 checkpoint
+  FAIL / 4 classified), including the corrected bidirectional underlay assertion.
+- Runtime `MemAvailable` stayed at 108,472–108,576 kB with no warnings, OOM or
+  allocation-failure diagnostics; the 5,376 kB staging budget was respected.
+- The in-run teardown failed on a controller path defect (cleanup addressed
+  `/test/h4/h4-legacy.sh` with an extra segment); evidence was collected and the
+  residual module/namespaces/routes were cleaned afterwards by the qualified harness
+  (`H4_LEGACY_CLEANUP PASS`, refs 0, normal `rmmod`, verified clean); production was
+  uninterrupted (192 observer samples, 0 outages) and invariants unchanged.
+- Correct the teardown path and the staging measurement in `0430f25` with tests.
+- The run is **not a compliant H4 PASS** (the in-run teardown requirement failed);
+  the original physical FAIL record is unchanged and no automatic retry follows.
+
 ## H4-R3 owner-approved resource policy revision — 2026-12-02
 
 - Revise the experimental memory policy on owner approval: starting 81,920 kB,

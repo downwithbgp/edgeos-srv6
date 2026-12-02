@@ -1,13 +1,14 @@
 # H4-R3 — physical qualification closure and execution-contract correction
 
-Status: **AUTHORIZED — OWNER-APPROVED RESOURCE POLICY REVISION; EXECUTION PENDING.**
-The owner approved prospective experimental memory guardrails (starting 80 MiB,
-pre-insertion 72 MiB, warning 64 MiB, hard abort 48 MiB) and renewed authorization for one
-bounded attempt after the corrections and affected tests pass. The previous attempt
-aborted before mutation under the former 96 MiB policy and is unchanged. The original
-physical H4 FAIL (execution HEAD `d95587805bb66e4237f650fd93df0473aae15bbd`, evidence HEAD
-`585d064a20c2ff3f2acb39eede6b73742cdc79ae`) is immutable, and neither attempt is
-reclassified.
+Status: **EXECUTED — H4-A–G MANDATORY ASSERTIONS PASS; IN-RUN TEARDOWN FAILED ON A
+CONTROLLER DEFECT; RESIDUAL STATE CLEANED BY THE QUALIFIED PROCEDURE AND VERIFIED; NOT A
+COMPLIANT H4 PASS.** The authorized run on published HEAD
+`8d636d4b688bf6c4eba3dd9b71e5b37c509acdfe` passed every mandatory checkpoint assertion
+(167 PASS / 3 teardown FAIL / 4 classified) under the owner-approved 80/72/64/48 MiB
+experimental guardrails. The teardown defect was corrected in
+`0430f254738fbaba6799ed8c420fb7e5240bfb99`; the original physical H4 FAIL record remains
+immutable and no attempt is reclassified. A further attempt requires renewed owner
+authorization.
 
 ## 1. What R3 corrected
 
@@ -47,8 +48,9 @@ reclassified.
 | H4_R3_CONTROLLER | PREPARED — owner-guarded; not executed |
 | H4_R3_REVIEW | PASS — independent review, blocking findings resolved |
 | H4_R3_OWNER_GATE | CONFIRMED — owner renewed authorization and gave all current confirmations |
-| H4_R3_PHYSICAL_ATTEMPT | **ABORTED BEFORE MUTATION** — pre-staging headroom gate (115,460 < 116,032 kB); no staging, no insertion, no checkpoint |
-| H4_R3_PHYSICAL | **NO QUALIFICATION EVIDENCE** — H4 remains FAIL at the original execution |
+| H4_R3_PHYSICAL_ATTEMPT | ABORTED BEFORE MUTATION — pre-staging headroom gate under the former policy; no staging, no insertion, no checkpoint |
+| H4_R3_PHYSICAL_RUN | **A–G MANDATORY PASS** (167/0/4); in-run teardown FAIL (3 records) on the controller path defect, fixed in `0430f25`; residual state cleaned by the qualified procedure and verified |
+| H4_R3_PHYSICAL | **NOT A COMPLIANT PASS** — the in-run teardown requirement failed; H4 remains FAIL at the original execution |
 
 The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it.
 
@@ -67,6 +69,7 @@ The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it
 | [`runbook.md`](runbook.md) | Corrected owner-guarded physical runbook |
 | [`authorization-package.md`](authorization-package.md) | Renewed H4 owner authorization package |
 | [`attempt-record.md`](attempt-record.md) | Authorized attempt record: preflight PASS, pre-mutation abort at the headroom gate, clean state, no retry |
+| [`run-record.md`](run-record.md) | Authorized physical run: A–G mandatory PASS, teardown defect, qualified recovery, not a compliant pass |
 
 Specification: [`../../spec/h4-r3/requirements.md`](../../spec/h4-r3/requirements.md),
 [`design.md`](../../spec/h4-r3/design.md), [`tasks.md`](../../spec/h4-r3/tasks.md).

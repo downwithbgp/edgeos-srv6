@@ -33,11 +33,11 @@
     },
     "controller": {
       "path": "scripts/h4/run-physical.py",
-      "sha256": "8bf23d550b64aae06267b50ef14e4888565939066bd1e3a9617221e2a4c6b740"
+      "sha256": "4976d5a2e64f2cc19401594c157ba18694a46ad5c83b6350c6d3daf0ac62a09f"
     },
     "staging_tests": {
       "path": "scripts/h4/test_staging_budget.py",
-      "sha256": "9c6a54af5c0ce92b171514ea45ba9ce4fd2a73b5495a9f1d62d8ddd48f851f30"
+      "sha256": "6542c425becb232a512d4aa28efd4c59478329e0f7162a2061137b695ea3d83e"
     },
     "session_parser": {
       "path": "scripts/h4/physical_session.py",
@@ -373,5 +373,16 @@
     "retained": "storage floors, load limit, measured experiment delta and safety margin",
     "monitoring": "vmstat reclaim/allocstall, slab/shmem, socket counts, OOM diagnostics, independent observer",
     "no_retrospective_reclassification": true
-  }
+  },
+  "physical_runs": [
+    {
+      "record": "manifests/h4-r3/physical-run.json",
+      "execution_head": "8d636d4b688bf6c4eba3dd9b71e5b37c509acdfe",
+      "result": "167 PASS / 3 teardown FAIL / 4 classified",
+      "checkpoints": "H4-A\u2013G mandatory assertions all pass",
+      "compliant_pass": false,
+      "reason": "in-run teardown failed on the controller path defect; residual cleaned by the qualified procedure",
+      "fix_commit": "0430f254738fbaba6799ed8c420fb7e5240bfb99"
+    }
+  ]
 }
