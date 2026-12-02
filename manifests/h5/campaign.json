@@ -72,6 +72,14 @@
       "restoration_verified": true,
       "restored_at": "2026-12-02T13:01:21Z",
       "evidence": "private H5 run attempt 1; local experiment namespaces removed; ER-X staging removed; module absent; parent promiscuity 0"
+    },
+    {
+      "attempt": 2,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "IPv6 DAD race in the baseline precheck; H4 compare_erx missing shutil import caused teardown to retain staging",
+      "restoration_verified": true,
+      "restored_at": "2026-12-02T13:04:20Z",
+      "evidence": "private H5 attempt 2; local namespaces removed; parent promiscuity 0; ER-X module/staging/namespaces/H5 state clean"
     }
   ],
   "safety": {

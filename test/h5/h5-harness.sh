@@ -50,7 +50,7 @@ setup() {
 	fi
 	mkdir -p "$LOGDIR" || { fail "mkdir $LOGDIR"; return 1; }
 	$IP -n "$BASELINE_NS" -6 addr replace "$BASELINE_ADDR/128" \
-		dev "$BASELINE_DEV" || { fail "baseline address"; return 1; }
+		dev "$BASELINE_DEV" nodad || { fail "baseline address"; return 1; }
 	$IP -6 route replace "$BASELINE_ADDR/128" dev "$BASELINE_IFACE" || {
 		fail "baseline route"; return 1;
 	}

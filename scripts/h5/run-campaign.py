@@ -812,7 +812,7 @@ class H5Campaign:
         if rc != 0 or "H5_SETUP PASS" not in out:
             raise CampaignError(f"H5 ER-X setup failed: {out[-400:]}")
         rc, out = self.h4.guest(
-            f"ip -n h4e1 -6 addr replace {H5_END_SERVICE}/128 dev h4e1s; "
+            f"ip -n h4e1 -6 addr replace {H5_END_SERVICE}/128 dev h4e1s nodad; "
             f"ip -6 route replace {H5_END_SID}/128 encap seg6local "
             "action End dev h4a0 proto 99")
         if rc != 0:
@@ -880,6 +880,8 @@ class H5Campaign:
         return ok
 
     def precheck_paths(self) -> None:
+        # Wait for IPv6 DAD on the freshly added experiment addresses.
+        time.sleep(2)
         checks = (
             ("ipv6-vxlan", "h4j1", "2001:db8:4000::21",
              H5_BASELINE_ADDR),
@@ -889,13 +891,28 @@ class H5Campaign:
              "2001:db8:4000::13"),
         )
         for name, ns, source, dest in checks:
-            r = self.h4.mod.host(
-                f"ip netns exec {ns} ping -6 -c 3 -W 2 -I {source} {dest}",
-                timeout=20)
-            ok = r.returncode == 0 and "0% packet loss" in r.stdout
+            last = None
+            ok = False
+            for _ in range(2):
+                last = self.h4.mod.host(
+                    f"ip netns exec {ns} ping -6 -c 3 -W 2 -I {source} "
+                    f"{dest}", timeout=20)
+                ok = (last.returncode == 0
+                      and "0% packet loss" in last.stdout)
+                if ok:
+                    break
+                time.sleep(2)
             self.h4.mod.record(
-                f"H5 path precheck {name}", ok, r.stdout.strip()[-160:])
+                f"H5 path precheck {name}", ok,
+                last.stdout.strip()[-160:] if last else "no result")
             if not ok:
+                if last is not None:
+                    self.h4.mod.log(
+                        f"H5_PRECHECK_DIAG {name} "
+                        f"{last.stdout.strip()[-400:]}")
+                self.h4.mod.log(
+                    "H5_PRECHECK_ROUTE " + self.h4.mod.host_out(
+                        f"ip netns exec {ns} ip -6 route get {dest}"))
                 raise HarnessError(f"path precheck failed: {name}")
 
     # -- benchmark execution ----------------------------------------------
