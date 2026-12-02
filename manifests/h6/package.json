@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "phase": "H6",
   "version": "0.1.0",
-  "source_commit": "9da9fd9455d6aa1d81a3ef1c65616f1f7365def2",
+  "source_commit": "840ec48301754b8aaf343dbf429b42fdf386da2e",
   "module": {
     "name": "srv6_core.ko",
     "size": 19452,
@@ -13,15 +13,15 @@
     "edgeos-srv6-kmod": {
       "architecture": "mipsel",
       "file": "edgeos-srv6-kmod_0.1.0_mipsel.deb",
-      "size": 9314,
-      "sha256": "f8e61f3339cbd399d00740d22325c5d2de0e24344428ab9ee85cf830bc3e93e0"
+      "size": 9320,
+      "sha256": "340350dbfd2aaae511fe46457ee553f3dd686fc38f4c4ebac19f95278ae434a7"
     },
     "edgeos-srv6": {
       "architecture": "all",
       "file": "edgeos-srv6_0.1.0_all.deb",
-      "size": 23680,
-      "sha256": "a5d819f78570011169112f6c64b7fdac09358848c5f989f4f503d22c81ecb04d"
+      "size": 23712,
+      "sha256": "6582e018a6b6625097d9a67e5968aafe312622dc8aa02871b1df5e9f403b7521"
     }
   },
-  "source_date_epoch": 1796247043
+  "source_date_epoch": 1796250572
 }
