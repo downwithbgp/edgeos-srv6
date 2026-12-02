@@ -2,8 +2,8 @@
   "schema_version": "1.0",
   "phase": "H4",
   "mode": "physical-mutation-plan",
-  "status": "PREPARED — OWNER AUTHORIZATION REQUIRED",
-  "physical_executed": false,
+  "status": "EXECUTED - H4 FAIL (H4-A invocation portability; B-G PASS; teardown/invariants PASS)",
+  "physical_executed": true,
   "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
   "candidate": {
     "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
@@ -12,7 +12,7 @@
   },
   "transport": {
     "selected": "macvlan private on vxlan900c, moved into h4j0 as h4j0u",
-    "rejected": "IPvlan L2 — cannot deliver SID-addressed transit frames (ipvlan_handle_mode_l2 dispatches by destination L3 address)",
+    "rejected": "IPvlan L2 \u2014 cannot deliver SID-addressed transit frames (ipvlan_handle_mode_l2 dispatches by destination L3 address)",
     "evidence": "manifests/h4/evidence/r2-transport-selection.log",
     "vxlan_configuration_changed": false,
     "initial_ns_forwarding_changed": false,
@@ -442,7 +442,7 @@
       "identity": "filter FORWARD policy DROP + counted sentinel h4-host-fwd-sentinel",
       "before": "rehearsal-only",
       "intended": "prove no H4 traffic is forwarded by the initial namespace",
-      "ownership": "rehearsal only — NOT a physical mutation",
+      "ownership": "rehearsal only \u2014 NOT a physical mutation",
       "security": "assertion of the confinement claim",
       "cleanup": "with the stand-in namespace",
       "failure": "n/a (assertion fails the rehearsal)",

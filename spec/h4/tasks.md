@@ -1,7 +1,8 @@
 # H4 tasks
 
-Status: **PREPARATION IN PROGRESS — AUTHORIZATION GATE NOT YET REACHED.** No physical
-mutation has been performed. The physical tasks below are not authorized.
+Status: **PHYSICAL EXECUTED — H4 DECISION FAIL AT H4-A; B–G PASS; DECISION GATE REACHED.**
+No H5. The exact candidate was inserted once and removed normally; teardown and production
+invariants passed. See `docs/phase-h4/results.md`.
 
 ## Phase 1 — Evidence preservation (complete)
 
@@ -79,39 +80,48 @@ mutation has been performed. The physical tasks below are not authorized.
 - [x] Commit and push the preparation work to the existing draft PR.
 - [ ] **Stop at the H4 authorization gate.**
 
-## Phase 6 — Owner authorization (blocking)
+## Phase 6 — Owner authorization (complete)
 
-- [ ] Owner confirms the maintenance window and remains present.
-- [ ] Owner confirms an independent production observer.
-- [ ] Owner confirms the SR-IV-B portable recovery package and independent recovery access.
-- [ ] Owner confirms no concurrent VXLAN, SADR, FRR or other qualification work.
-- [ ] Owner approves temporary use of the existing isolated lab VXLAN as the H4 transport,
-  with no VXLAN or SADR configuration change, or selects the temporary-new-VXLAN fallback.
-- [ ] Owner confirms the overlay is a single-peer trusted segment and that no other host or
+- [x] Owner confirmed the maintenance window and remained physically present.
+- [x] Owner confirmed an independent production observer.
+- [x] Owner confirmed the SR-IV-B portable recovery package and independent wired recovery
+  access.
+- [x] Owner confirmed no concurrent VXLAN, SADR, FRR or other qualification work.
+- [x] Owner approved temporary use of the existing isolated lab VXLAN, with no VXLAN or
+  SADR configuration change.
+- [x] Owner confirmed the overlay is a single-peer trusted segment and that no other host or
   experiment can inject VNI 900.
-- [ ] Owner separately approves the exact temporary ER-X mangle/filter additions in the
+- [x] Owner separately approved the exact temporary ER-X mangle/filter additions in the
   production firewall tables.
-- [ ] Owner explicitly acknowledges that `all.seg6_enabled=1` on the ER-X is production-wide
-  for the window and is scoped only by the H4 locator/source boundary.
-- [ ] Owner explicitly acknowledges active SRv6 service with the unwaived stock-core
-  validator residual; no security waiver is granted.
-- [ ] Owner confirms the maximum duration, packet limits and abort authority.
-- [ ] Record the authorization in `manifests/h4/gates.json`.
+- [x] Owner confirmed the `seg6_enabled` pinning/restoration and that IPv6 forwarding
+  (`all` and the overlay) was the authorized change.
+- [x] Owner explicitly acknowledged active SRv6 service with the unwaived stock-core
+  validator residual; no security waiver was granted.
+- [x] Owner confirmed the maximum duration, packet limits and abort authority.
+- [x] Recorded the authorization in `manifests/h4/gates.json` and
+  `manifests/h4/candidate.json`.
 
-## Phase 7 — Physical execution (not authorized)
+## Phase 7 — Physical execution (complete; H4 FAIL at H4-A)
 
-Execute sequentially, aborting at the first failure. Do not retry automatically.
+Executed sequentially under the committed runbook; no automatic retry.
 
-- [ ] P0 read-only baseline and candidate/recovery verification.
-- [ ] H4-A underlay.
-- [ ] H4-B ER-X to Jayne.
-- [ ] H4-C Jayne to ER-X.
-- [ ] H4-D multi-segment End.X/End.DT6.
-- [ ] H4-E service separation with overlapping prefixes.
-- [ ] H4-F withdrawal, recovery, ICMPv6 unreachable, PTB and PMTUD.
-- [ ] H4-G boundary enforcement, SRH-bearing/SRH-less, fragments and extension headers.
-- [ ] Teardown, normal module removal, invariant comparison and private-log preservation.
-- [ ] Decision gate: record PASS/FAIL for the isolated H4 scope. Do not proceed to H5.
+- [x] P0 read-only baseline and candidate/recovery verification: exact candidate hash and
+  size; portable recovery package `sha256sum -c` PASS; no concurrent qualification;
+  resources recorded.
+- [x] H4-A underlay: **FAIL** — 16 pass / 1 fail. The ER-X→Jayne ICMPv6 check's `ping6 -W`
+  form was rejected by the EdgeOS userland (`Invalid command`); the reverse direction and
+  the other 16 checks passed.
+- [x] H4-B ER-X→Jayne: PASS 7/0 (UDP/TCP, outer SRH, inner capture, allow counter).
+- [x] H4-C Jayne→ER-X: PASS 7/0.
+- [x] H4-D multi-segment End.X/End.DT6: PASS 5/0.
+- [x] H4-E service separation: PASS 27/0.
+- [x] H4-F withdrawal/recovery/PTB/PMTUD/unreachable: PASS 15/0.
+- [x] H4-G boundary: PASS 30/0 + 4 classified observations.
+- [x] Teardown, one normal `rmmod`, invariant comparison and private-log preservation:
+  PASS 25/25; module removed; ER-X pre/post INVARIANTS PASS; no h4 state; private evidence
+  on Jayne.
+- [x] Decision gate: **FAIL** recorded for the isolated H4 scope. No H5; no merge, tag,
+  release, persistent installation or production deployment.
 
 ## Hard stops
 

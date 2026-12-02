@@ -11,7 +11,7 @@
   },
   "transport": {
     "selected": "existing isolated lab VXLAN reused unmodified; namespace-confined macvlan private on vxlan900c moved into h4j0 as h4j0u",
-    "rejected": "IPvlan L2 — dispatches ingress by destination L3 address and cannot deliver SID-addressed transit frames",
+    "rejected": "IPvlan L2 \u2014 dispatches ingress by destination L3 address and cannot deliver SID-addressed transit frames",
     "configuration_changed": false,
     "private_addressing_committed": false,
     "fallback": "temporary new VXLAN over the same private underlay if the owner will not authorize the shared lab overlay or cannot confirm single-peer trust; existing VXLAN/SADR state unchanged",
@@ -113,20 +113,22 @@
   },
   "authorization": {
     "off_device_preparation": true,
-    "physical_execution": false,
-    "owner_confirmed": false,
-    "maintenance_window": false,
-    "observer": false,
+    "physical_execution": true,
+    "owner_confirmed": true,
+    "maintenance_window": true,
+    "observer": true,
     "recovery_rehearsed": false,
-    "shared_overlay_single_peer_confirmed": false,
-    "erx_production_firewall_authorized": false,
-    "validator_residual_authorized": false,
-    "jayne_macvlan_attach_authorized": false
+    "shared_overlay_single_peer_confirmed": true,
+    "erx_production_firewall_authorized": true,
+    "validator_residual_authorized": true,
+    "jayne_macvlan_attach_authorized": true
   },
-  "physical_execution": false,
+  "physical_execution": true,
   "production_ready": false,
   "security_waiver": false,
   "stock_core_residual": "unwaived",
-  "h4_performed": false,
-  "h5_started": false
+  "h4_performed": true,
+  "h5_started": false,
+  "h4_decision": "FAIL",
+  "physical_result": "FAIL - H4-A invocation portability; B-G PASS; teardown/invariants PASS"
 }

@@ -1,6 +1,7 @@
 # H4-R1 root cause and harness closure
 
-Status: **off-device root cause established; harness corrected; physical execution not authorized.**
+Status: **off-device root cause established; harness corrected; the physical run was
+subsequently executed and is recorded in [`results.md`](results.md).**
 
 The original rehearsal recorded 37 pass / 27 fail. This document records the minimal
 reproduction, the single-packet disposition trace, the exact defect, the corrected harness

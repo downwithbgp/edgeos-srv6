@@ -32,6 +32,19 @@ REQUIRED_GATES = {
     "H4_PHYSICAL": "NOT EXECUTED",
     "H4_DECISION": "NOT REACHED",
 }
+PHYSICAL_GATES = {
+    "H4_SPEC": "PASS",
+    "H4_DISCOVERY": "PASS",
+    "H4_TRANSPORT": "PASS",
+    "H4_HARNESS": "PASS",
+    "H4_REHEARSAL": "PASS",
+    "H4_SECURITY": "PASS",
+    "H4_RUNBOOK": "PASS",
+    "H4_OWNER_GATE": "PASS",
+    "H4_PHYSICAL": "FAIL",
+    "H4_DECISION": "FAIL",
+}
+PHYSICAL_EXECUTION_HEAD = "d95587805bb66e4237f650fd93df0473aae15bbd"
 
 
 def fail(msg: str) -> int:
@@ -82,7 +95,7 @@ REQUIRED_DRILLS = (
 )
 
 
-def check_mutations(bad: int) -> int:
+def check_mutations(bad: int, physical: bool = False) -> int:
     """Validate the machine-readable physical mutation manifest."""
     try:
         man = load("mutations.json")
@@ -90,7 +103,10 @@ def check_mutations(bad: int) -> int:
         return bad + fail(f"mutations: load: {exc}")
     if man.get("schema_version") != "1.0" or man.get("phase") != "H4":
         bad += fail("mutations: unexpected schema/phase")
-    if man.get("physical_executed") is not False:
+    if physical:
+        if man.get("physical_executed") is not True:
+            bad += fail("mutations: physical_executed must be true")
+    elif man.get("physical_executed") is not False:
         bad += fail("mutations: physical_executed must be false")
     if man.get("candidate", {}).get("sha256") != CANDIDATE:
         bad += fail("mutations: candidate mismatch")
@@ -221,6 +237,96 @@ def check_mutations(bad: int) -> int:
     return bad
 
 
+def check_physical(bad: int, cand: dict, gates: dict) -> int:
+    """Validate the publication-safe physical execution record."""
+    try:
+        p = load("physical.json")
+    except (OSError, json.JSONDecodeError) as exc:
+        return bad + fail(f"physical: load: {exc}")
+    if p.get("schema_version") != "1.0" or p.get("phase") != "H4":
+        bad += fail("physical: unexpected schema/phase")
+    if p.get("mode") != "physical":
+        bad += fail("physical: mode must be physical")
+    if p.get("execution_head") != PHYSICAL_EXECUTION_HEAD:
+        bad += fail("physical: unexpected execution head")
+    c = p.get("candidate", {})
+    if (c.get("sha256") != CANDIDATE or c.get("size") != 19452
+            or c.get("changed") is not False):
+        bad += fail("physical: candidate identity mismatch")
+    h = p.get("harness", {})
+    if h.get("sha256") != sha256(ROOT / "test/h4/h4-legacy.sh"):
+        bad += fail("physical: harness hash mismatch")
+    if "macvlan" not in str(p.get("transport", "")):
+        bad += fail("physical: transport must record the macvlan attach")
+
+    auth = p.get("authorization", {})
+    for key in ("owner_confirmed", "maintenance_window", "owner_present",
+                "local_power_access", "independent_wired_recovery",
+                "independent_observer", "single_peer_overlay_confirmed",
+                "recovery_package_verified"):
+        if auth.get(key) is not True:
+            bad += fail(f"physical.authorization.{key} must be true")
+    if auth.get("recovery_rehearsed") is not False:
+        bad += fail("physical.authorization.recovery_rehearsed must be false")
+
+    m = p.get("module", {})
+    if m.get("insmod") != "PASS" or m.get("rmmod") != "PASS":
+        bad += fail("physical: one normal insmod and rmmod must pass")
+    if m.get("forced") is not False or m.get("refs_at_removal") != 0:
+        bad += fail("physical: module removal must be normal with zero references")
+
+    expected = {
+        "H4-A": (16, 1, 0),
+        "H4-B": (7, 0, 0),
+        "H4-C": (7, 0, 0),
+        "H4-D": (5, 0, 0),
+        "H4-E": (27, 0, 0),
+        "H4-F": (15, 0, 0),
+        "H4-G": (30, 0, 4),
+        "teardown": (25, 0, 0),
+    }
+    cps = p.get("checkpoints", {})
+    for name, (pass_n, fail_n, obs_n) in expected.items():
+        entry = cps.get(name, {})
+        if (entry.get("pass") != pass_n or entry.get("fail") != fail_n
+                or entry.get("observations", 0) != obs_n):
+            bad += fail(f"physical: {name} counts mismatch")
+    t = p.get("totals", {})
+    if (t.get("pass") != 132 or t.get("fail") != 1
+            or t.get("observations") != 4):
+        bad += fail("physical: totals must be 132/1/4")
+
+    f = p.get("failure", {})
+    if (f.get("checkpoint") != "H4-A"
+            or f.get("classification") != "HARNESS_INVOCATION_PORTABILITY"):
+        bad += fail("physical: failure must record the H4-A invocation failure")
+    if f.get("mandatory_assertion_satisfied") is not False:
+        bad += fail("physical: the failed H4-A assertion must not be satisfied")
+    if p.get("decision") != "FAIL":
+        bad += fail("physical: decision must be FAIL")
+    if p.get("teardown") != "PASS" or p.get("production_invariants") != "PASS":
+        bad += fail("physical: teardown and production invariants must pass")
+    inv = p.get("invariants", {})
+    if (inv.get("erx_pre_post") != "INVARIANTS PASS"
+            or inv.get("observer_down_intervals") != 0):
+        bad += fail("physical: invariant comparison or observer record mismatch")
+    res = p.get("resources", {})
+    for key in ("mem_available_kb_min", "rootfs_free_kb_min",
+                "tmp_free_kb_min", "load_max"):
+        if not isinstance(res.get(key), (int, float)):
+            bad += fail(f"physical: resources.{key} missing")
+    if "MemAvailable" not in str(res.get("floor_breach", "")):
+        bad += fail("physical: the memory-floor breach must be recorded")
+    for key in ("security_waiver", "production_ready", "h5_started"):
+        if p.get(key) is not False:
+            bad += fail(f"physical: {key} must be false")
+    if p.get("stock_core_residual") != "unwaived":
+        bad += fail("physical: stock-core residual must be unwaived")
+    if len(p.get("observations", [])) != 4:
+        bad += fail("physical: exactly four classified observations must be recorded")
+    return bad
+
+
 def main() -> int:
     bad = 0
     try:
@@ -230,7 +336,9 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as exc:
         return fail(f"manifest load: {exc}")
 
-    bad += check_mutations(0)
+    physical = cand.get("physical_execution") is True
+
+    bad += check_mutations(0, physical)
 
     for name, obj in (("candidate", cand), ("gates", gates),
                       ("rehearsal", rehearsal)):
@@ -247,23 +355,37 @@ def main() -> int:
     if c.get("changed") is not False:
         bad += fail("candidate: changed must be false")
 
-    if cand.get("physical_execution") is not False:
-        bad += fail("candidate: physical_execution must be false")
+    if physical:
+        if cand.get("physical_execution") is not True:
+            bad += fail("candidate: physical_execution must be true")
+        if cand.get("h4_performed") is not True:
+            bad += fail("candidate: h4_performed must be true")
+        if cand.get("h4_decision") != "FAIL":
+            bad += fail("candidate: h4_decision must be FAIL")
+        if gates.get("physical_execution") is not True:
+            bad += fail("gates: physical_execution must be true")
+        if gates.get("owner_authorized") is not True:
+            bad += fail("gates: owner_authorized must be true")
+        if gates.get("decision") != "FAIL":
+            bad += fail("gates: decision must be FAIL")
+    else:
+        if cand.get("physical_execution") is not False:
+            bad += fail("candidate: physical_execution must be false")
+        if cand.get("h4_performed") is not False:
+            bad += fail("candidate: h4_performed must be false")
+        if gates.get("physical_execution") is not False:
+            bad += fail("gates: physical_execution must be false")
+        if gates.get("owner_authorized") is not False:
+            bad += fail("gates: owner_authorized must be false")
     if cand.get("security_waiver") is not False:
         bad += fail("candidate: security_waiver must be false")
     if cand.get("stock_core_residual") != "unwaived":
         bad += fail("candidate: stock-core residual must be unwaived")
     if cand.get("production_ready") is not False:
         bad += fail("candidate: production_ready must be false")
-    if cand.get("h4_performed") is not False:
-        bad += fail("candidate: h4_performed must be false")
     if cand.get("h5_started") is not False:
         bad += fail("candidate: h5_started must be false")
 
-    if gates.get("physical_execution") is not False:
-        bad += fail("gates: physical_execution must be false")
-    if gates.get("owner_authorized") is not False:
-        bad += fail("gates: owner_authorized must be false")
     for key in ("security_waiver", "production_ready", "h5_started"):
         if gates.get(key) is not False:
             bad += fail(f"gates: {key} must be false")
@@ -271,23 +393,38 @@ def main() -> int:
         bad += fail("gates: stock-core residual must be unwaived")
 
     auth = cand.get("authorization", {})
-    for key in ("physical_execution", "owner_confirmed", "maintenance_window",
-                "observer", "recovery_rehearsed",
-                "shared_overlay_single_peer_confirmed",
-                "erx_production_firewall_authorized",
-                "jayne_macvlan_attach_authorized",
-                "validator_residual_authorized"):
-        if auth.get(key) is not False:
-            bad += fail(f"candidate.authorization.{key} must be false")
+    if physical:
+        for key in ("off_device_preparation", "physical_execution",
+                    "owner_confirmed", "maintenance_window", "observer",
+                    "shared_overlay_single_peer_confirmed",
+                    "erx_production_firewall_authorized",
+                    "jayne_macvlan_attach_authorized",
+                    "validator_residual_authorized"):
+            if auth.get(key) is not True:
+                bad += fail(f"candidate.authorization.{key} must be true")
+        if auth.get("recovery_rehearsed") is not False:
+            bad += fail("candidate.authorization.recovery_rehearsed must be false")
+    else:
+        for key in ("physical_execution", "owner_confirmed",
+                    "maintenance_window", "observer", "recovery_rehearsed",
+                    "shared_overlay_single_peer_confirmed",
+                    "erx_production_firewall_authorized",
+                    "jayne_macvlan_attach_authorized",
+                    "validator_residual_authorized"):
+            if auth.get(key) is not False:
+                bad += fail(f"candidate.authorization.{key} must be false")
     g = gates.get("gates", {})
     for gate_name, gate in g.items():
         for rel in str(gate.get("evidence", "")).split(","):
             rel = rel.strip()
             if rel and not (ROOT / rel).exists():
                 bad += fail(f"gates: {gate_name} missing evidence {rel}")
-    for name, status in REQUIRED_GATES.items():
+    required_gates = PHYSICAL_GATES if physical else REQUIRED_GATES
+    for name, status in required_gates.items():
         if g.get(name, {}).get("status") != status:
             bad += fail(f"gates: {name} must be {status}")
+    if physical:
+        bad += check_physical(bad, cand, gates)
 
     if rehearsal.get("status") != "PASS":
         bad += fail("rehearsal: status must be PASS")
@@ -509,8 +646,13 @@ def main() -> int:
 
     if bad:
         return 1
-    print("H4 manifest check passed (off-device rehearsal PASS; "
-          "physical owner gate awaiting authorization)")
+    if physical:
+        print("H4 manifest check passed (physical execution FAIL at H4-A; "
+              "H4-B through H4-G PASS; teardown/invariants PASS; "
+              "decision FAIL)")
+    else:
+        print("H4 manifest check passed (off-device rehearsal PASS; "
+              "physical owner gate awaiting authorization)")
     return 0
 
 

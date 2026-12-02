@@ -1,7 +1,10 @@
 # H4 manifests
 
-Status: **OFF-DEVICE REHEARSAL PASS. PHYSICAL EXECUTION NOT AUTHORIZED. THE OWNER GATE IS
-PREPARED — AWAITING OWNER.**
+Status: **PHYSICAL EXECUTED — H4 DECISION FAIL.** The exact candidate was loaded once and
+removed normally; H4-A failed one mandatory underlay ICMPv6 assertion because the EdgeOS
+`ping6` rejected the harness `-W` option; H4-B through H4-G passed; teardown and production
+invariants passed; `MemAvailable` fell below the 96 MB starting floor. No H5, merge, tag,
+release or production deployment.
 
 Two clean R2 macvlan/VXLAN full rehearsals pass at 131/0/4, and 12 repeated H4-F
 checkpoints pass at 184/0 (180 H4-F records plus 4 teardown records). The pre-R2 hardened
@@ -16,8 +19,9 @@ missing-output mechanism.
 | File | Purpose |
 |---|---|
 | [`candidate.json`](candidate.json) | Exact candidate identity, transport/topology decision, rehearsal status, authorization flags |
-| [`gates.json`](gates.json) | Per-gate status; `H4_HARNESS`/`H4_REHEARSAL` are `PASS`; `H4_OWNER_GATE` is `PREPARED — AWAITING OWNER` |
+| [`gates.json`](gates.json) | Per-gate status; `H4_HARNESS`/`H4_REHEARSAL` are `PASS`; `H4_PHYSICAL`/`H4_DECISION` are `FAIL` |
 | [`rehearsal.json`](rehearsal.json) | Build identities, exact-artifact Malta rejection, fallback, two R2-run counts, 12×H4-F stress, delayed-start reproduction, evidence hashes, root cause, observations and next actions |
+| [`physical.json`](physical.json) | Publication-safe physical execution record: exact execution HEAD, candidate/harness hashes, owner authorization, one insmod/one rmmod, H4-A..G counts, H4-A invocation failure, memory-floor breach, teardown/invariant PASS, observer and limitations |
 | [`evidence/r2-qualify-full-1.log`](evidence/r2-qualify-full-1.log) | First clean R2 macvlan/VXLAN full rehearsal (`H4_REHEARSAL_RESULT pass=131 fail=0 other=4`) |
 | [`evidence/r2-qualify-full-2.log`](evidence/r2-qualify-full-2.log) | Second clean R2 full rehearsal from a freshly initialized lab (`pass=131 fail=0 other=4`) |
 | [`evidence/r2-sysctl-matrix.log`](evidence/r2-sysctl-matrix.log) | ER-X `seg6_enabled` S0-S3 matrix and forwarding/`tunsrc` matrix with observed values |
@@ -49,5 +53,8 @@ forced.
 The off-device rehearsal passes with every mandatory assertion green under the hardened
 receiver. Four observations are classified separately (two raw-injection tool limitations,
 one native extension-header rejection and one not-qualified extension-header case); none is
-counted as a security PASS. Physical H4 execution is not authorized; the owner gate is
-prepared for the final authorization request.
+counted as a security PASS. The bounded physical run is **FAIL** at H4-A because the
+EdgeOS `ping6` rejected the harness `-W` option; H4-B through H4-G passed and the
+teardown/invariants passed. `MemAvailable` fell below the 96 MB starting floor without an
+OOM or kernel diagnostic. The stock-core validator residual remains unwaived and no
+security waiver is granted.

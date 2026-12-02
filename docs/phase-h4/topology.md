@@ -1,6 +1,6 @@
 # H4 topology and transport
 
-Status: **PREPARED — OFF-DEVICE ONLY.** Physical execution is not authorized.
+Status: **EXECUTED IN THE BOUNDED PHYSICAL H4 RUN.** See [`results.md`](results.md).
 
 ## 1. Read-only discovery summary
 

@@ -1,8 +1,9 @@
 # H4 physical runbook
 
-Status: **PREPARED — EXECUTABLE. PHYSICAL AUTHORIZATION IS NOT REQUESTED.** Do not run
-any command in this document until the owner separately authorizes the execution and
-maintenance window.
+Status: **EXECUTED — H4 FAIL AT H4-A; B–G PASS; TEARDOWN AND PRODUCTION INVARIANTS PASS.**
+The committed procedure was executed under the owner authorization; see
+[`results.md`](results.md). The H4-A underlay check's `ping6 -W` form was rejected by the
+EdgeOS userland; the failure and the memory-floor breach are recorded there.
 
 ## 1. Authorization gate (blocking)
 

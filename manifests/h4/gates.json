@@ -19,9 +19,9 @@
       "evidence": "spec/h4/design.md"
     },
     "H4_TRANSPORT": {
-      "status": "PREPARED",
-      "scope": "existing isolated lab VXLAN reassessed read-only and used unmodified; namespace-confined macvlan private attach on vxlan900c with transient parent promiscuity; no initial-ns forwarding, accept_ra, default-route or H4_HOSTFWD change on Jayne; owner single-peer confirmation, ER-X firewall/global-forwarding authorization and the transient attach pending",
-      "evidence": "docs/phase-h4/transport-reassessment.md,docs/phase-h4/topology.md,manifests/h4/evidence/r2-transport-selection.log"
+      "status": "PASS",
+      "scope": "existing isolated lab VXLAN used unmodified; owner single-peer confirmation; namespace-confined macvlan private h4j0u authorized and used; no VXLAN configuration change; no initial-namespace forwarding/accept_ra/default-route/H4_HOSTFWD change on Jayne",
+      "evidence": "docs/phase-h4/transport-reassessment.md,docs/phase-h4/topology.md,manifests/h4/evidence/r2-transport-selection.log,docs/phase-h4/authorization-package.md"
     },
     "H4_HARNESS": {
       "status": "PASS",
@@ -34,35 +34,36 @@
       "evidence": "manifests/h4/evidence/r2-qualify-full-1.log,manifests/h4/evidence/r2-qualify-full-2.log,manifests/h4/evidence/r2-sysctl-matrix.log,manifests/h4/evidence/r2-transport-selection.log,manifests/h4/evidence/r2-drill-abort.log,manifests/h4/evidence/r2-drill-preserve.log,manifests/h4/evidence/r2-drill-drain.log"
     },
     "H4_SECURITY": {
-      "status": "PREPARED",
-      "scope": "source-restricted mangle-PREROUTING allowlist, locator/source drops, service-egress policy before the seg6 input redirect, post-decap inner policy, SRH-less/fragment/extension-header accounting, namespace containment, stock-core residual; no Jayne initial-ns forwarding/H4_HOSTFWD change; separate ER-X production-firewall and validator-residual authorization required; no waiver",
-      "evidence": "docs/phase-h4/security-boundary.md,docs/phase-h4/root-cause.md"
+      "status": "PASS",
+      "scope": "source-restricted mangle-PREROUTING allowlist, locator/source drops, service-egress policy before the seg6 input redirect, post-decap inner policy, SRH-less/fragment/extension-header accounting and namespace containment exercised on the physical hardware; four classified H4-G observations are not security PASS results; stock-core residual unwaived and no waiver",
+      "evidence": "docs/phase-h4/security-boundary.md,docs/phase-h4/root-cause.md,manifests/h4/physical.json"
     },
     "H4_RUNBOOK": {
-      "status": "PREPARED",
-      "scope": "complete authorization runbook and mutation/firewall/monitoring/teardown/recovery table; executable off-device; the H4-F negative-receiver hardening is complete; physical execution awaiting owner authorization",
-      "evidence": "docs/phase-h4/runbook.md,docs/phase-h4/authorization-package.md"
+      "status": "PASS",
+      "scope": "executed the authorized bounded procedure: one ordinary insmod, H4-A through H4-G, one normal rmmod, fail-closed teardown and production-invariant comparison",
+      "evidence": "docs/phase-h4/runbook.md,docs/phase-h4/authorization-package.md,manifests/h4/physical.json"
     },
     "H4_OWNER_GATE": {
-      "status": "PREPARED — AWAITING OWNER",
-      "scope": "final physical authorization request prepared; physical execution is not authorized and the H4 owner gate is not passed",
+      "status": "PASS",
+      "scope": "owner authorized the bounded physical experiment; physical presence, local power access, independent wired recovery access, maintenance window and independent production observer confirmed",
       "evidence": "docs/phase-h4/authorization-package.md,docs/phase-h4/results.md,docs/phase-h4/runbook.md"
     },
     "H4_PHYSICAL": {
-      "status": "NOT EXECUTED",
-      "scope": "no physical interface, route, firewall, sysctl or module mutation was performed",
-      "evidence": "manifests/h4/candidate.json"
+      "status": "FAIL",
+      "scope": "physical execution completed: 132 pass / 1 fail / 4 classified observations; H4-A ER-X to Jayne underlay ICMPv6 invocation rejected by the EdgeOS ping6 (-W), mandatory assertion not satisfied; H4-B through H4-G PASS with bidirectional SRv6 traffic; teardown and production invariants PASS; MemAvailable fell below the 96 MB starting floor (minimum 74072 kB)",
+      "evidence": "manifests/h4/physical.json"
     },
     "H4_DECISION": {
-      "status": "NOT REACHED",
-      "scope": "no physical execution, no decision gate",
-      "evidence": "docs/phase-h4/results.md"
+      "status": "FAIL",
+      "scope": "decision gate reached; H4 is not PASS because the H4-A mandatory assertion is unsatisfied and the memory starting floor was breached; no H5, merge, tag, release, persistent installation or production deployment; no automatic retry",
+      "evidence": "docs/phase-h4/results.md,manifests/h4/physical.json"
     }
   },
-  "physical_execution": false,
-  "owner_authorized": false,
+  "physical_execution": true,
+  "owner_authorized": true,
   "security_waiver": false,
   "production_ready": false,
   "stock_core_residual": "unwaived",
-  "h5_started": false
+  "h5_started": false,
+  "decision": "FAIL"
 }

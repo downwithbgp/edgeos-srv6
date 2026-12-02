@@ -1,8 +1,8 @@
 # H4 owner authorization package
 
-Status: **PREPARED — AWAITING OWNER. PHYSICAL H4 IS NOT AUTHORIZED.** This is the single
-authorization request for the corrected H4 physical run. Nothing in this package has been
-applied to the production ER-X or Jayne. The machine-readable form of the same mutations is
+Status: **AUTHORIZED — EXECUTED.** The owner authorized the bounded physical run; the
+package and `mutations.json` were authoritative. The H4 decision is **FAIL** at H4-A; see
+[`results.md`](results.md). No H5, merge, tag, release or production deployment. The machine-readable form of the same mutations is
 [`manifests/h4/mutations.json`](../../manifests/h4/mutations.json); the readable boundary
 rules are in [`security-boundary.md`](security-boundary.md); the executable procedure is
 [`runbook.md`](runbook.md).

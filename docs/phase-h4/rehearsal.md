@@ -1,7 +1,7 @@
 # H4 off-device rehearsal
 
-Status: **PASS — OFF-DEVICE. PHYSICAL EXECUTION NOT AUTHORIZED. THE OWNER GATE IS
-PREPARED — AWAITING OWNER.**
+Status: **PASS — OFF-DEVICE REHEARSAL.** The physical run was subsequently executed; the
+H4 decision is **FAIL** at H4-A; see [`results.md`](results.md).
 
 Two clean R2 macvlan/VXLAN full rehearsals pass at 131/0/4; the pre-R2 hardened runs
 (98/0/4) remain recorded below. 12 repeated H4-F checkpoints pass at 184/0 (180 H4-F

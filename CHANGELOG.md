@@ -3,6 +3,26 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4 physical execution — 2026-12-02
+
+- Execute the authorized bounded H4 experiment on the production ER-X with the exact
+  candidate (`25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`, 19,452
+  bytes) and the committed `test/h4/h4-legacy.sh` (`f46d16cc…`): one ordinary `insmod`,
+  H4-A through H4-G, one normal `rmmod`, fail-closed teardown and production-invariant
+  comparison.
+- Result: **132 pass / 1 fail / 4 classified observations**. H4-B through H4-G pass with
+  bidirectional SRv6 traffic on the physical MT7621 hardware. H4-A fails one mandatory
+  assertion because the EdgeOS `ping6` rejected the harness `-W` option (`Invalid
+  command`); the reverse ICMPv6 direction and the other H4-A checks pass. `MemAvailable`
+  also fell below the 96 MB H3 starting floor (minimum 74,072 kB) without an OOM or kernel
+  diagnostic.
+- Decision gate: **H4 FAIL**; H4 is not PASS. No automatic retry. No H5, merge, tag,
+  release, persistent installation or production deployment. The stock-core validator
+  residual remains unwaived.
+- Execution HEAD `d95587805bb66e4237f650fd93df0473aae15bbd`; the evidence HEAD is the
+  commit that adds this record. Raw packet captures, private underlay addressing and
+  monitoring logs remain on Jayne under `/home/vadim/edgeos-srv6-private/h4/`.
+
 ## H4-R2 — 2026-12-01
 
 - Correct the H4 physical plan after independent review: eliminate the Jayne

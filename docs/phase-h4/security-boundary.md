@@ -1,9 +1,9 @@
 # H4 security boundary
 
-Status: **PREPARED — OFF-DEVICE REHEARSAL PASS.** The boundary rules are designed and
-rehearsed off-device; the kernel-generated authorized-SID positives pass. The raw
-hand-built injections are recorded as UNSUPPORTED tool limitations, not security PASSes.
-No physical execution is authorized.
+Status: **EXERCISED IN THE BOUNDED PHYSICAL H4 RUN.** The boundary rules were installed,
+counter-verified and removed under the qualified procedure. The four raw-injection and
+extension-header observations remain classified, not security PASS results; the stock-core
+residual is unwaived. See [`results.md`](results.md).
 
 ## 1. Threat model and trust assumption
 
