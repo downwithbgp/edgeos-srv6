@@ -27,10 +27,7 @@ commit:expression: exec "/opt/vyatta/sbin/vyatta-srv6 validate-working >/dev/nul
 EOF
 
 write "$TPL/service/srv6/disabled/node.def" <<'EOF'
-type: txt
 help: Disable the SRv6 extension (clean withdrawal)
-val_help: <true|false>; Disable state
-syntax:expression: pattern $VAR(@) "^(true|false)$" ; "disabled must be true or false"
 EOF
 
 write "$TPL/service/srv6/underlay/node.def" <<'EOF'
@@ -41,7 +38,7 @@ syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$" ; "inval
 EOF
 
 write "$TPL/service/srv6/underlay-local/node.def" <<'EOF'
-type: ipv6addr
+type: ipv6
 help: Local underlay address used by the boundary RETURN
 val_help: <ipv6-address>; Local address
 EOF
@@ -62,14 +59,14 @@ val_help: <ipv6-prefix>; Locator prefix
 EOF
 
 write "$TPL/service/srv6/remote-locator/node.def" <<'EOF'
+multi:
 type: ipv6net
-multi: true
 help: Remote locator prefix
 val_help: <ipv6-prefix>; Remote locator
 EOF
 
 write "$TPL/service/srv6/tunnel-source/node.def" <<'EOF'
-type: ipv6addr
+type: ipv6
 help: Optional router-global SRv6 tunnel source
 val_help: <ipv6-address>; Tunnel source
 EOF
@@ -84,8 +81,8 @@ syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$" ; "invali
 EOF
 
 write "$TPL/service/srv6/segment-list/node.tag/segment/node.def" <<'EOF'
-type: ipv6addr
-multi: true
+multi:
+type: ipv6
 help: Ordered segment SID
 val_help: <ipv6-address>; Segment SID
 EOF
@@ -120,7 +117,7 @@ EOF
 write "$TPL/service/srv6/local-sid/node.tag/node.def" <<'EOF'
 tag:
 priority: 500
-type: ipv6addr
+type: ipv6
 help: Local SID
 val_help: <ipv6-address>; Local SID
 EOF
@@ -139,7 +136,7 @@ val_help: <1-252>; Table id
 EOF
 
 write "$TPL/service/srv6/local-sid/node.tag/nh6/node.def" <<'EOF'
-type: ipv6addr
+type: ipv6
 help: End.X next hop
 val_help: <ipv6-address>; Next hop
 EOF
@@ -175,7 +172,7 @@ syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$" ; "inval
 EOF
 
 write "$TPL/service/srv6/service-table/node.tag/route/node.tag/via/node.def" <<'EOF'
-type: ipv6addr
+type: ipv6
 help: Optional service next hop
 val_help: <ipv6-address>; Next hop
 EOF
@@ -190,8 +187,8 @@ syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$" ; "inval
 EOF
 
 write "$TPL/service/srv6/trust/source/node.def" <<'EOF'
+multi:
 type: ipv6net
-multi: true
 help: Trusted underlay peer source prefix
 val_help: <ipv6-prefix>; Peer source
 EOF

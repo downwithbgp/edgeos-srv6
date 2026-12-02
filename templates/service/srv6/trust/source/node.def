@@ -1,4 +1,4 @@
+multi:
 type: ipv6net
-multi: true
 help: Trusted underlay peer source prefix
 val_help: <ipv6-prefix>; Peer source

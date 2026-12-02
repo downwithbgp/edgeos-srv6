@@ -11,7 +11,7 @@
   "fragment_policy": "unverified",
   "suites": {
     "test/h6/test_h6.py": {
-      "tests": 22,
+      "tests": 23,
       "result": "pass",
       "scope": "validation, idempotency, golden H4 graph, simulated forwarding model, change/withdrawal, firewall ownership, rollback, interrupted recovery, module references, package lifecycle, unrelated preservation, fake configuration API, docs registration/publication"
     },

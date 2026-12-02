@@ -55,7 +55,8 @@ service {
 - `tunnel-source` is optional. H4-R2 reference-build evidence shows `::` can
   work; the physical ER-X must confirm it. If configured, it is a
   router-global SRv6 setting and conflicts with another owner are refused.
-- `disabled` skips configuration validation and withdraws owned state. It is
+- `disabled` is a bare native flag (`set service srv6 disabled`), not a
+  value. It skips configuration validation and withdraws owned state. It is
   the safe off switch.
 - The optional rate limit is scoped to the H6 outer SRv6 ingress; it does not
   modify a global qdisc or sysctl.

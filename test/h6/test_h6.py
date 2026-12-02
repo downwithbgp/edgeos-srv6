@@ -211,6 +211,21 @@ class H6Tests(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertRegex(r.stderr, r"interrupted operation|residue")
 
+    def test_empty_config_withdraws_owned_state(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        empty = self.tmp / "empty.json"
+        empty.write_text("{}")
+        r = self.run_cli("validate-working", "--config", str(empty))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("absent", r.stdout)
+        r = self.run_cli("reconcile-working", "--config", str(empty))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((self.tmp / "state" / "state.json").exists())
+        fake = json.loads(self.state.read_text())
+        self.assertNotIn("mangle:EDGEOS-SRV6-BOUNDARY", fake["chains"])
+        self.assertIn("filter:UNRELATED", fake["chains"])
+
     def test_disabled_config_withdraws(self):
         r = self.run_cli("reconcile-working", "--config", str(self.valid))
         self.assertEqual(r.returncode, 0, r.stderr)

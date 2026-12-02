@@ -1297,6 +1297,11 @@ sub config_digest {
 
 sub cmd_validate {
     my $c = read_config($OPT{source} // 'working');
+    if (!config_configured($c)) {
+        print "configuration absent; nothing to validate\n"
+            unless $OPT{json};
+        return 0;
+    }
     my @err = validate_config($c);
     if (@err) {
         print STDERR "invalid configuration:\n";
@@ -1309,6 +1314,10 @@ sub cmd_validate {
 
 sub cmd_plan {
     my $c = read_config($OPT{source} // 'working');
+    if (!config_configured($c)) {
+        print JSON::PP->new->canonical->pretty->encode(build_plan($c));
+        return 0;
+    }
     my @err = validate_config($c);
     if (@err) {
         print STDERR "invalid configuration:\n";
@@ -1321,6 +1330,16 @@ sub cmd_plan {
 
 sub cmd_apply {
     my $c = read_config($OPT{source} // 'working');
+    if (!config_configured($c)) {
+        return with_lock(sub {
+            my $state = load_state();
+            withdraw_state($state, 1) if state_owned($state);
+            clear_journal();
+            print "srv6 configuration absent; owned state withdrawn\n"
+                unless $OPT{json};
+            return 0;
+        });
+    }
     my @err = validate_config($c);
     if (@err) {
         print STDERR "invalid configuration:\n";

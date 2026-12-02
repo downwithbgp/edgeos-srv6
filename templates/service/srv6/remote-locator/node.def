@@ -1,4 +1,4 @@
+multi:
 type: ipv6net
-multi: true
 help: Remote locator prefix
 val_help: <ipv6-prefix>; Remote locator
