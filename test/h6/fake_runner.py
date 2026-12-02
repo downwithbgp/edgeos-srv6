@@ -15,6 +15,9 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fake_api
+
 STATE = Path(os.environ["H6_FAKE_STATE"])
 LOG = Path(os.environ["H6_FAKE_LOG"])
 PROC = Path(os.environ.get("H6_FAKE_PROC_MODULES",
@@ -82,6 +85,10 @@ def main() -> int:
             write_proc(state)
     elif base == "modinfo":
         print("vermagic: 4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT")
+    elif base == "my_cli_shell_api":
+        rc = fake_api.main(args[1:])
+        log(rc)
+        return rc
     else:
         rc = 0
     save(state)

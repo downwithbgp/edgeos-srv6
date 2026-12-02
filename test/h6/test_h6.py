@@ -49,6 +49,7 @@ class H6Tests(unittest.TestCase):
             "ifaddrs": {
                 "h4e1i": ["2001:db8:4e01::2/64"],
                 "vxlan900": ["2001:db8:9000::3/64"],
+                "vxlan901": ["2001:db8:9000::4/64"],
             },
             "tunsrc": "::",
             "module": False,
@@ -69,6 +70,9 @@ class H6Tests(unittest.TestCase):
             "EDGEOS_SRV6_IP6TABLES": "ip6tables",
             "EDGEOS_SRV6_RUN": str(RUNNER),
             "EDGEOS_SRV6_PROC_MODULES": str(self.proc),
+            "EDGEOS_SRV6_API": str(self.tmp / "my_cli_shell_api"),
+            "H6_FAKE_API_WORKING": str(HERE / "api-working.json"),
+            "H6_FAKE_API_ACTIVE": str(HERE / "api-active.json"),
             "H6_FAKE_STATE": str(self.state),
             "H6_FAKE_LOG": str(self.log),
             "H6_FAKE_PROC_MODULES": str(self.proc),
@@ -373,6 +377,108 @@ class H6Tests(unittest.TestCase):
             text = (root / command / "node.def").read_text()
             self.assertIn(
                 f"run: /opt/vyatta/sbin/vyatta-srv6 {command}\n", text)
+
+    def test_fake_api_working_and_active(self):
+        r = self.run_cli("validate-working")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_cli("plan")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        plan = json.loads(r.stdout)
+        self.assertEqual(len(plan["jumps"]), 2)
+
+        r = self.run_cli("reconcile-working")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        status = json.loads(self.run_cli("status", "--json").stdout)
+        self.assertEqual(status["health"], "ok")
+        fake = json.loads(self.state.read_text())
+        boundary = "\n".join(fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"])
+        self.assertIn("vxlan900", boundary)
+
+        r = self.run_cli("reconcile-active")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        boundary = "\n".join(fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"])
+        self.assertIn("vxlan901", boundary)
+        active = json.loads(self.run_cli(
+            "status", "--json", "--source", "active").stdout)
+        self.assertEqual(active["health"], "ok")
+        working = json.loads(self.run_cli("status", "--json").stdout)
+        self.assertEqual(working["committed_not_applied"], 1)
+
+    def test_fake_api_fail_closed(self):
+        r = self.run_cli("validate-working",
+                         env={"H6_FAKE_API_FAIL": "1"})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("fake my_cli_shell_api failure", r.stderr)
+        self.assertIn("configuration API", r.stderr)
+
+    def test_simulated_forwarding_model_is_labeled(self):
+        """Off-device model over fake routes; not hardware forwarding."""
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+
+        def lookup(prefix: str, table: str = "main") -> str:
+            return fake["routes"].get(f"{prefix}|{table}", "")
+
+        service = lookup("2001:db8:4e01::/64", "100")
+        self.assertIn("dev h4e1i", service)
+        sid = lookup("2001:db8:9001:100::1/128", "100")
+        self.assertIn("seg6local action End.DT6 table 100 dev h4a0", sid)
+        encap = lookup("2001:db8:4000::/64", "100")
+        self.assertIn("encap seg6 mode encap", encap)
+        self.assertIn("dev vxlan900", encap)
+
+    def test_unrelated_route_and_table_preserved(self):
+        fake = json.loads(self.state.read_text())
+        fake["routes"]["2001:db8:ffff::/64|main"] = \
+            "ip -6 route replace 2001:db8:ffff::/64 dev vxlan900"
+        fake["routes"]["2001:db8:eeee::/64|200"] = \
+            "ip -6 route replace 2001:db8:eeee::/64 dev vxlan900 table 200"
+        fake["chains"]["filter:UNRELATED"] = ["-j ACCEPT"]
+        self.state.write_text(json.dumps(fake))
+
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        self.assertIn("2001:db8:ffff::/64|main", fake["routes"])
+        self.assertIn("2001:db8:eeee::/64|200", fake["routes"])
+
+        r = self.run_cli("withdraw", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        self.assertIn("2001:db8:ffff::/64|main", fake["routes"])
+        self.assertIn("2001:db8:eeee::/64|200", fake["routes"])
+        self.assertIn("filter:UNRELATED", fake["chains"])
+
+    def test_phase_docs_registered_and_sanitized(self):
+        required = ("README.md", "architecture.md", "configuration.md",
+                    "security.md", "packaging.md", "operations.md",
+                    "limitations.md", "qualification.md")
+        for name in required:
+            self.assertTrue((REPO / "docs" / "phase-h6" / name).is_file(),
+                            name)
+        self.assertIn("phase-h6", (REPO / "scripts" / "ci" /
+                                   "check-docs.py").read_text())
+        self.assertIn("phase-h6/", (REPO / "docs" / "README.md").read_text())
+        self.assertIn("H6", (REPO / "CHANGELOG.md").read_text())
+        self.assertIn("spec/h6/", (REPO / "scripts" / "ci" /
+                                   "check-publication.py").read_text())
+        manifest = json.loads(
+            (REPO / "manifests" / "h6" / "qualification.json").read_text())
+        self.assertEqual(manifest["fragment_policy"], "unverified")
+        self.assertIn("off-device", manifest["evidence_labels"])
+
+        r = subprocess.run(
+            [sys.executable, str(REPO / "scripts" / "ci" /
+                                 "check-docs.py")],
+            cwd=REPO, text=True, capture_output=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        r = subprocess.run(
+            [sys.executable, str(REPO / "scripts" / "ci" /
+                                 "check-publication.py")],
+            cwd=REPO, text=True, capture_output=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
 
 
 if __name__ == "__main__":

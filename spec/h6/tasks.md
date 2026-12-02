@@ -1,9 +1,9 @@
 # H6 — implementation and qualification tasks (firewall-fidelity revision)
 
-Status: **IMPLEMENTED — OFF-DEVICE QUALIFICATION IN PROGRESS.** H5 remains
-PARTIAL — MEASURED AND SAFETY-LIMITED. H2–H4 remain PASS. No physical
-installation, persistent router configuration, external SID exposure, H5
-saturation, H7 or release is authorized.
+Status: **OFF-DEVICE QUALIFIED — PHYSICAL INSTALLATION DEFERRED.** H5
+remains PARTIAL — MEASURED AND SAFETY-LIMITED. H2–H4 remain PASS. No
+physical installation, persistent router configuration, external SID
+exposure, H5 saturation, H7 or release is authorized.
 
 ## 1. Spec and review
 
@@ -142,7 +142,7 @@ removal refuses while enabled; upgrade preserves state; recovery preserved.
       `qualification.md`.
 - [x] Register `docs/phase-h6/` in `scripts/ci/check-docs.py` and the
       publication audit; link from `docs/README.md` and `CHANGELOG.md`.
-- [ ] Add `manifests/h6/qualification.json` and the package manifest.
+- [x] Add `manifests/h6/qualification.json` and the package manifest.
 - [x] Carry residuals by name: SRH presence, SRH-less packet to authorized
       SID, HBH subgates, unqualified outer non-first-fragment, H4 `h4u0`
       deviation, no LOCAL chain.
@@ -151,29 +151,29 @@ Acceptance: read-only show commands; docs registered and sanitized.
 
 ## 6. Off-device qualification
 
-- [ ] Fake `my_cli_shell_api` (working/active/multi/tag, fail-closed
+- [x] Fake `my_cli_shell_api` (working/active/multi/tag, fail-closed
       diagnostics).
-- [ ] Fake argv runner with simulated route/SID/table/chain/module state.
-- [ ] Golden command graph against H4-qualified End/End.X/End.DT6 forms
+- [x] Fake argv runner with simulated route/SID/table/chain/module state.
+- [x] Golden command graph against H4-qualified End/End.X/End.DT6 forms
       (including End.DT6 anchor).
-- [ ] Simulated forwarding model, labeled a model.
-- [ ] Tests:
-  - [ ] validation/invalid/`disabled`;
-  - [ ] idempotency;
-  - [ ] golden graph + SID forwarding model;
-  - [ ] change/withdrawal;
-  - [ ] firewall ownership/head jump/snapshot/unrelated preservation;
-  - [ ] partial rollback;
-  - [ ] interrupted recovery/immutable residue;
-  - [ ] module refs/non-forced removal;
-  - [ ] package install/upgrade/remove/refusal;
-  - [ ] hostile leaf;
-  - [ ] unrelated route/table/config preservation;
-  - [ ] docs registration/publication.
-- [ ] Add a counter-backed fragment test or label the fragment policy
+- [x] Simulated forwarding model, labeled a model.
+- [x] Tests:
+  - [x] validation/invalid/`disabled`;
+  - [x] idempotency;
+  - [x] golden graph + SID forwarding model;
+  - [x] change/withdrawal;
+  - [x] firewall ownership/head jump/snapshot/unrelated preservation;
+  - [x] partial rollback;
+  - [x] interrupted recovery/immutable residue;
+  - [x] module refs/non-forced removal;
+  - [x] package install/upgrade/remove/refusal;
+  - [x] hostile leaf;
+  - [x] unrelated route/table/config preservation;
+  - [x] docs registration/publication.
+- [x] Add a counter-backed fragment test or label the fragment policy
       unverified.
-- [ ] Wire `python3 scripts/h6/test_h6.py` (or equivalent) into `make check`.
-- [ ] Record counts/evidence labels in `manifests/h6/qualification.json`.
+- [x] Wire `python3 scripts/h6/test_h6.py` (or equivalent) into `make check`.
+- [x] Record counts/evidence labels in `manifests/h6/qualification.json`.
 
 Acceptance: unprivileged; no `sudo`/`ip netns`/router access; evidence labels
 implementation/off-device/emulated-configuration/package-fixture.

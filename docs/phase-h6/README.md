@@ -1,6 +1,6 @@
 # H6 — native EdgeOS SRv6 extension
 
-Status: **IMPLEMENTED — OFF-DEVICE QUALIFICATION IN PROGRESS.** H5 remains
+Status: **OFF-DEVICE QUALIFIED — PHYSICAL INSTALLATION DEFERRED.** H5 remains
 PARTIAL — MEASURED AND SAFETY-LIMITED; H2, H3 and H4 remain PASS. H6 does not
 authorize a physical package installation, persistent router configuration,
 external SID exposure, H7, merge, release or tag.

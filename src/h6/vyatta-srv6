@@ -18,6 +18,8 @@ use Getopt::Long qw(GetOptions);
 use File::Path qw(make_path);
 use Socket qw(AF_INET6 inet_pton);
 use POSIX qw(strftime uname);
+use IPC::Open3 qw(open3);
+use Symbol qw(gensym);
 
 my $VERSION = '0.1.0';
 my $STATE_DIR = $ENV{EDGEOS_SRV6_STATE_DIR} // '/var/lib/edgeos-srv6';
@@ -35,6 +37,7 @@ my $RUN = $ENV{EDGEOS_SRV6_RUN};
 my $TEST = ($ENV{EDGEOS_SRV6_TEST_MODE} // '') eq '1' ? 1 : 0;
 my $POST_HOOK = $ENV{EDGEOS_SRV6_POST_HOOK}
     // '/config/scripts/commit/post-hooks.d/90-edgeos-srv6';
+our $API_SOURCE = 'working';
 my $PROTO = 99;
 my $CHAIN_B = 'EDGEOS-SRV6-BOUNDARY';
 my $CHAIN_I = 'EDGEOS-SRV6-INNER';
@@ -46,6 +49,7 @@ GetOptions(\%OPT, 'config=s', 'json', 'source=s', 'dry-run', 'plan',
 my $COMMAND = shift @ARGV // 'status';
 usage(2) if @ARGV;
 usage(0) if $OPT{help};
+$OPT{source} //= ($COMMAND eq 'reconcile-active') ? 'active' : 'working';
 
 # ---------------------------------------------------------------------------
 # Small utilities
@@ -187,42 +191,74 @@ sub capture_cmd {
 sub api_cmd {
     my @args = @_;
     my @real = $RUN ? ($RUN, $API, @args) : ($API, @args);
-    open my $fh, '-|', @real or fail("cannot run configuration API");
+    my $err = gensym;
+    my ($in, $out);
+    my $pid = eval { open3($in, $out, $err, @real) };
+    fail("cannot run configuration API") unless $pid;
+    close $in;
     local $/;
-    my $out = <$fh>;
-    my $ok = close $fh;
+    my $stdout = <$out> // '';
+    my $stderr = <$err> // '';
+    close $out;
+    close $err;
+    waitpid($pid, 0);
     my $rc = $? >> 8;
-    return ($rc, defined $out ? $out : '');
+    return ($rc, $stdout, $stderr);
+}
+
+sub api_verb {
+    my ($working, $active) = @_;
+    return $API_SOURCE eq 'active' ? $active : $working;
 }
 
 sub api_exists {
     my @path = @_;
-    my ($rc, $out) = api_cmd('exists', @path);
+    my ($rc, $out, $diag) = api_cmd(
+        api_verb('exists', 'existsActive'), @path);
     return 1 if $rc == 0;
-    return 0 if $rc == 1;
-    fail("configuration API exists failed: @path");
+    if ($rc == 1 && $out eq '' && $diag eq '') {
+        return 0;
+    }
+    $diag =~ s/\s+$//;
+    fail("configuration API exists failed: @path"
+        . (length $diag ? ": $diag" : ''));
 }
 
 sub api_value {
     my @path = @_;
-    my ($rc, $out) = api_cmd('returnValue', @path);
-    fail("configuration API returnValue failed: @path") if $rc != 0;
+    my ($rc, $out, $diag) = api_cmd(
+        api_verb('returnValue', 'returnActiveValue'), @path);
+    if ($rc != 0) {
+        $diag =~ s/\s+$//;
+        fail("configuration API returnValue failed: @path"
+            . (length $diag ? ": $diag" : ''));
+    }
     $out =~ s/\s+$//;
     return $out;
 }
 
 sub api_values {
     my @path = @_;
-    my ($rc, $out) = api_cmd('returnValues', @path);
-    fail("configuration API returnValues failed: @path") if $rc != 0;
+    my ($rc, $out, $diag) = api_cmd(
+        api_verb('returnValues', 'returnActiveValues'), @path);
+    if ($rc != 0) {
+        $diag =~ s/\s+$//;
+        fail("configuration API returnValues failed: @path"
+            . (length $diag ? ": $diag" : ''));
+    }
     my @vals = grep { length } split /\n/, $out;
     return @vals;
 }
 
 sub api_list {
     my @path = @_;
-    my ($rc, $out) = api_cmd('listNodes', @path);
-    fail("configuration API listNodes failed: @path") if $rc != 0;
+    my ($rc, $out, $diag) = api_cmd(
+        api_verb('listNodes', 'listActiveNodes'), @path);
+    if ($rc != 0) {
+        $diag =~ s/\s+$//;
+        fail("configuration API listNodes failed: @path"
+            . (length $diag ? ": $diag" : ''));
+    }
     my @vals = grep { length } split /\n/, $out;
     return @vals;
 }
@@ -311,6 +347,9 @@ sub read_json_config {
 }
 
 sub read_api_config {
+    my ($source) = @_;
+    local $API_SOURCE = (($source // 'working') eq 'active')
+        ? 'active' : 'working';
     my $c = empty_config();
     $c->{disabled} = api_exists('service', 'srv6', 'disabled') ? 1 : 0;
     $c->{underlay} = api_value('service', 'srv6', 'underlay')
@@ -390,7 +429,7 @@ sub read_api_config {
 sub read_config {
     my ($source) = @_;
     return read_json_config($OPT{config}) if $OPT{config};
-    my $c = read_api_config();
+    my $c = read_api_config($source);
     return $c;
 }
 

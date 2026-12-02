@@ -13,9 +13,8 @@ qualification changes only.
   packages, deterministic build/validation tooling and `manifests/h6/package.json`.
 - Added `docs/phase-h6/` architecture, configuration, security, packaging,
   operations, limitations and qualification records, plus `examples/h6/`.
-- H6 is implemented and off-device qualification is in progress; physical
-  installation, persistent configuration and external SID exposure are not
-  authorized.
+- H6 is off-device qualified; physical installation, persistent configuration
+  and external SID exposure are not authorized.
 
 ## H5 measured partial campaign — 2026-12-02
 

@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "phase": "H6",
+  "status": "off-device-qualified",
+  "evidence_labels": [
+    "implementation",
+    "off-device",
+    "emulated-configuration",
+    "package-fixture"
+  ],
+  "fragment_policy": "unverified",
+  "suites": {
+    "test/h6/test_h6.py": {
+      "tests": 22,
+      "result": "pass",
+      "scope": "validation, idempotency, golden H4 graph, simulated forwarding model, change/withdrawal, firewall ownership, rollback, interrupted recovery, module references, package lifecycle, unrelated preservation, fake configuration API, docs registration/publication"
+    },
+    "test/h6/test_package.py": {
+      "tests": 3,
+      "result": "pass-or-skip",
+      "scope": "deterministic build, package contents and install/upgrade/remove/refusal lifecycle; skipped only when dpkg-deb or the exact module artifact is absent"
+    }
+  },
+  "coverage": [
+    "valid/invalid/disabled configuration and hostile leaf rejection",
+    "idempotent apply and change/withdraw/re-apply",
+    "golden End/End.X/End.DT6 command graph including the End.DT6 anchor",
+    "simulated forwarding model over fake routes (labeled a model)",
+    "owned firewall chains, head jumps, snapshots and unrelated preservation",
+    "partial rollback and immutable residue",
+    "interrupted journal recovery",
+    "module reference draining and non-forced removal",
+    "package install/upgrade/remove/purge gates and no activation",
+    "fake my_cli_shell_api working/active/multi/tag reads and fail-closed diagnostics",
+    "unrelated route/table/chain preservation",
+    "docs registration/publication"
+  ],
+  "deferred_physical_test": "spec/h6/requirements.md"
+}
