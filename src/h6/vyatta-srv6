@@ -878,6 +878,26 @@ sub remove_spec {
     return run_cmd($IPT, @copy);
 }
 
+sub delete_spec {
+    my ($spec) = @_;
+    my @copy = @$spec;
+    for my $i (0 .. $#copy) {
+        if ($copy[$i] eq '-A') {
+            $copy[$i] = '-D';
+            last;
+        }
+        if ($copy[$i] eq '-I') {
+            $copy[$i] = '-D';
+            # -I takes a rule number after the chain; -D takes a rule spec.
+            if ($i + 2 <= $#copy && $copy[$i + 2] =~ /^\d+$/) {
+                splice @copy, $i + 2, 1;
+            }
+            last;
+        }
+    }
+    return \@copy;
+}
+
 sub add_rule_list {
     my ($specs, $applied) = @_;
     for my $s (@$specs) {
@@ -1119,25 +1139,13 @@ sub apply_plan {
     my $ok = eval {
         # Remove the previous owned rules first, in reverse order.
         for my $s (reverse @{$prev->{boundary}}) {
-            my @copy = @$s;
-            for my $i (0 .. $#copy) {
-                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
-            }
-            run_cmd($IPT, @copy);
+            run_cmd($IPT, @{delete_spec($s)});
         }
         for my $s (reverse @{$prev->{inner}}) {
-            my @copy = @$s;
-            for my $i (0 .. $#copy) {
-                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
-            }
-            run_cmd($IPT, @copy);
+            run_cmd($IPT, @{delete_spec($s)});
         }
         for my $s (reverse @{$prev->{jumps}}) {
-            my @copy = @$s;
-            for my $i (0 .. $#copy) {
-                if ($copy[$i] eq '-I') { $copy[$i] = '-D'; last; }
-            }
-            run_cmd($IPT, @copy);
+            run_cmd($IPT, @{delete_spec($s)});
         }
         # Create the owned chains if absent.
         for my $chain ($B, $I) {
@@ -1248,12 +1256,7 @@ sub apply_plan {
         }
         # Roll back: remove new firewall rules and restore the snapshot.
         for my $s (reverse @applied) {
-            my @copy = @$s;
-            for my $i (0 .. $#copy) {
-                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
-                if ($copy[$i] eq '-I') { $copy[$i] = '-D'; last; }
-            }
-            eval { run_cmd($IPT, @copy) };
+            eval { run_cmd($IPT, @{delete_spec($s)}) };
         }
         for my $s (@{$prev->{boundary}}, @{$prev->{inner}}) {
             my @add = @$s;
@@ -1286,17 +1289,54 @@ sub apply_plan {
     return 1;
 }
 
+sub route_spec_key {
+    my ($spec) = @_;
+    my @copy = @$spec;
+    my $table = 'main';
+    for my $i (0 .. $#copy - 1) {
+        $table = $copy[$i + 1] if $copy[$i] eq 'table';
+    }
+    my $at;
+    for my $i (0 .. $#copy) {
+        if ($copy[$i] eq 'replace' || $copy[$i] eq 'del'
+                || $copy[$i] eq 'add') {
+            $at = $i;
+            last;
+        }
+    }
+    return ($table, defined $at ? ($copy[$at + 1] // '') : '');
+}
+
+sub route_present {
+    my ($table, $prefix) = @_;
+    return 0 unless length $prefix;
+    my @cmd = ($IP, '-6', 'route', 'show', $prefix, 'proto', $PROTO);
+    push @cmd, ('table', $table) if $table ne 'main';
+    my ($rc, $out) = capture_cmd(@cmd);
+    return ($rc == 0 && $out =~ /\S/) ? 1 : 0;
+}
+
+sub chain_present {
+    my ($table, $chain) = @_;
+    my ($rc) = capture_cmd($IPT, '-t', $table, '-S', $chain);
+    return $rc == 0 ? 1 : 0;
+}
+
+sub jump_present {
+    my ($table, $builtin, $chain) = @_;
+    my ($rc, $out) = capture_cmd($IPT, '-t', $table, '-S', $builtin);
+    return 0 if $rc != 0;
+    return $out =~ /(?:^|\s)-j\s+\Q$chain\E(?:\s|$)/m ? 1 : 0;
+}
+
 sub withdraw_state {
     my ($state, $allow_enabled) = @_;
-    return 1 unless $state->{config_sha} || @{$state->{jumps}}
-        || @{$state->{boundary}} || @{$state->{inner}}
-        || @{$state->{routes}};
+    return 1 unless state_owned($state);
     my $journal = {
         schema => 1, operation => 'withdraw', phase => 'withdrawing',
         started => now(), previous => $state,
     };
     save_journal($journal);
-    my $seg6_before;
     my $ok = eval {
         for my $cmd (@{$state->{service_routes}}, @{$state->{sids}},
                 @{$state->{routes}}) {
@@ -1307,18 +1347,10 @@ sub withdraw_state {
             run_cmd($IP, @del);
         }
         for my $s (reverse @{$state->{boundary}}, @{$state->{inner}}) {
-            my @copy = @$s;
-            for my $i (0 .. $#copy) {
-                if ($copy[$i] eq '-A') { $copy[$i] = '-D'; last; }
-            }
-            run_cmd($IPT, @copy);
+            run_cmd($IPT, @{delete_spec($s)});
         }
         for my $s (reverse @{$state->{jumps}}) {
-            my @copy = @$s;
-            for my $i (0 .. $#copy) {
-                if ($copy[$i] eq '-I') { $copy[$i] = '-D'; last; }
-            }
-            run_cmd($IPT, @copy);
+            run_cmd($IPT, @{delete_spec($s)});
         }
         for my $chain ($CHAIN_B, $CHAIN_I) {
             my $table = $chain eq $CHAIN_B ? 'mangle' : 'filter';
@@ -1328,21 +1360,50 @@ sub withdraw_state {
             run_cmd($IPT, '-t', $table, '-X', $chain);
         }
         if (length($state->{tunsrc_set} // '')
-                && length($state->{tunsrc_prev} // '')) {
+                && defined $state->{tunsrc_prev}) {
             run_cmd($IP, '-6', 'sr', 'tunsrc', 'set',
                 $state->{tunsrc_prev});
+            my $now = tunsrc_show();
+            fail("tunnel source restore mismatch: $now")
+                if $now ne $state->{tunsrc_prev};
         }
         if ($state->{seg6_set} && length($state->{seg6_underlay} // '')) {
             seg6_restore($state->{seg6_underlay}, $state->{seg6_prev});
         }
-        my $refs = module_refs();
-        if (module_loaded() && $refs eq '0') {
-            run_cmd('rmmod', 'srv6_core');
+        # Independent live audit: the saved set is the pass criterion, not
+        # the exit status of each delete.
+        for my $cmd (@{$state->{service_routes}}, @{$state->{sids}},
+                @{$state->{routes}}) {
+            my ($table, $prefix) = route_spec_key($cmd);
+            fail("owned route remains: $prefix table $table")
+                if route_present($table, $prefix);
+        }
+        fail("boundary chain remains") if chain_present('mangle', $CHAIN_B);
+        fail("inner chain remains") if chain_present('filter', $CHAIN_I);
+        fail("boundary jump remains")
+            if jump_present('mangle', 'PREROUTING', $CHAIN_B);
+        fail("inner jump remains")
+            if jump_present('filter', 'FORWARD', $CHAIN_I);
+        my $module_residual = 0;
+        if (module_loaded()) {
+            my $refs = module_refs();
+            if ($refs eq '0') {
+                run_cmd('rmmod', 'srv6_core');
+                fail("module remains loaded") if module_loaded();
+            } else {
+                $module_residual = $refs;
+                $state->{module_residual} = $refs;
+                $state->{last} = 'withdraw-partial';
+            }
         }
         $journal->{phase} = 'done';
         save_journal($journal);
         clear_journal();
-        unlink state_path();
+        if ($module_residual) {
+            save_state($state);
+        } else {
+            unlink state_path();
+        }
         return 1;
     };
     if (!$ok) {
@@ -1469,34 +1530,36 @@ sub cmd_withdraw {
 }
 
 sub cmd_reassert {
-    my $state = load_state();
-    my $c = eval { read_config('active') };
-    if (!$c || $c->{disabled} || !length($c->{underlay} // '')) {
-        if ($state->{config_sha} || @{$state->{jumps}}) {
-            withdraw_state($state, 1);
-            clear_journal();
-            print "srv6 configuration absent; owned state withdrawn\n"
-                unless $OPT{json};
+    return with_lock(sub {
+        my $state = load_state();
+        my $c = eval { read_config('active') };
+        if (!$c || $c->{disabled} || !length($c->{underlay} // '')) {
+            if (state_owned($state)) {
+                withdraw_state($state, 1);
+                clear_journal();
+                print "srv6 configuration absent; owned state withdrawn\n"
+                    unless $OPT{json};
+            }
+            return 0;
         }
+        fail("no owned state") unless @{$state->{jumps}};
+        my ($rc, $out) = capture_cmd($IPT, '-t', 'mangle', '-S',
+            'PREROUTING');
+        my $missing = $out !~ /\Q$CHAIN_B\E/;
+        if ($missing) {
+            my $j = $state->{jumps}->[0];
+            fail("cannot re-assert boundary jump")
+                if run_cmd($IPT, @$j) != 0;
+        }
+        ($rc, $out) = capture_cmd($IPT, '-t', 'filter', '-S', 'FORWARD');
+        if ($out !~ /\Q$CHAIN_I\E/) {
+            my $j = $state->{jumps}->[1];
+            fail("cannot re-assert inner jump")
+                if run_cmd($IPT, @$j) != 0;
+        }
+        print "boundary re-asserted\n" unless $OPT{json};
         return 0;
-    }
-    fail("no owned state") unless @{$state->{jumps}};
-    my ($rc, $out) = capture_cmd($IPT, '-t', 'mangle', '-S',
-        'PREROUTING');
-    my $missing = $out !~ /\Q$CHAIN_B\E/;
-    if ($missing) {
-        my $j = $state->{jumps}->[0];
-        fail("cannot re-assert boundary jump")
-            if run_cmd($IPT, @$j) != 0;
-    }
-    ($rc, $out) = capture_cmd($IPT, '-t', 'filter', '-S', 'FORWARD');
-    if ($out !~ /\Q$CHAIN_I\E/) {
-        my $j = $state->{jumps}->[1];
-        fail("cannot re-assert inner jump")
-            if run_cmd($IPT, @$j) != 0;
-    }
-    print "boundary re-asserted\n" unless $OPT{json};
-    return 0;
+    });
 }
 
 sub cmd_status {
