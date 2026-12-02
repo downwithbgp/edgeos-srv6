@@ -22,8 +22,18 @@
     "warmup_s": 3,
     "measurement_s": 10,
     "repetitions": 2,
-    "udp_sizes": [64, 512, 1280],
-    "udp_rates": [10, 50, 100, 200, 400],
+    "udp_sizes": [
+      64,
+      512,
+      1280
+    ],
+    "udp_rates": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
     "case_count": 99,
     "lock": "~/edgeos-srv6-private/h5/campaign.lock"
   },
@@ -42,19 +52,28 @@
     "srv6-end-x-multiseg-latency"
   ],
   "confirmation": {
-    "confirmed": false,
-    "confirmed_at": null,
-    "confirmed_by": null,
-    "window_open_confirmed": false,
-    "recovery_ready_confirmed": false,
-    "observer_ready_confirmed": false,
-    "owner_present_confirmed": false,
-    "single_peer_overlay_confirmed": false,
-    "recovery_package_verified": false,
+    "confirmed": true,
+    "confirmed_at": "2026-12-02T12:55:57Z",
+    "confirmed_by": "owner",
+    "window_open_confirmed": true,
+    "recovery_ready_confirmed": true,
+    "observer_ready_confirmed": true,
+    "owner_present_confirmed": true,
+    "single_peer_overlay_confirmed": true,
+    "recovery_package_verified": true,
     "recovery_rehearsed": false,
-    "notes": "One consolidated owner confirmation is required before --execute."
+    "notes": "Consolidated owner confirmation received 2026-12-02T12:55:57Z: maintenance window open, recovery readiness current, independent observer present, owner present, single-peer overlay confirmed, H5 scope and limits confirmed."
   },
-  "attempts": [],
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "long H5 server command corrupted by the PTY; H5 h4j0 host route not removed before the H4 teardown route check; baseline path lacked a pre-traffic check",
+      "restoration_verified": true,
+      "restored_at": "2026-12-02T13:01:21Z",
+      "evidence": "private H5 run attempt 1; local experiment namespaces removed; ER-X staging removed; module absent; parent promiscuity 0"
+    }
+  ],
   "safety": {
     "starting_mem_kb": 81920,
     "pre_insertion_mem_kb": 73728,

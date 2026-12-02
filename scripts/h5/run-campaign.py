@@ -613,6 +613,7 @@ class H5Campaign:
         self.lock = CampaignLock(LOCK_PATH)
         self.watchdog: Watchdog | None = None
         self.h5_cleanup_ok = False
+        self.h5_host_cleanup_ok = False
         self.teardown_ok = False
         self.post_ok = False
         self.post: dict = {}
@@ -805,12 +806,7 @@ class H5Campaign:
                 raise CampaignError(f"H5 Jayne setup failed: {cmd}")
 
     def setup_h5_guest(self) -> None:
-        env = (f"H5_BASELINE_ADDR={H5_BASELINE_ADDR} "
-               f"H5_BASELINE_NS={H5_BASELINE_NS} "
-               f"H5_BASELINE_DEV={H5_BASELINE_DEV} "
-               f"H5_BASELINE_IFACE={H5_BASELINE_IFACE} "
-               f"H5_UNDERLAY={self.h4.ERX_UL} "
-               f"H5_PEER={self.h4.MACVLAN_ADDR} ")
+        env = f"H5_PEER={self.h4.MACVLAN_ADDR} "
         rc, out = self.h4.guest(
             f"{env}sh /tmp/h4/h5-harness.sh setup", timeout=60)
         if rc != 0 or "H5_SETUP PASS" not in out:
@@ -822,13 +818,13 @@ class H5Campaign:
         if rc != 0:
             raise CampaignError(f"H5 End setup failed: {out[-400:]}")
         rc, out = self.h4.guest(
-            "ip6tables -t mangle -A H5_BOUNDARY -i "
+            "ip6tables -t mangle -I H5_BOUNDARY 2 -i "
             f"{self.h4.ERX_UL} -s {self.h4.MACVLAN_ADDR} "
             "-d 2001:db8:4e02::/64 -j ACCEPT")
         if rc != 0:
             raise CampaignError(f"H5 control return setup failed: {out[-400:]}")
         rc, out = self.h4.guest(
-            f"{env}sh /tmp/h4/h5-harness.sh check", timeout=30)
+            "sh /tmp/h4/h5-harness.sh check", timeout=30)
         if rc != 0 or "H5_CHECK PASS" not in out:
             raise CampaignError(f"H5 ER-X check failed: {out[-400:]}")
 
@@ -851,6 +847,56 @@ class H5Campaign:
         self.h4.mod.record("H5 cleanup", True,
                            "H5 boundary/routes/address removed")
         return True
+
+    def cleanup_h5_host(self) -> bool:
+        """Remove H5 host routes before the H4 host teardown route check."""
+        cmds = [
+            f"ip -n h4j0 -6 route del {H5_BASELINE_ADDR}/128 "
+            "2>/dev/null || true",
+            f"ip -n h4j0 -6 route del {H5_END_SERVICE}/128 "
+            "2>/dev/null || true",
+            "ip -n h4j0 -6 route del 2001:db8:4e02::/64 2>/dev/null || true",
+            f"ip -n h4j1 -6 route del {H5_BASELINE_ADDR}/128 "
+            "2>/dev/null || true",
+            "ip -n h4j1 -6 addr del 2001:db8:4000::11/128 dev h4j1s "
+            "2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -t mangle -D PREROUTING "
+            "-j H5_BOUNDARY 2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -t mangle -F H5_BOUNDARY "
+            "2>/dev/null || true",
+            "ip netns exec h4j0 ip6tables -t mangle -X H5_BOUNDARY "
+            "2>/dev/null || true",
+        ]
+        for cmd in cmds:
+            self.h4.mod.host(cmd)
+        leftover = self.h4.mod.host_out(
+            f"ip -n h4j0 -6 route show {H5_BASELINE_ADDR}/128 2>/dev/null; "
+            f"ip -n h4j0 -6 route show {H5_END_SERVICE}/128 2>/dev/null; "
+            "ip -n h4j0 -6 route show 2001:db8:4e02::/64 2>/dev/null")
+        ok = not leftover.strip()
+        self.h4.mod.record(
+            "H5 host cleanup", ok,
+            "H5 host routes removed" if ok else leftover.strip()[:200])
+        return ok
+
+    def precheck_paths(self) -> None:
+        checks = (
+            ("ipv6-vxlan", "h4j1", "2001:db8:4000::21",
+             H5_BASELINE_ADDR),
+            ("srv6-end-dt6-sid1", "h4j1", "2001:db8:4000::21",
+             "2001:db8:4000::11"),
+            ("srv6-end-x-multiseg", "h4j1", "2001:db8:4000::21",
+             "2001:db8:4000::13"),
+        )
+        for name, ns, source, dest in checks:
+            r = self.h4.mod.host(
+                f"ip netns exec {ns} ping -6 -c 3 -W 2 -I {source} {dest}",
+                timeout=20)
+            ok = r.returncode == 0 and "0% packet loss" in r.stdout
+            self.h4.mod.record(
+                f"H5 path precheck {name}", ok, r.stdout.strip()[-160:])
+            if not ok:
+                raise HarnessError(f"path precheck failed: {name}")
 
     # -- benchmark execution ----------------------------------------------
     def run_cases(self) -> None:
@@ -918,15 +964,9 @@ class H5Campaign:
         server_out = raw / f"{case.id}-server.json"
         try:
             if server_on_erx:
-                env = (f"H5_BASELINE_ADDR={H5_BASELINE_ADDR} "
-                       f"H5_BASELINE_NS={H5_BASELINE_NS} "
-                       f"H5_BASELINE_DEV={H5_BASELINE_DEV} "
-                       f"H5_BASELINE_IFACE={H5_BASELINE_IFACE} "
-                       f"H5_UNDERLAY={self.h4.ERX_UL} "
-                       f"H5_PEER={self.h4.MACVLAN_ADDR} ")
                 server_tmo = case.duration + case.warmup + 10
                 rc, out = self.h4.guest(
-                    f"{env}sh /tmp/h4/h5-harness.sh server-bg "
+                    f"sh /tmp/h4/h5-harness.sh server-bg "
                     f"{case.id} {case.server_ns} {case.server_addr} "
                     f"{port} {server_tmo}", timeout=30)
                 if rc != 0 or "H5_SERVER_READY" not in out:
@@ -988,6 +1028,12 @@ class H5Campaign:
 
             client = iperf_summary(extract_json(client_text))
             server = iperf_summary(extract_json(server_text))
+            (raw / f"{case.id}-client.txt").write_text(
+                client_text, encoding="utf-8")
+            (raw / f"{case.id}-server.txt").write_text(
+                server_text, encoding="utf-8")
+            self.h4.mod.log(
+                f"H5_CASE_RAW {case.id} client={client} server={server}")
             stats = {
                 "cpu": cpu_delta(stats_before.get("proc_stat", {}),
                                  stats_after.get("proc_stat", {})),
@@ -1270,6 +1316,7 @@ class H5Campaign:
                 self.h4.setup_guest()
                 self.setup_h5_host()
                 self.setup_h5_guest()
+                self.precheck_paths()
                 self.watchdog.start()
                 self.run_cases()
             except Exception as exc:  # noqa: BLE001
@@ -1293,6 +1340,11 @@ class H5Campaign:
                     self.h5_cleanup_ok = False
                     self.h4.mod.record("H5 cleanup", False, str(exc))
                 try:
+                    self.h5_host_cleanup_ok = self.cleanup_h5_host()
+                except Exception as exc:  # noqa: BLE001
+                    self.h5_host_cleanup_ok = False
+                    self.h4.mod.record("H5 host cleanup", False, str(exc))
+                try:
                     self.teardown_ok = self.h4.cleanup_all()
                 except Exception as exc:  # noqa: BLE001
                     self.teardown_ok = False
@@ -1312,6 +1364,7 @@ class H5Campaign:
             self.lock.release()
             return 2
         return 0 if (not self.aborted and self.h5_cleanup_ok
+                     and self.h5_host_cleanup_ok
                      and self.teardown_ok and self.post_ok) else 1
 
 
