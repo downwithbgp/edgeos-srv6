@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: GPL-2.0
 #
 # Deterministic EdgeOS package builder.  The qualified module is an external
 # input; the builder verifies its exact size and SHA-256 before staging.

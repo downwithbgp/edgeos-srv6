@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
 """Fake command runtime for the H6 off-device qualification.
 
 The real ``vyatta-srv6`` reconciler executes argv-form commands.  This runner

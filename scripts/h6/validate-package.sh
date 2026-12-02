@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-License-Identifier: GPL-2.0
 #
 # Validate the built H6 packages without installing them on a router.
 # The package maintainer scripts use the same test-root overrides as the

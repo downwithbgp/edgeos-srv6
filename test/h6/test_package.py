@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
 """Off-device package build and lifecycle tests for H6.
 
 These tests require dpkg-deb and the exact qualified module artifact.  When
