@@ -46,16 +46,16 @@ A temporary `H4_BOUNDARY` chain is inserted first in mangle `PREROUTING`:
 # Service egress: visible only before seg6_input encapsulates the forwarded packet
 -A H4_BOUNDARY -i h4e1i -d 2001:db8:4000::/64 -j ACCEPT
 -A H4_BOUNDARY -i h4e1i -d ff00::/8 -j ACCEPT
--A H4_BOUNDARY -i h4e1i -d fe80::/10
--A H4_BOUNDARY -i h4e1i -d 2001:db8:4e01::/64 -j ACCEPT -j ACCEPT
+-A H4_BOUNDARY -i h4e1i -d fe80::/10 -j ACCEPT
+-A H4_BOUNDARY -i h4e1i -d 2001:db8:4e01::/64 -j ACCEPT
 -A H4_BOUNDARY -i h4e2i -d 2001:db8:4000::/64 -j ACCEPT
 -A H4_BOUNDARY -i h4e2i -d ff00::/8 -j ACCEPT
--A H4_BOUNDARY -i h4e2i -d fe80::/10
--A H4_BOUNDARY -i h4e2i -d 2001:db8:4e02::/64 -j ACCEPT -j ACCEPT
+-A H4_BOUNDARY -i h4e2i -d fe80::/10 -j ACCEPT
+-A H4_BOUNDARY -i h4e2i -d 2001:db8:4e02::/64 -j ACCEPT
 -A H4_BOUNDARY -i h4decoyi -d 2001:db8:4000::/64 -j ACCEPT
 -A H4_BOUNDARY -i h4decoyi -d ff00::/8 -j ACCEPT
--A H4_BOUNDARY -i h4decoyi -d fe80::/10
--A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -j ACCEPT -j ACCEPT
+-A H4_BOUNDARY -i h4decoyi -d fe80::/10 -j ACCEPT
+-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -j ACCEPT
 -A H4_BOUNDARY -i h4e1i -j DROP
 -A H4_BOUNDARY -i h4e2i -j DROP
 -A H4_BOUNDARY -i h4decoyi -j DROP
@@ -179,8 +179,9 @@ tooling limitations; the kernel-generated H4-B/H4-C/H4-D paths are the positive 
   moving the VXLAN would change existing state. The temporary `H4_BOUNDARY`/`H4_INNER`
   rules touch the production firewall tables. The matrix measured `all.seg6_enabled` and
   the ingress `seg6_enabled` as **not required** (S0 0/0 passes every path); the reviewed
-  invocation pins `H4_ALL_SEG6=0 H4_UL_SEG6=0 H4_SKIP_TUNSRC=1`, both are recorded and
-  left unchanged, so there is no global SRH-reception exposure. IPv6
+  invocation pins `H4_ALL_SEG6=0 H4_UL_SEG6=0 H4_SKIP_TUNSRC=1`: `seg6_enabled` is
+  written to 0 for the run and restored to the recorded value, so no global SRH-reception
+  exposure is introduced. IPv6
   forwarding **is** required (`all.forwarding=1` and the overlay `forwarding=1`) and is a
   separate authorization.
 

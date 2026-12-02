@@ -10,12 +10,14 @@
     "changed": false
   },
   "transport": {
-    "selected": "existing isolated lab VXLAN",
+    "selected": "existing isolated lab VXLAN reused unmodified; namespace-confined macvlan private on vxlan900c moved into h4j0 as h4j0u",
+    "rejected": "IPvlan L2 — dispatches ingress by destination L3 address and cannot deliver SID-addressed transit frames",
     "configuration_changed": false,
     "private_addressing_committed": false,
-    "fallback": "temporary new VXLAN over the same underlay; existing VXLAN/SADR state unchanged",
+    "fallback": "temporary new VXLAN over the same private underlay if the owner will not authorize the shared lab overlay or cannot confirm single-peer trust; existing VXLAN/SADR state unchanged",
     "owner_approval": "PENDING",
-    "reassessment": "docs/phase-h4/transport-reassessment.md"
+    "reassessment": "docs/phase-h4/transport-reassessment.md",
+    "selection_evidence": "manifests/h4/evidence/r2-transport-selection.log"
   },
   "topology": {
     "endpoints": [
@@ -42,7 +44,7 @@
   },
   "rehearsal": {
     "status": "PASS",
-    "scope": "off-device Malta 4.14.54 MIPS reference and host native 6.8; two hardened full runs at 98/0/4 plus 12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown records); not MT7621 hardware",
+    "scope": "off-device Malta 4.14.54 MIPS reference and host native 6.8; two clean R2 macvlan/VXLAN full runs at 131/0/4 plus 12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown records); ER-X seg6/forwarding/tunsrc matrix; not MT7621 hardware",
     "exact_artifact_malta": {
       "probe": "rejected by the Malta loader with relocation overflow",
       "forced": false,
@@ -50,16 +52,16 @@
       "evidence": "manifests/h4/evidence/exact-artifact-probe.log"
     },
     "full_run": {
-      "pass": 98,
+      "pass": 131,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal-hardened.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
     },
     "repeat_run": {
-      "pass": 98,
+      "pass": 131,
       "fail": 0,
       "other": 4,
-      "evidence": "manifests/h4/evidence/rehearsal-hardened-repeat.log"
+      "evidence": "manifests/h4/evidence/r2-qualify-full-2.log"
     },
     "receiver_stress": {
       "iterations": 12,
@@ -93,7 +95,7 @@
       "H4-G kernel-generated authorized-SID positive, inner counter and inner drop, untrusted/spoofed/locator/doc negatives, sender-fragmented cases",
       "normal module removal and verified guest/host teardown with host-namespace preservation"
     ],
-    "assessment": "The off-device H4 rehearsal passes two hardened full runs at 98/0/4 plus 12 repeated H4-F checkpoints at 184/0 (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is resolved: READY is published only after bind, IDs are unique, lifetime is bounded, exit status is recorded and outcomes are classified explicitly; missing output is never counted as non-delivery. The original flake is preserved and reproduced with a deliberately delayed receiver start. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
+    "assessment": "The off-device H4 rehearsal passes two clean R2 macvlan/VXLAN full runs at 131 pass / 0 fail / 4 classified observations each, plus 12 repeated H4-F checkpoints at 184 pass / 0 fail. The ER-X matrix shows seg6_enabled and tunsrc are not required; forwarding is. The negative-receiver readiness/output residual is resolved. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback used, not forced. Physical execution is not authorized.",
     "root_cause": {
       "classification": "harness-policy-placement",
       "implementation_changed": false,
@@ -118,8 +120,8 @@
     "recovery_rehearsed": false,
     "shared_overlay_single_peer_confirmed": false,
     "erx_production_firewall_authorized": false,
-    "jayne_host_forward_authorized": false,
-    "validator_residual_authorized": false
+    "validator_residual_authorized": false,
+    "jayne_macvlan_attach_authorized": false
   },
   "physical_execution": false,
   "production_ready": false,

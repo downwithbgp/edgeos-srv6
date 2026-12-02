@@ -275,7 +275,7 @@ def main() -> int:
                 "observer", "recovery_rehearsed",
                 "shared_overlay_single_peer_confirmed",
                 "erx_production_firewall_authorized",
-                "jayne_host_forward_authorized",
+                "jayne_macvlan_attach_authorized",
                 "validator_residual_authorized"):
         if auth.get(key) is not False:
             bad += fail(f"candidate.authorization.{key} must be false")

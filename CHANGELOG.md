@@ -3,6 +3,28 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4-R2 — 2026-12-01
+
+- Correct the H4 physical plan after independent review: eliminate the Jayne
+  initial-namespace forwarding/`accept_ra`/`H4_HOSTFWD` change in favour of a
+  namespace-confined `macvlan private` attach on the existing isolated lab VXLAN, correct
+  the teardown ordering (boundary retained until the protected state is gone, exact rule
+  deletion, drain before one normal `rmmod`), and add the machine-readable mutation manifest
+  `manifests/h4/mutations.json`.
+- Transport re-selected on runtime evidence: IPvlan L2 cannot deliver SID-addressed transit
+  frames (it dispatches ingress by destination L3 address); macvlan `private` is selected.
+  The VXLAN configuration is unchanged; the attach raises the parent `promiscuity` to 1
+  while present and it returns to 0.
+- ER-X matrix: `seg6_enabled` and `tunsrc` are **not required** (S0 0/0 and unset pass every
+  path); IPv6 forwarding is. Two clean R2 macvlan/VXLAN full rehearsals pass at **131 pass /
+  0 fail / 4 classified observations** each, plus the abort, preserve (exit 3), partial-setup
+  (before/after boundary), route-removal, sysctl-restoration, boundary-set-mismatch and
+  module-drain drills with fail-closed boundary retention.
+- The owner authorization package is prepared in
+  `docs/phase-h4/authorization-package.md`. Physical H4 is **not** authorized and is not
+  executed; the stock-core validator residual remains unwaived and no security waiver is
+  granted.
+
 ## H4 — 2026-12-01
 
 - Prepare the ER-X to modern Linux SRv6 interoperability phase off-device: read-only

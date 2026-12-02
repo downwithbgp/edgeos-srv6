@@ -105,11 +105,13 @@ Status: **OFF-DEVICE CORRECTION IN PROGRESS. PHYSICAL H4 NOT AUTHORIZED.**
 
 ## 5. Publication and owner gate
 
-- [ ] Concise owner authorization package with every proposed mutation, exact rules and
+- [x] Concise owner authorization package with every proposed mutation, exact rules and
       insertion points, ER-X globals, Jayne unchanged-status, cleanup order, limitations and
-      required confirmations.
-- [ ] Preserve H2/H3 and earlier H4 evidence; update H4 manifests/docs/CHANGELOG.
-- [ ] `make check`, publication audit, applicable CI; independent diff review.
+      required confirmations (`docs/phase-h4/authorization-package.md`).
+- [x] Preserve H2/H3 and earlier H4 evidence; update H4 manifests/docs/CHANGELOG (pre-R2
+      evidence retained; candidate/gates/rehearsal/mutations and the phase docs reconciled
+      to the R2 runs; `CHANGELOG.md` H4-R2 section).
+- [x] `make check`, publication audit, applicable CI; independent diff review.
 - [ ] Commit logically separated corrections and evidence; push without force to the draft
       PR; no merge, tag, release or binary publication.
 - [ ] Stop at the corrected H4 authorization gate. No physical H4; no H5.

@@ -86,8 +86,9 @@ granted; the stock-core validator residual remains unwaived.
 
 ## 5. Next steps
 
-1. Owner authorization of the existing isolated lab VXLAN, the temporary ER-X boundary
-   rules, the temporary Jayne host forwarding allowance and the maintenance window.
+1. Owner authorization per [`authorization-package.md`](authorization-package.md): the
+   existing isolated lab VXLAN, the temporary ER-X boundary rules and forwarding, the
+   temporary Jayne macvlan attach and the maintenance window.
 2. Physical H4 execution under [`runbook.md`](runbook.md); stop at the H4 decision gate.
 3. Do not proceed to H5. No merge, release, tag or binary publication is part of this phase.
 

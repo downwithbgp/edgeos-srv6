@@ -6,7 +6,8 @@ maintenance window.
 
 ## 1. Authorization gate (blocking)
 
-The owner must confirm all of the following in writing:
+The owner must confirm all of the following in writing; the consolidated request is
+[`authorization-package.md`](authorization-package.md):
 
 - [ ] Maintenance window and owner presence.
 - [ ] Independent production observer.
@@ -17,9 +18,10 @@ The owner must confirm all of the following in writing:
 - [ ] The overlay is a single-peer trusted segment; no other host can inject VNI 900.
 - [ ] The exact temporary ER-X `H4_BOUNDARY`/`H4_INNER` rules in the production firewall
       tables.
-- [ ] No `seg6_enabled` change is required: the matrix shows all/ingress 0/0 passes every
-      path. Record every ER-X interface value and leave it unchanged. IPv6 forwarding
-      (`all` and the overlay) is required and is separately authorized.
+- [ ] `seg6_enabled` stays disabled: the matrix shows all/ingress 0/0 passes every path
+      and the run pins `H4_ALL_SEG6=0 H4_UL_SEG6=0`, writing 0 and restoring the recorded
+      value at teardown. IPv6 forwarding (`all` and the overlay) is required and is
+      separately authorized.
 - [ ] The temporary Jayne macvlan attach on `vxlan900c` and its move into `h4j0`. **No**
       initial-namespace forwarding, `accept_ra`, default-route or `H4_HOSTFWD` change is
       required; the attach raises the parent `promiscuity` to 1 while present and the flag
@@ -60,7 +62,7 @@ filter/raw accessibility and numeric `proto 99` parsing. Stop on any prerequisit
 
 | Object | Mutation |
 |---|---|
-| Sysctls | record every interface; set `all.forwarding=1` and `<overlay>.forwarding=1`; leave `seg6_enabled` and `default.*` unchanged (matrix S0 0/0 passes every path) |
+| Sysctls | record every interface; set `all.forwarding=1` and `<overlay>.forwarding=1`; pin `seg6_enabled=0` for the run and restore the recorded value (matrix S0 0/0 passes every path); never write `default.*` |
 | Tunnel source | record; leave unchanged (matrix: unset passes every path); restore only if the preflight finds it changed |
 | Namespaces | create `h4e1`, `h4e2`, `h4decoy`, `h4u`; veths `h4e1i/s`, `h4e2i/s`, `h4decoyi/s`, `h4u0/1`; anchor `h4a0/1` |
 | Service addresses | `::11`, `::13` on `h4e1s`; `::12` on `h4e2s`; `::99` on `h4decoys` |

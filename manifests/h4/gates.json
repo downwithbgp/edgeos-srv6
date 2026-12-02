@@ -41,12 +41,12 @@
     "H4_RUNBOOK": {
       "status": "PREPARED",
       "scope": "complete authorization runbook and mutation/firewall/monitoring/teardown/recovery table; executable off-device; the H4-F negative-receiver hardening is complete; physical execution awaiting owner authorization",
-      "evidence": "docs/phase-h4/runbook.md"
+      "evidence": "docs/phase-h4/runbook.md,docs/phase-h4/authorization-package.md"
     },
     "H4_OWNER_GATE": {
       "status": "PREPARED — AWAITING OWNER",
       "scope": "final physical authorization request prepared; physical execution is not authorized and the H4 owner gate is not passed",
-      "evidence": "docs/phase-h4/results.md,docs/phase-h4/runbook.md"
+      "evidence": "docs/phase-h4/authorization-package.md,docs/phase-h4/results.md,docs/phase-h4/runbook.md"
     },
     "H4_PHYSICAL": {
       "status": "NOT EXECUTED",

@@ -31,6 +31,7 @@ the readiness/output residual is resolved. Details:
 | [`security-boundary.md`](security-boundary.md) | **PREPARED** | Threat model, exact boundary rules, containment, production-firewall and residual authorization |
 | [`transport-reassessment.md`](transport-reassessment.md) | **PREPARED** | Read-only reassessment of the existing isolated lab VXLAN and containment |
 | [`root-cause.md`](root-cause.md) | **EVIDENCE** | Minimal reproduction, packet-disposition trace, exact defect, corrected policy and candidate integrity |
+| [`authorization-package.md`](authorization-package.md) | **PREPARED — AWAITING OWNER** | Single authorization request: identity, transport, every mutation, exact rules/insertion points, ER-X globals, Jayne unchanged status, cleanup order, limitations and required confirmations |
 | [`rehearsal.md`](rehearsal.md) | **PASS — OFF-DEVICE (R2 qualified)** | Exact-artifact probe, fallback, harness, two R2 runs, 12 repeated H4-F checkpoints, observations and repeatability |
 | [`runbook.md`](runbook.md) | **PREPARED — EXECUTABLE** | Authorization checklist, exact intended mutations, monitoring, abort, recovery and teardown; physical execution awaiting authorization |
 | [`results.md`](results.md) | **PASS — AWAITING OWNER** | Preparation status, two clean rehearsal runs, gate status and next steps |

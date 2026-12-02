@@ -130,11 +130,13 @@ def classify(rule: str, match: str, path: str = "") -> bool:
     return False
 
 
-def ipv6_findings(text: str, path: str) -> list[dict]:
+def ipv6_findings(text: str, path: str,
+                  related_texts: tuple[str, ...] = ()) -> list[dict]:
     findings = []
     lines = text.split("\n")
     doc_addresses: list[str] = []
-    for doc_match in re.finditer(r"2001:db8:[0-9A-Fa-f:]+", text):
+    for doc_match in re.finditer(r"2001:db8:[0-9A-Fa-f:]+",
+                                 text + "\n" + "\n".join(related_texts)):
         try:
             doc_addresses.append(
                 str(ipaddress.ip_address(doc_match.group(0))))
@@ -201,7 +203,7 @@ def ipv6_findings(text: str, path: str) -> list[dict]:
 def scan() -> dict:
     objects = reachable_objects()
     blobs: dict[str, bytes] = {}
-    findings: list[dict] = []
+    texts: dict[str, str] = {}
     for sha, path in objects.items():
         try:
             kind = git("cat-file", "-t", sha).decode().strip()
@@ -211,7 +213,20 @@ def scan() -> dict:
             continue
         data = git("cat-file", "blob", sha)
         blobs[sha] = data
-        text = data.decode("utf-8", "replace")
+        texts[sha] = data.decode("utf-8", "replace")
+    # H4 PASS details truncate serial text to its last 200 characters, so a
+    # derived summary (.json) can carry the tail of a documentation address
+    # whose full form appears only in the sibling .log of the same run.
+    h4_log_texts: dict[str, str] = {}
+    for sha, path in objects.items():
+        if path and path.startswith("manifests/h4/evidence/") and \
+                path.endswith(".log") and sha in texts:
+            h4_log_texts[path] = h4_log_texts.get(path, "") + "\n" + texts[sha]
+    findings: list[dict] = []
+    for sha, path in objects.items():
+        if sha not in texts:
+            continue
+        text = texts[sha]
         for rule_name, rule, severity in RULES:
             for hit in check_text(rule, text, path or sha):
                 if classify(rule_name, hit["match"], hit["path"]):
@@ -223,8 +238,14 @@ def scan() -> dict:
                     "line": hit["line"],
                     "digest": mask(hit["match"]),
                 })
+        related: tuple[str, ...] = ()
+        if path and path.startswith("manifests/h4/evidence/") and \
+                path.endswith(".json"):
+            sibling = path[:-5] + ".log"
+            if sibling in h4_log_texts:
+                related = (h4_log_texts[sibling],)
         if sha != HISTORICAL_SCANNER_BLOB:
-            findings.extend(ipv6_findings(text, path or sha))
+            findings.extend(ipv6_findings(text, path or sha, related))
     for commit, body in commit_texts():
         for rule_name, rule, severity in RULES:
             for hit in check_text(rule, body, f"commit:{commit[:12]}"):

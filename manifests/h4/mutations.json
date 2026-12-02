@@ -32,7 +32,8 @@
     "SIDX": "ER-X multi-segment End.X SID under the experimental locator (/128)",
     "JSID": "authorized Jayne SID under the experimental locator (/128); JSID1/JSID3 are the concrete End.DT6 instances",
     "JSIDX": "Jayne multi-segment End.X SID under the experimental locator (/128)",
-    "SERVICE": "service prefix 2001:db8:4000::/64 reachable only through the SIDs"
+    "SERVICE": "service prefix 2001:db8:4000::/64 reachable only through the SIDs",
+    "SELFTEST": "table-less-SID self-test SID under the experimental locator (/128, table 254, H4-E only)"
   },
   "mutations": [
     {
@@ -191,6 +192,7 @@
       ],
       "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
       "rules": [
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -d SELFTEST/128 -m comment --comment h4-selftest-allow -j ACCEPT",
         "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -d SID/128 -m comment --comment h4-allow-SID -j ACCEPT   (SID1,SID3,SIDX,SID4)",
         "-A H4_BOUNDARY -i ERX_UNDERLAY -d 2001:db8:9001:100::/64 -m comment --comment h4-locator-drop -j DROP",
         "-A H4_BOUNDARY ! -i ERX_UNDERLAY -d 2001:db8:9001:100::/64 -m comment --comment h4-untrusted-drop -j DROP",
@@ -218,6 +220,10 @@
       ],
       "jumps": [
         "-I PREROUTING 1 -j H4_BOUNDARY"
+      ],
+      "temporary_rules": [
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -d SELFTEST/128 -m comment --comment h4-selftest-allow -j ACCEPT   (inserted at position 1 only for the H4-E self-test and removed afterwards)",
+        "-6 route add SELFTEST/128 encap seg6local action End.DT6 table 254 dev h4a0 proto 99   (H4-E only)"
       ]
     },
     {
