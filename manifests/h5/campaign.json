@@ -11,7 +11,7 @@
   "transport": "existing isolated lab VXLAN VNI 900; macvlan private",
   "h5_harness": {
     "path": "test/h5/h5-harness.sh",
-    "sha256": "0a944795cf20aebebb607bcb8026a7dfed8aea816c9918fdbabe73231094db10"
+    "sha256": "ccb714f652e2bf63fe15dbd093d8ad8d058663775c6bb296390781f2972da764"
   },
   "campaign": {
     "duration_minutes": 120,
@@ -80,6 +80,14 @@
       "restoration_verified": true,
       "restored_at": "2026-12-02T13:04:20Z",
       "evidence": "private H5 attempt 2; local namespaces removed; parent promiscuity 0; ER-X module/staging/namespaces/H5 state clean"
+    },
+    {
+      "attempt": 3,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "baseline path precheck failed with 100% loss before traffic; the route lookup selected source 2001:db8:4000::11 while the probe was bound to 2001:db8:4000::21",
+      "restoration_verified": true,
+      "restored_at": "2026-12-02T13:06:56Z",
+      "evidence": "attempt 3 teardown PASS; module absent; staging absent; no experiment namespaces; forwarding 1; taint 4097; parent promiscuity 0"
     }
   ],
   "safety": {
@@ -96,6 +104,9 @@
     "resource_policy_change": false
   },
   "decision_gate": {
+    "status": "NOT_COMPLETED",
+    "reason": "H5 performance characterization not reached: the baseline path precheck failed on all three attempts; no measurements collected",
+    "h5_pass": false,
     "h6_started": false,
     "persistent_installation": false,
     "production_deployment": false,
@@ -103,5 +114,12 @@
     "merge": false,
     "tag": false,
     "release": false
+  },
+  "campaign_exhausted": true,
+  "physical_campaign": {
+    "attempts_used": 3,
+    "max_attempts": 3,
+    "result": "NOT_COMPLETED",
+    "reason": "baseline path precheck failed on all permitted attempts; no performance traffic was generated"
   }
 }

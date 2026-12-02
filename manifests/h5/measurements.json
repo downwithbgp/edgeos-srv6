@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "phase": "H5",
+  "status": "NO_MEASUREMENTS",
+  "baseline_head": "91452a76fe1d6201bc7d88b9455417bc40d8097c",
+  "execution_head": "1ff4336d49ff85cff51c29c81eda7ea98ca23d47",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "changed": false
+  },
+  "campaign": {
+    "duration_minutes": 120,
+    "restoration_reserve_minutes": 10,
+    "max_attempts": 3,
+    "attempts_used": 3,
+    "max_offered_mbps": 400,
+    "max_pps": 100000,
+    "case_count": 99,
+    "result": "NOT_COMPLETED"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "long H5 server command corrupted by the PTY; H5 h4j0 host route not removed before the H4 teardown route check; baseline path lacked a pre-traffic check",
+      "restoration_verified": true
+    },
+    {
+      "attempt": 2,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "IPv6 DAD race in the baseline precheck; H4 compare_erx missing shutil import caused teardown to retain staging",
+      "restoration_verified": true
+    },
+    {
+      "attempt": 3,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "baseline path precheck failed with 100% loss before traffic; the route lookup selected source 2001:db8:4000::11 while the probe was bound to 2001:db8:4000::21",
+      "restoration_verified": true
+    }
+  ],
+  "precheck_evidence": {
+    "case": "ipv6-vxlan",
+    "command": "ip netns exec h4j1 ping -6 -c 3 -W 2 -I 2001:db8:4000::21 2001:db8:5000::11",
+    "result": "3 packets transmitted, 0 received, 100% packet loss",
+    "route_lookup": "2001:db8:5000::11 via 2001:db8:4a01::1 dev h4j1s src 2001:db8:4000::11",
+    "traffic_generated": false
+  },
+  "teardown": {
+    "attempt_3": "PASS",
+    "module_absent": true,
+    "staging_absent": true,
+    "experiment_namespaces": 0,
+    "h5_chain_absent": true,
+    "h5_route_absent": true,
+    "forwarding": 1,
+    "taint": 4097,
+    "parent_promiscuity": 0,
+    "production_invariants": "PASS",
+    "observer_outages": 0
+  },
+  "hwnat": {
+    "status": "NOT_TESTED",
+    "reason": "read-only discovery found no HWNAT/hw_nat/mtk module or diagnostic /proc interface, and no ethtool; no acceleration is assumed"
+  },
+  "limitations": [
+    "No performance measurements were collected; the H5 baseline path precheck failed on all three permitted attempts.",
+    "The H4 PASS and all prior execution records remain unchanged; this record does not reclassify them.",
+    "The SRv6 End.DT6, End.X, multi-segment, SID3, TCP and latency matrices were not measured.",
+    "HWNAT coexistence remains NOT_TESTED.",
+    "A new owner-authorized campaign is required after the H5 baseline path/source-selection harness defect is corrected."
+  ],
+  "decision_gate": {
+    "status": "NOT_COMPLETED",
+    "h5_pass": false,
+    "h6_started": false,
+    "persistent_installation": false,
+    "production_deployment": false,
+    "security_waiver": false,
+    "merge": false,
+    "tag": false,
+    "release": false
+  },
+  "private_evidence": {
+    "path": "~/edgeos-srv6-private/h5/run",
+    "summary_sha256": "042456df3b92aa1db58de910c1f76a5690c0d067004a78a214d3ee4e21e17fdb",
+    "log_sha256": "9bfb30ccd8957396aa18624e2fd6a6fa43d0a9c1c3ebffc2dc225258d14bbc60",
+    "final_stdout_sha256": "e482ffaf434974947d710d833aadeb3f5fb6a27ccfceaba0007e5494f0b9b3a3"
+  }
+}

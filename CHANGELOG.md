@@ -3,6 +3,26 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H5 physical campaign — NOT COMPLETED — 2026-12-02
+
+- Execute the authorized three-attempt H5 physical campaign on the frozen candidate and
+  existing topology. Every attempt stopped at the H5 baseline path precheck before any
+  performance traffic; the campaign limit is exhausted and no fourth attempt was started.
+- Attempt 1 exposed PTY corruption of the long ER-X server command and incomplete H5
+  host-route cleanup; attempt 2 exposed an IPv6 DAD race in the baseline precheck and a
+  missing `shutil` import in the H4 `compare_erx` teardown path; both were corrected.
+- Attempt 3's baseline precheck returned 100% loss. The route lookup selected
+  `2001:db8:4000::11` as the preferred source while the probe was bound to
+  `2001:db8:4000::21`. This is classified as a harness/configuration defect, not a kernel
+  fault or forwarding claim.
+- Final teardown PASS: module absent, staging absent, no experiment namespaces, H5
+  chain/route absent, forwarding 1, taint 4097, parent promiscuity 0, observer 0 outages,
+  production invariants PASS.
+- **No performance measurements were collected.** H5 is NOT COMPLETED; the decision gate
+  is NOT_COMPLETED. No H6, persistent installation, production deployment, firmware change,
+  security waiver, merge, tag or release. A new owner-authorized campaign is required after
+  the baseline path/source-selection harness defect is corrected.
+
 ## H4 renewed physical execution — H4 PASS — 2026-12-02
 
 - Execute the renewed authorized physical H4-A–H4-G qualification on execution commit

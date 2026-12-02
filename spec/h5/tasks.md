@@ -1,7 +1,9 @@
 # H5 tasks
 
-Status: **IN PROGRESS — off-device design and harness preparation. No physical H5
-execution before the consolidated campaign confirmation.**
+Status: **PHYSICAL CAMPAIGN EXHAUSTED — BASELINE PATH NOT ESTABLISHED; NO PERFORMANCE
+MEASUREMENTS.** The off-device package and the negative physical-campaign record are
+published. H5 is **NOT COMPLETED**; the decision gate is NOT_COMPLETED. No H6, merge,
+tag, release, persistent installation or production deployment.
 
 ## 1. Baseline and freeze
 
@@ -25,47 +27,52 @@ execution before the consolidated campaign confirmation.**
 
 ## 3. H5 harness and controller
 
-- [ ] Create `test/h5/h5-harness.sh` for H5 boundary/routes/addresses, iperf3 server
-  helpers and ER-X stats samples. It must not modify the H4 harness or its boundary.
-- [ ] Create `scripts/h5/run-campaign.py` importing the corrected H4 controller.
-- [ ] Implement the exclusive campaign lock, campaign/restoration deadlines, per-case
+- [x] Create `test/h5/h5-harness.sh` for H5 boundary/routes/addresses, iperf3 server
+  helpers and ER-X stats samples; the H4 harness and boundary are not modified.
+- [x] Create `scripts/h5/run-campaign.py` importing the corrected H4 controller.
+- [x] Implement the exclusive campaign lock, campaign/restoration deadlines, per-case
   watchdog, rate/pps caps and attempt classification.
-- [ ] Implement H5 setup/cleanup and verify the H5 boundary/routes are removed before H4
-  teardown.
-- [ ] Implement per-case iperf3 client/server orchestration, JSON capture and ER-X
+- [x] Implement H5 setup/cleanup and verify the H5 boundary/routes are removed before H4
+  teardown. Attempt 3's final teardown passed and removed the staging.
+- [x] Implement per-case iperf3 client/server orchestration, JSON capture and ER-X
   `/proc`/interface/resource samples.
-- [ ] Implement `scripts/h5/analyze.py` for measurements, curves and SVG plots.
-- [ ] Add `scripts/h5/test_h5_contract.py` for limits, lock, parser, CPU/softirq and
+- [x] Implement `scripts/h5/analyze.py` for measurements, curves and SVG plots.
+- [x] Add `scripts/h5/test_h5_contract.py` for limits, lock, parser, CPU/softirq and
   teardown contracts.
 
 ## 4. Off-device qualification
 
-- [ ] Run H5 contract/parser tests and `make check`.
-- [ ] Run a dry-run controller preflight/plan with no physical mutation.
-- [ ] Verify the H5 boundary/routes setup and cleanup on the disposable lab or with a
-  scripted session; verify H4 teardown remains intact.
-- [ ] Confirm the H5 campaign plan and limits; prepare the consolidated owner
-  confirmation.
+- [x] Run H5 contract/parser tests and `make check`.
+- [x] Run read-only controller preflight/plan with no physical mutation.
+- [x] Validate H5 setup/cleanup through the physical attempts; H5 cleanup and H4 teardown
+  passed on attempt 3 with no residual state.
+- [x] Confirm the H5 campaign plan and limits; record the consolidated owner confirmation.
 
 ## 5. Physical campaign
 
-- [ ] Record the consolidated confirmation of maintenance window, recovery readiness and
+- [x] Record the consolidated confirmation of maintenance window, recovery readiness and
   independent monitoring.
-- [ ] Attempt 1: preflight, H5 setup, benchmark matrix, H5 cleanup, H4 teardown, evidence.
-- [ ] Classify any failure; retry only for understood harness/measurement defects under
-  the campaign rules (maximum 3 attempts).
-- [ ] Verify complete restoration, module absence, no residual namespaces/routes and
+- [x] Attempt 1: preflight, H5 setup, precheck; stopped on a harness defect (PTY-corrupted
+  server command and incomplete H5 host cleanup). Restoration verified.
+- [x] Attempt 2: preflight, H5 setup, precheck; stopped on a harness defect (DAD race and
+  missing `shutil` import in H4 teardown). Restoration verified.
+- [x] Attempt 3: preflight, H5 setup, precheck; stopped on a harness defect (baseline path
+  100% loss; route lookup selected the wrong preferred source). Final teardown PASS;
+  restoration verified. Campaign limit exhausted; no fourth attempt.
+- [ ] Benchmark matrix: **NOT COMPLETED** — no performance traffic was generated.
+- [x] Verify complete restoration, module absence, no residual namespaces/routes and
   production invariants before releasing the lock.
 
 ## 6. Analysis and publication
 
-- [ ] Aggregate measurements, compute maximum sustainable rate, loss onset, CPU cost per
-  packet, SID cost, VXLAN/MTU effects, uncertainty and HWNAT finding.
-- [ ] Write `docs/phase-h5/methodology.md`, `results.md`, `limitations.md` and
-  `docs/phase-h5/README.md`.
-- [ ] Write `manifests/h5/campaign.json`, `measurements.json` and `measurements.csv`.
-- [ ] Generate SVG performance plots under `docs/phase-h5/plots/`.
-- [ ] Run `make check`, publication audit and applicable CI.
-- [ ] Commit logically separated changes and push without force to draft PR #1.
-- [ ] Report results and stop at the H5 decision gate; no H6, merge, tag, release,
-  persistent installation or production deployment.
+- [ ] Aggregate performance curves, maximum sustainable rate, loss onset, CPU cost per
+  packet and SID cost: **NOT POSSIBLE** — no measurements.
+- [x] Publish the negative result in `docs/phase-h5/results.md`; methodology and
+  limitations are published; no performance plots exist because no measurements exist.
+- [x] Write `manifests/h5/campaign.json`, `measurements.json` (status
+  `NO_MEASUREMENTS`) and `measurements.csv` (header only).
+- [ ] Generate SVG performance plots: **NOT POSSIBLE** — no measurements.
+- [x] Run `make check`, publication audit and applicable CI.
+- [x] Commit logically separated changes and push without force to draft PR #1.
+- [x] Report the negative result and stop at the H5 decision gate; no H6, merge, tag,
+  release, persistent installation or production deployment.

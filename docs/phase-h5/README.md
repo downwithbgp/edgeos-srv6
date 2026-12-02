@@ -1,8 +1,10 @@
 # H5 — physical performance characterization
 
-Status: **OFF-DEVICE PREPARED — physical campaign awaiting the consolidated owner
-confirmation.** No physical H5 traffic has been generated. The H4 PASS and all prior
-records are preserved.
+Status: **PHYSICAL CAMPAIGN EXHAUSTED — BASELINE PATH NOT ESTABLISHED; NO PERFORMANCE
+MEASUREMENTS.** Three permitted physical attempts were used; every attempt stopped at
+the baseline path precheck before traffic. The final attempt's teardown and restoration
+passed. H5 is not completed; a new owner authorization is required after the harness
+defect is corrected. The H4 PASS and all prior records are preserved.
 
 Baseline: published H4 PASS HEAD `91452a76fe1d6201bc7d88b9455417bc40d8097c`.
 Frozen candidate: `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`
@@ -52,9 +54,26 @@ Read-only H5 preflight **PASS** on the current ER-X state:
   `NOT_TESTED`); no thermal zones (`UNAVAILABLE`);
 - kernel taint 4097, forwarding 1; exclusive lock available.
 
+## Campaign outcome
+
+Three physical attempts were used within the approved campaign. All stopped before any
+performance traffic:
+
+| Attempt | Outcome |
+|---|---|
+| 1 | Harness defect: long server command corrupted by the PTY; H5 host route cleanup incomplete |
+| 2 | Harness defect: baseline address DAD race; H4 `compare_erx` missing `shutil` import |
+| 3 | Harness defect: baseline precheck returned 100% loss; route lookup selected the wrong preferred source |
+
+Attempt 3's automated teardown and independent post-run verification passed: module
+absent, staging absent, no experiment namespaces, H5 chain/route absent, forwarding 1,
+taint 4097, parent promiscuity 0. No performance measurements were collected. See
+[`results.md`](results.md).
+
 ## Decision gate
 
-The physical campaign starts only after the consolidated owner confirmation of the
-current maintenance window, recovery readiness and independent monitoring. It stops at
-the H5 decision gate; no H6, persistent installation, production deployment, firmware
-change, security waiver, merge, tag or release follows.
+The physical campaign was authorized and attempted but did not reach the measurement
+phase. The H5 decision gate is **NOT_COMPLETED**; no H6 execution, persistent
+installation, production deployment, firmware change, security waiver, merge, tag or
+release follows. A new owner-authorized campaign is required after the baseline
+path/source-selection harness defect is corrected.
