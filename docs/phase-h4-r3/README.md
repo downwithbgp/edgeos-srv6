@@ -1,0 +1,68 @@
+# H4-R3 — physical qualification closure and execution-contract correction
+
+Status: **OFF-DEVICE REMEDIATION COMPLETE — RENEWED H4 OWNER AUTHORIZATION GATE.**
+The original physical H4 FAIL (execution HEAD `d95587805bb66e4237f650fd93df0473aae15bbd`,
+evidence HEAD `585d064a20c2ff3f2acb39eede6b73742cdc79ae`) is immutable and was not
+re-run. R3 performed no physical mutation or retry.
+
+## 1. What R3 corrected
+
+- **EdgeOS ping6:** the root shell aliases `ping6` to `_vyatta_op_run ping6`, which rejects
+  `-W`. The exact `/bin/ping6` (iputils-s20161105) supports it. The committed
+  `test/h4/h4-ping6` uses the absolute binary, explicit interface/count/destination and
+  the qualified external timeout, with five-way outcome classification.
+- **Mandatory checkpoints:** the original physical adapter recorded the H4-A FAIL and
+  continued through H4-G. The committed `checkpoint_run` aborts on any new mandatory FAIL;
+  the injected H4-A abort starts no B–G checkpoint and still tears down fail-closed.
+- **Resource policy:** the physical staging alone dropped `MemAvailable` from 117,364 kB to
+  84,376 kB before the module was present; the runtime minimum was 74,072 kB. The five
+  explicit gates are enforced actively; the injected resource abort starts no B–G. The
+  failed run is not redefined as compliant.
+- **Staging/evidence:** the physical controller stages the runtime, removes the duplicate
+  tar, collects evidence to Jayne before staging removal, and runs the post-teardown gate
+  after the staging is gone.
+- **Parser:** CRLF normalization and whole-line token matching remove the two pre-mutation
+  false aborts; 16 regression tests cover them.
+- **Boundary observations:** the four physical/reference differences are recorded as
+  observations, not security PASS; the stock-core residual remains unwaived.
+
+## 2. Decision gate
+
+| Gate | Status |
+|---|---|
+| H4_R3_SPEC | PASS |
+| H4_R3_PING6 | PASS — exact binary, wrapper, tests and guest evidence |
+| H4_R3_CHECKPOINTS | PASS — injected mandatory abort, no B–G |
+| H4_R3_RESOURCES | PASS — active gates, injected resource abort, memory analysis |
+| H4_R3_BOUNDARY | PREPARED — analysis only; no security PASS; residual unwaived |
+| H4_R3_REGRESSION | PASS — two clean full runs 148/0/38, injections and drills |
+| H4_R3_CONTROLLER | PREPARED — owner-guarded; not executed |
+| H4_R3_REVIEW | PASS — independent review, blocking findings resolved |
+| H4_R3_OWNER_GATE | **RENEWED AUTHORIZATION REQUIRED** |
+| H4_R3_PHYSICAL | **NOT EXECUTED** |
+
+The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it.
+
+## 3. Documents
+
+| Document | Purpose |
+|---|---|
+| [`ping6-compatibility.md`](ping6-compatibility.md) | Exact EdgeOS implementation, root cause, wrapper, target-utility audit and tests |
+| [`checkpoint-enforcement.md`](checkpoint-enforcement.md) | Root cause of the continued run, corrected abort contract and injected evidence |
+| [`memory-analysis.md`](memory-analysis.md) | Physical memory timeline, attribution and unavailable measurements |
+| [`resource-policy.md`](resource-policy.md) | Five resource phases, active enforcement, injection and threshold proposal |
+| [`boundary-observations.md`](boundary-observations.md) | Reference vs physical raw-injection and extension-header dispositions |
+| [`regression.md`](regression.md) | Two clean full runs, injected aborts, drills and reference-environment corrections |
+| [`review.md`](review.md) | Independent-review findings and resolution |
+| [`runbook.md`](runbook.md) | Corrected owner-guarded physical runbook |
+| [`authorization-package.md`](authorization-package.md) | Renewed H4 owner authorization package |
+
+Specification: [`../../spec/h4-r3/requirements.md`](../../spec/h4-r3/requirements.md),
+[`design.md`](../../spec/h4-r3/design.md), [`tasks.md`](../../spec/h4-r3/tasks.md).
+Machine-readable records: [`../../manifests/h4-r3/`](../../manifests/h4-r3/).
+
+The exact candidate remains
+`25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32` (19,452 bytes);
+the architecture and the mutation manifest are unchanged. No kernel implementation,
+transport, candidate or production setting was changed. No H5, merge, tag, release,
+persistent installation or production deployment is part of R3.

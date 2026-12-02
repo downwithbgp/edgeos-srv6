@@ -1,0 +1,249 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "mode": "off-device-rehearsal",
+  "decision": "H4 remains FAIL at H4-A; R3 does not change the physical verdict",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "changed": false
+  },
+  "malta_reference": {
+    "module_sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
+    "kernel_sha256": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
+    "exact_artifact": "REJECTED relocation overflow; fallback used; not forced"
+  },
+  "artifacts": {
+    "harness": {
+      "path": "test/h4/h4-legacy.sh",
+      "sha256": "10bb6659b0685ae5f79d3f6d541cd7f29da3fb5a40bfc645b1f7301bcad5301c"
+    },
+    "archived_physical_harness": {
+      "path": "manifests/h4/evidence/h4-legacy.physical.sh",
+      "sha256": "f46d16cc46e2114ae5e9df3ae19298d9337aeb62d2232b7c0e132d902fa430b1",
+      "note": "byte-exact copy of the harness pinned by the immutable physical record"
+    },
+    "wrapper": {
+      "path": "test/h4/h4-ping6",
+      "sha256": "e0ad5c082ff0dbda482151a25d132d3a1b48194034936261e58f4ead0a266f68"
+    },
+    "resource_policy": {
+      "path": "manifests/h4-r3/resource-policy.json",
+      "sha256": "e0db403ef650b9ff11240617069908713a46f1b75d6564a190ed3586dc7f1c30"
+    }
+  },
+  "runs": [
+    {
+      "name": "full-1",
+      "kind": "complete clean-environment rehearsal",
+      "records": 186,
+      "pass": 148,
+      "fail": 0,
+      "classified": {
+        "NOT_APPLICABLE": 34,
+        "UNSUPPORTED": 2,
+        "NATIVE_REJECTION": 1,
+        "NOT_QUALIFIED": 1,
+        "PRESERVED": 0,
+        "RETAINED": 0
+      },
+      "aborted": false,
+      "inject_mandatory": "",
+      "inject_resource": "",
+      "preserve": false,
+      "checkpoints_started": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "exit_rc": 0,
+      "private_log": "~/.work/h4/r3c-full-1.out (private evidence, not committed)"
+    },
+    {
+      "name": "full-2",
+      "kind": "complete clean-environment rehearsal",
+      "records": 186,
+      "pass": 148,
+      "fail": 0,
+      "classified": {
+        "NOT_APPLICABLE": 34,
+        "UNSUPPORTED": 2,
+        "NATIVE_REJECTION": 1,
+        "NOT_QUALIFIED": 1,
+        "PRESERVED": 0,
+        "RETAINED": 0
+      },
+      "aborted": false,
+      "inject_mandatory": "",
+      "inject_resource": "",
+      "preserve": false,
+      "checkpoints_started": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "exit_rc": 0,
+      "private_log": "~/.work/h4/r3c-full-2.out (private evidence, not committed)"
+    },
+    {
+      "name": "inject-mandatory",
+      "kind": "injected mandatory H4-A failure",
+      "records": 57,
+      "pass": 45,
+      "fail": 2,
+      "classified": {
+        "NOT_APPLICABLE": 10,
+        "UNSUPPORTED": 0,
+        "NATIVE_REJECTION": 0,
+        "NOT_QUALIFIED": 0,
+        "PRESERVED": 0,
+        "RETAINED": 0
+      },
+      "aborted": true,
+      "inject_mandatory": "A",
+      "inject_resource": "",
+      "preserve": false,
+      "checkpoints_started": [
+        "A"
+      ],
+      "exit_rc": 1,
+      "private_log": "~/.work/h4/r3c-inject-mandatory.out (private evidence, not committed)"
+    },
+    {
+      "name": "inject-resource",
+      "kind": "injected runtime resource violation at H4-A",
+      "records": 38,
+      "pass": 30,
+      "fail": 2,
+      "classified": {
+        "NOT_APPLICABLE": 6,
+        "UNSUPPORTED": 0,
+        "NATIVE_REJECTION": 0,
+        "NOT_QUALIFIED": 0,
+        "PRESERVED": 0,
+        "RETAINED": 0
+      },
+      "aborted": true,
+      "inject_mandatory": "",
+      "inject_resource": "A",
+      "preserve": false,
+      "checkpoints_started": [
+        "A"
+      ],
+      "exit_rc": 1,
+      "private_log": "~/.work/h4/r3c-inject-resource.out (private evidence, not committed)"
+    },
+    {
+      "name": "drill-preserve",
+      "kind": "preserve drill (state retained, rc=3)",
+      "records": 39,
+      "pass": 26,
+      "fail": 0,
+      "classified": {
+        "NOT_APPLICABLE": 12,
+        "UNSUPPORTED": 0,
+        "NATIVE_REJECTION": 0,
+        "NOT_QUALIFIED": 0,
+        "PRESERVED": 1,
+        "RETAINED": 0
+      },
+      "aborted": false,
+      "inject_mandatory": "",
+      "inject_resource": "",
+      "preserve": true,
+      "checkpoints_started": [
+        "A",
+        "B"
+      ],
+      "exit_rc": 0,
+      "private_log": "~/.work/h4/r3c-drill-preserve.out (private evidence, not committed)"
+    },
+    {
+      "name": "drill-host-route",
+      "kind": "host-route failure injection",
+      "records": 165,
+      "pass": 124,
+      "fail": 2,
+      "classified": {
+        "NOT_APPLICABLE": 34,
+        "UNSUPPORTED": 2,
+        "NATIVE_REJECTION": 1,
+        "NOT_QUALIFIED": 1,
+        "PRESERVED": 0,
+        "RETAINED": 1
+      },
+      "aborted": false,
+      "inject_mandatory": "",
+      "inject_resource": "",
+      "preserve": false,
+      "checkpoints_started": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G"
+      ],
+      "exit_rc": 1,
+      "private_log": "~/.work/h4/r3c-drill-host-route.out (private evidence, not committed)"
+    },
+    {
+      "name": "drill-clean",
+      "kind": "single-checkpoint clean drill",
+      "records": 55,
+      "pass": 45,
+      "fail": 0,
+      "classified": {
+        "NOT_APPLICABLE": 10,
+        "UNSUPPORTED": 0,
+        "NATIVE_REJECTION": 0,
+        "NOT_QUALIFIED": 0,
+        "PRESERVED": 0,
+        "RETAINED": 0
+      },
+      "aborted": false,
+      "inject_mandatory": "",
+      "inject_resource": "",
+      "preserve": false,
+      "checkpoints_started": [
+        "A"
+      ],
+      "exit_rc": 0,
+      "private_log": "~/.work/h4/r3c-drill-clean.out (private evidence, not committed)"
+    }
+  ],
+  "test_suites": {
+    "scripts/h4/test_physical_session.py": "16 parser/rewrite/resource tests",
+    "scripts/h4/test_checkpoint_contract.py": "11 checkpoint/resource/owner-guard tests",
+    "test/h4/test-h4-ping6.sh": "ping6 wrapper classification tests",
+    "test/h4/h4-ping6": "EdgeOS-compatible bounded wrapper staged as /tmp/h4/bin/h4-ping6"
+  },
+  "enforcement_evidence": {
+    "mandatory_abort": "H4_CHECKPOINT_START A then H4_ABORTED checkpoint=H4-A; no B-G start; teardown PASS",
+    "resource_abort": "H4_ABORTED checkpoint=H4-A: resource gate runtime pre-A; no B-G start",
+    "collector_failure": "missing H4_RESOURCE output records FAIL and blocks the checkpoint",
+    "observations": "OBSERVED/NOT_QUALIFIED/NATIVE_REJECTION/UNSUPPORTED never count as PASS",
+    "teardown": "fail-closed; protective boundary retained when cleanup cannot complete"
+  },
+  "preserved": {
+    "physical_fail_record": "manifests/h4/physical.json (immutable; execution head d95587805bb66e4237f650fd93df0473aae15bbd)",
+    "physical_docs": "docs/phase-h4/ (verdict FAIL at H4-A unchanged)",
+    "previous_rehearsals": "manifests/h4/rehearsal.json and the r2/r3 work logs"
+  },
+  "limitations": [
+    "Off-device Malta guest is not the ER-X userspace; the wrapper was rehearsed against the staged EdgeOS ping binary and the exact EdgeOS option set.",
+    "Storage floors are not exposed by the Malta initramfs; only the physical controller evaluates them (NOT_APPLICABLE here).",
+    "Raw-injection and extension-header observations remain classified, not security PASS.",
+    "The stock-core validator residual remains unwaived.",
+    "No physical retry was performed or is authorized by R3."
+  ]
+}

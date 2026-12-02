@@ -20,6 +20,7 @@ TARGETS = [
     *sorted((ROOT / "docs" / "phase-sr-iv-b").glob("*.md")),
     *sorted((ROOT / "docs" / "phase-h3").glob("*.md")),
     *sorted((ROOT / "docs" / "phase-h4").glob("*.md")),
+    *sorted((ROOT / "docs" / "phase-h4-r3").glob("*.md")),
 ]
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 FENCE_RE = re.compile(r"```.*?```", re.S)

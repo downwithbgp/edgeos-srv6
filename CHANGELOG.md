@@ -3,6 +3,32 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4-R3 off-device remediation — 2026-12-02
+
+- Correct the physical FAIL without a physical retry. The EdgeOS root shell `ping6` alias
+  rejects `-W`; the committed wrapper uses the absolute `/bin/ping6` (iputils-s20161105)
+  with explicit interface/count/destination and a bounded external timeout, and
+  distinguishes invocation failure, timeout, no reply, partial reply and delivery.
+- Enforce the execution contract: `checkpoint_run` aborts on any new mandatory FAIL or
+  collector/resource failure before the next checkpoint; the injected H4-A failure proves
+  H4-B–H4-G are not started and teardown still runs fail-closed. The resource gates
+  (starting, pre-mutation, runtime warning/abort, post-teardown) are actively enforced
+  against the existing approved floors.
+- Physical controller: owner-guarded, staging hashes verified against computed
+  `sha256sum` output, line-anchored preflight refusals, ER-X pre/post invariants, evidence
+  collected before staging removal, no `--preserve` on the production path.
+- Evidence: the harness pinned by the immutable physical record is archived byte-exactly;
+  `physical.json` and the H4 FAIL verdict are untouched. The physical memory timeline is
+  attributed (31.4 MB staging tmpfs/Shmem plus ~10 MB experiment delta); unavailable
+  measurements are classified as unavailable, and no leak is claimed.
+- Verification: two complete clean-environment rehearsals at **148 pass / 0 fail / 38
+  classified** each, injected mandatory and resource aborts, preserve and host-route
+  failure drills, 27 new regression tests, independent review with all blocking findings
+  resolved, `make check` and the publication audit.
+- Decision gate: overall H4 remains **FAIL**; **no physical retry is authorized** by R3.
+  A renewed owner authorization package is published; no H5, merge, tag, release,
+  persistent installation or production deployment.
+
 ## H4 physical execution — 2026-12-02
 
 - Execute the authorized bounded H4 experiment on the production ER-X with the exact
