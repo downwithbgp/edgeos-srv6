@@ -37,6 +37,7 @@ my $RUN = $ENV{EDGEOS_SRV6_RUN};
 my $TEST = ($ENV{EDGEOS_SRV6_TEST_MODE} // '') eq '1' ? 1 : 0;
 my $POST_HOOK = $ENV{EDGEOS_SRV6_POST_HOOK}
     // '/config/scripts/commit/post-hooks.d/90-edgeos-srv6';
+my $PROC_SYS = $ENV{EDGEOS_SRV6_PROC_SYS} // '/proc/sys';
 our $API_SOURCE = 'working';
 my $PROTO = 99;
 my $CHAIN_B = 'EDGEOS-SRV6-BOUNDARY';
@@ -1016,6 +1017,53 @@ sub module_report {
     return \%mod;
 }
 
+sub seg6_path {
+    my ($if) = @_;
+    return "$PROC_SYS/net/ipv6/conf/$if/seg6_enabled";
+}
+
+sub seg6_read {
+    my ($if) = @_;
+    return undef unless defined $if && length $if;
+    my $text = read_file(seg6_path($if));
+    return undef unless defined $text;
+    $text =~ s/\s+//g;
+    return $text;
+}
+
+sub seg6_write {
+    my ($if, $value) = @_;
+    my $path = seg6_path($if);
+    open my $fh, '>', $path
+        or fail("cannot write $path: $!");
+    print {$fh} "$value\n";
+    close $fh or fail("cannot close $path: $!");
+    return 1;
+}
+
+sub seg6_enable {
+    my ($if) = @_;
+    my $before = seg6_read($if);
+    fail("cannot read seg6_enabled for $if") unless defined $before;
+    if ($before ne '1') {
+        seg6_write($if, '1');
+        my $now = seg6_read($if);
+        fail("seg6_enabled did not become 1 on $if")
+            unless defined $now && $now eq '1';
+    }
+    return $before;
+}
+
+sub seg6_restore {
+    my ($if, $value) = @_;
+    return 0 unless defined $if && length $if && defined $value;
+    seg6_write($if, $value);
+    my $now = seg6_read($if);
+    fail("seg6_enabled did not return to $value on $if")
+        unless defined $now && $now eq $value;
+    return 1;
+}
+
 sub config_configured {
     my ($c) = @_;
     return 0 unless $c;
@@ -1057,6 +1105,9 @@ sub apply_plan {
         tunsrc_prev => $state->{tunsrc_prev},
         tunsrc_set => $state->{tunsrc_set},
         module_loaded => $state->{module_loaded},
+        seg6_prev => $state->{seg6_prev},
+        seg6_set => $state->{seg6_set},
+        seg6_underlay => $state->{seg6_underlay},
     };
     my $journal = {
         schema => 1, operation => 'apply', phase => 'applying',
@@ -1064,6 +1115,7 @@ sub apply_plan {
         previous => $prev,
     };
     save_journal($journal);
+    my $seg6_before;
     my $ok = eval {
         # Remove the previous owned rules first, in reverse order.
         for my $s (reverse @{$prev->{boundary}}) {
@@ -1111,6 +1163,11 @@ sub apply_plan {
                 if run_cmd('insmod', $MODULE) != 0;
             fail("module did not load") unless module_loaded();
         }
+        # SRv6 receive is interface-scoped; preserve and restore the prior
+        # setting rather than changing the global receive path.
+        if (length($c->{underlay} // '')) {
+            $seg6_before = seg6_enable($c->{underlay});
+        }
         # Remove the previous owned forwarding before applying the new set.
         for my $cmd (@{$prev->{service_routes}}, @{$prev->{sids}},
                 @{$prev->{routes}}) {
@@ -1155,6 +1212,15 @@ sub apply_plan {
         $state->{module_loaded} = 1;
         $state->{tunsrc_prev} = $tunsrc_prev;
         $state->{tunsrc_set} = $plan->{tunsrc};
+        my $seg6_prev = $seg6_before;
+        if ($prev->{seg6_set}
+                && ($prev->{seg6_underlay} // '') eq ($c->{underlay} // '')) {
+            $seg6_prev = $prev->{seg6_prev};
+        }
+        $state->{seg6_prev} = $seg6_prev;
+        $state->{seg6_set} = (defined $seg6_prev && $seg6_prev eq '0')
+            ? 1 : 0;
+        $state->{seg6_underlay} = $c->{underlay} // '';
         $state->{service_links} = $plan->{service_links};
         $state->{last} = 'apply';
         $state->{residue} = undef;
@@ -1207,6 +1273,9 @@ sub apply_plan {
             eval { run_cmd($IP, '-6', 'sr', 'tunsrc', 'set',
                 $prev->{tunsrc_prev}) };
         }
+        if (defined $seg6_before) {
+            eval { seg6_restore($c->{underlay}, $seg6_before) };
+        }
         $state->{residue} = { at => now(), error => $err };
         $state->{last} = 'failed';
         save_state($state);
@@ -1227,6 +1296,7 @@ sub withdraw_state {
         started => now(), previous => $state,
     };
     save_journal($journal);
+    my $seg6_before;
     my $ok = eval {
         for my $cmd (@{$state->{service_routes}}, @{$state->{sids}},
                 @{$state->{routes}}) {
@@ -1261,6 +1331,9 @@ sub withdraw_state {
                 && length($state->{tunsrc_prev} // '')) {
             run_cmd($IP, '-6', 'sr', 'tunsrc', 'set',
                 $state->{tunsrc_prev});
+        }
+        if ($state->{seg6_set} && length($state->{seg6_underlay} // '')) {
+            seg6_restore($state->{seg6_underlay}, $state->{seg6_prev});
         }
         my $refs = module_refs();
         if (module_loaded() && $refs eq '0') {
@@ -1445,6 +1518,8 @@ sub cmd_status {
         module_loaded => $module->{loaded},
         module_refs => $module->{refs},
         module => $module,
+        seg6_enabled => ($configured && length($c->{underlay} // ''))
+            ? (seg6_read($c->{underlay}) // 'unknown') : 'n/a',
         firewall => $firewall,
         post_hook => {
             path => $POST_HOOK,
@@ -1525,8 +1600,8 @@ sub cmd_status {
     } else {
         for my $k (qw(version configured config_valid disabled
                 committed_not_applied health module_loaded module_refs
-                generation owned_routes owned_sids owned_service_routes
-                boundary_rules inner_rules jumps last)) {
+                seg6_enabled generation owned_routes owned_sids
+                owned_service_routes boundary_rules inner_rules jumps last)) {
             my $v = ref $status{$k} ? canon($status{$k}) : $status{$k};
             print "$k: $v\n";
         }

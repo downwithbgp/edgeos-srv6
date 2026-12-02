@@ -21,7 +21,7 @@ security evidence.
 
 | Suite | Focus | Result |
 |---|---|---|
-| `test/h6/test_h6.py` | validation/invalid/`disabled`, idempotency, golden H4 command graph, simulated forwarding model, withdrawal, firewall ownership, rollback/residue, interrupted recovery, module references, hostile leaf, read-only status/show, fake configuration API, unrelated preservation, docs registration/publication | 23 tests pass |
+| `test/h6/test_h6.py` | validation/invalid/`disabled`, idempotency, golden H4 command graph, simulated forwarding model, withdrawal, firewall ownership, rollback/residue, interrupted recovery, module references, hostile leaf, read-only status/show, fake configuration API, unrelated preservation, docs registration/publication | 24 tests pass |
 | `test/h6/test_package.py` | deterministic package build, package contents, install/upgrade/remove/refusal and no-activation lifecycle | 3 tests pass |
 
 The reconciler is exercised against the fake `my_cli_shell_api` and fake argv

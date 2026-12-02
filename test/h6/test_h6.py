@@ -56,6 +56,11 @@ class H6Tests(unittest.TestCase):
             "module_refs": 0,
         }
         self.state.write_text(json.dumps(self.fake_state))
+        self.sys = self.tmp / "sys"
+        for dev in ("vxlan900", "vxlan901"):
+            root = self.sys / "net" / "ipv6" / "conf" / dev
+            root.mkdir(parents=True)
+            (root / "seg6_enabled").write_text("0\n")
         self.env = dict(os.environ)
         self.env.update({
             "EDGEOS_SRV6_TEST_MODE": "1",
@@ -71,6 +76,7 @@ class H6Tests(unittest.TestCase):
             "EDGEOS_SRV6_RUN": str(RUNNER),
             "EDGEOS_SRV6_PROC_MODULES": str(self.proc),
             "EDGEOS_SRV6_API": str(self.tmp / "my_cli_shell_api"),
+            "EDGEOS_SRV6_PROC_SYS": str(self.sys),
             "H6_FAKE_API_WORKING": str(HERE / "api-working.json"),
             "H6_FAKE_API_ACTIVE": str(HERE / "api-active.json"),
             "H6_FAKE_STATE": str(self.state),
@@ -210,6 +216,28 @@ class H6Tests(unittest.TestCase):
         r = self.run_cli("reconcile-working", "--config", str(self.valid))
         self.assertEqual(r.returncode, 1)
         self.assertRegex(r.stderr, r"interrupted operation|residue")
+
+    def test_seg6_enabled_is_owned_and_restored(self):
+        path = self.sys / "net" / "ipv6" / "conf" / "vxlan900" / "seg6_enabled"
+        self.assertEqual(path.read_text().strip(), "0")
+
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(path.read_text().strip(), "1")
+        status = json.loads(self.run_cli(
+            "status", "--json", "--config", str(self.valid)).stdout)
+        self.assertEqual(status["seg6_enabled"], "1")
+
+        r = self.run_cli("withdraw", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(path.read_text().strip(), "0")
+
+        path.write_text("1\n")
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.run_cli("withdraw", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(path.read_text().strip(), "1")
 
     def test_empty_config_withdraws_owned_state(self):
         r = self.run_cli("reconcile-working", "--config", str(self.valid))
