@@ -890,6 +890,8 @@ del_unreachable_sid() {
 case "${1:-}" in
 setup) setup ;;
 cleanup) cleanup ;;
+h6p-prep) setup_sysctls || return 1; create_topology || return 1; echo H6P_TOPOLOGY_PASS ;;
+h6p-clean) cleanup_topology || return 1; restore_settings || return 1; echo H6P_TOPOLOGY_CLEAN ;;
 check) check ;;
 debug)
 	echo H4_DEBUG_ROUTES
@@ -932,7 +934,7 @@ set-mtu) shift; set_mtu "$@" ;;
 unreach-on) add_unreachable_sid ;;
 unreach-off) del_unreachable_sid ;;
 *)
-	echo "usage: $0 {setup|cleanup|check|selftest-on|selftest-off|rules-hash|module-refs|counter|resource|sniff|show-cap|ping6|send|recv|recv-bg|recv-state|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
+	echo "usage: $0 {setup|cleanup|h6p-prep|h6p-clean|check|selftest-on|selftest-off|rules-hash|module-refs|counter|resource|sniff|show-cap|ping6|send|recv|recv-bg|recv-state|send-mtu|tcp-server|tcp-client|inject|set-mtu|unreach-on|unreach-off}" >&2
 	exit 2
 	;;
 esac
