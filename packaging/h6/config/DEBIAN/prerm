@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+case "$1" in
+    remove|deconfigure) ;;
+    *) exit 0 ;;
+esac
+
+ROOT=${EDGEOS_SRV6_TEST_ROOT:-}
+CONFIG_BOOT=${EDGEOS_SRV6_TEST_CONFIG_BOOT:-$ROOT/config/config.boot}
+STATE=${EDGEOS_SRV6_STATE_DIR:-$ROOT/var/lib/edgeos-srv6}
+SCRIPT=$ROOT/opt/vyatta/sbin/vyatta-srv6
+
+if [ -r "$CONFIG_BOOT" ] && grep -q 'srv6' "$CONFIG_BOOT"; then
+    if ! grep -q 'disabled true' "$CONFIG_BOOT"; then
+        echo "edgeos-srv6: saved configuration still requests service srv6; delete or disable it and commit first" >&2
+        exit 1
+    fi
+fi
+
+if [ -x "$SCRIPT" ] && [ -f "$STATE/state.json" ]; then
+    export EDGEOS_SRV6_STATE_DIR=$STATE
+    export EDGEOS_SRV6_LOCK=${EDGEOS_SRV6_LOCK:-$ROOT/run/edgeos-srv6.lock}
+    export EDGEOS_SRV6_PROC_MODULES=${EDGEOS_SRV6_PROC_MODULES:-/proc/modules}
+    if [ -n "$EDGEOS_SRV6_TEST_CONFIG" ]; then
+        "$SCRIPT" withdraw --config "$EDGEOS_SRV6_TEST_CONFIG" || exit 1
+    else
+        "$SCRIPT" withdraw || exit 1
+    fi
+fi
+
+exit 0

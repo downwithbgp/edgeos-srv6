@@ -22,6 +22,9 @@ squashfs.tmp
 *.tgz
 *.deb
 
+# H6 local package staging and output
+/dist/
+
 # Python bytecode
 __pycache__/
 *.pyc

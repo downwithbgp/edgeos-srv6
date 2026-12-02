@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+case "$1" in
+    remove|deconfigure) ;;
+    *) exit 0 ;;
+esac
+
+PROC=${EDGEOS_SRV6_PROC_MODULES:-/proc/modules}
+if [ -r "$PROC" ] && grep -q '^srv6_core ' "$PROC"; then
+    echo "edgeos-srv6-kmod: srv6_core is still loaded; withdraw the service and remove the module normally" >&2
+    exit 1
+fi
+
+exit 0

@@ -1,0 +1,27 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+case "$1" in
+    upgrade|abort-*)
+        exit 0
+        ;;
+    remove)
+        # Preserve /var/lib/edgeos-srv6 for recovery and rollback.
+        exit 0
+        ;;
+    purge)
+        ROOT=${EDGEOS_SRV6_TEST_ROOT:-}
+        STATE=${EDGEOS_SRV6_STATE_DIR:-$ROOT/var/lib/edgeos-srv6}
+        if [ -f "$STATE/state.json" ]; then
+            echo "edgeos-srv6: refusing purge with owned state residue" >&2
+            exit 1
+        fi
+        find "$STATE" -depth -delete 2>/dev/null || true
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+exit 0

@@ -1,0 +1,32 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+case "$1" in
+    install|upgrade) ;;
+    *) exit 0 ;;
+esac
+
+VERSION_FILE=${EDGEOS_SRV6_TEST_VERSION_FILE:-/etc/version}
+KERNEL=${EDGEOS_SRV6_TEST_UNAME:-$(uname -r)}
+VERSION=$(cat "$VERSION_FILE" 2>/dev/null || true)
+
+case "$VERSION" in
+    EdgeRouter.ER-e50.v3.0.1.5862409.*) ;;
+    *)
+        echo "edgeos-srv6: unsupported firmware: ${VERSION:-unknown}" >&2
+        exit 1
+        ;;
+esac
+
+if [ "$KERNEL" != "4.14.54-UBNT" ]; then
+    echo "edgeos-srv6: unsupported kernel: $KERNEL" >&2
+    exit 1
+fi
+
+if [ -z "$EDGEOS_SRV6_TEST_ROOT" ] && [ ! -x /opt/vyatta/sbin/my_cli_shell_api ]; then
+    echo "edgeos-srv6: the EdgeOS configuration API is unavailable" >&2
+    exit 1
+fi
+
+exit 0

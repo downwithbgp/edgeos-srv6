@@ -1,0 +1,10 @@
+Package: edgeos-srv6-kmod
+Version: 0.1.0
+Architecture: mipsel
+Maintainer: Vadim Petrov <vadim@vadimpetrov.com>
+Section: net
+Priority: optional
+Description: Qualified SRv6 kernel module for the EdgeRouter X
+ Exact qualified srv6_core kernel module for EdgeOS 3.0.1 on the
+ EdgeRouter ER-e50, Linux 4.14.54-UBNT. Installation verifies the
+ module hash/size but does not load or activate the module.
