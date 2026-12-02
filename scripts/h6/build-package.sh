@@ -83,8 +83,8 @@ find "$STAGE" -exec touch -d "@$SOURCE_DATE_EPOCH" {} +
 
 KMOD_DEB="$OUT/edgeos-srv6-kmod_${VERSION}_mipsel.deb"
 CONFIG_DEB="$OUT/edgeos-srv6_${VERSION}_all.deb"
-dpkg-deb --build --root-owner-group "$STAGE/kmod" "$KMOD_DEB" >/dev/null
-dpkg-deb --build --root-owner-group "$STAGE/config" "$CONFIG_DEB" >/dev/null
+dpkg-deb --build --root-owner-group -Zgzip -z9 "$STAGE/kmod" "$KMOD_DEB" >/dev/null
+dpkg-deb --build --root-owner-group -Zgzip -z9 "$STAGE/config" "$CONFIG_DEB" >/dev/null
 
 kmod_sha=$(sha256sum "$KMOD_DEB" | awk '{print $1}')
 config_sha=$(sha256sum "$CONFIG_DEB" | awk '{print $1}')
