@@ -1,0 +1,172 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "record": "renewed authorized physical H4 qualification",
+  "attempt": "physical-h4-r3-renewed",
+  "timestamp_utc": "2026-12-02T12:18:15Z",
+  "published_head": "6d0fb35ec9896bfa3b117436c782a624c68526cf",
+  "execution_head": "b99faaf68ca76f1da79c6bba9cf8e9dd1ab6605a",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "changed": false
+  },
+  "harness_sha256": "fc2ac3c356b4d4aa2cfb6eee1eb4de857f1e279efa15b16c54c69b2493e06f07",
+  "wrapper_sha256": "e0ad5c082ff0dbda482151a25d132d3a1b48194034936261e58f4ead0a266f68",
+  "transport": {
+    "description": "existing isolated lab VXLAN VNI 900; macvlan private attach",
+    "changed": false
+  },
+  "policy": {
+    "starting_kb": 81920,
+    "pre_insertion_kb": 73728,
+    "runtime_warning_kb": 65536,
+    "runtime_abort_kb": 49152,
+    "post_teardown_kb": 49152,
+    "changed": false
+  },
+  "preflight": {
+    "result": "PASS",
+    "mem_available_kb": 115028,
+    "rootfs_free_kb": 126800,
+    "tmp_free_kb": 126412,
+    "load": 1.39,
+    "module_absent": true,
+    "h4_namespaces_absent": true,
+    "local_namespaces_absent": true,
+    "staging_clean": true,
+    "target_utilities": "PASS",
+    "oom_kill": 0,
+    "allocation_diagnostics": 0
+  },
+  "off_device_prerequisite": {
+    "run": "complete clean A-G rehearsal on the corrected tree",
+    "pass": 165,
+    "fail": 0,
+    "classified": 38,
+    "exit_rc": 0,
+    "checkpoints_started": ["A", "B", "C", "D", "E", "F", "G"],
+    "teardown": "PASS"
+  },
+  "execution": {
+    "starting_gate": "PASS mem=115072 root=126800 tmp=126412 load=1.45",
+    "pre_staging_headroom": "PASS mem=114976 need>=81920",
+    "staging_allocated_kb": 5240,
+    "staging_shmem_before_kb": 5080,
+    "staging_shmem_after_kb": 10316,
+    "staging_shmem_delta_kb": 5236,
+    "pre_mutation_gate": "PASS mem=109724 root=126800 tmp=121172 load=1.57",
+    "pre_insertion_headroom": "PASS mem=109676 need>=73728 staging=5240",
+    "insertion": "one normal insmod",
+    "runtime_mem_available_kb": {
+      "min": 101716,
+      "max": 107572
+    },
+    "runtime_warnings": 0,
+    "oom_kill_delta": 0,
+    "allocation_diagnostics_delta": 0,
+    "checkpoints": {
+      "A": {"pass": 21, "fail": 0},
+      "B": {"pass": 11, "fail": 0},
+      "C": {"pass": 11, "fail": 0},
+      "D": {"pass": 9, "fail": 0},
+      "E": {"pass": 31, "fail": 0},
+      "F": {"pass": 19, "fail": 0},
+      "G": {"pass": 34, "fail": 0, "observed": 3, "not_qualified": 1}
+    },
+    "result": {
+      "pass": 176,
+      "fail": 0,
+      "classified": 6,
+      "classified_detail": {
+        "observed": 3,
+        "not_qualified": 1,
+        "warn": 2
+      },
+      "records": 182
+    },
+    "lifecycle": {
+      "pass": 40,
+      "fail": 0,
+      "categories": {
+        "resource_gate": 4,
+        "headroom_gate": 2,
+        "staging_verification": 1,
+        "evidence_capture": 3,
+        "guest_teardown": 4,
+        "invariant_comparison": 1,
+        "host_teardown": 9,
+        "production_invariant": 10,
+        "final_state_check": 2,
+        "staging_and_residual": 3,
+        "summary": 1
+      }
+    },
+    "teardown": {
+      "guest_cleanup": "PASS",
+      "module_refs": 0,
+      "module_removal": "normal rmmod PASS",
+      "guest_residual_state": "PASS",
+      "staging_removed": "PASS after guest and host teardown",
+      "host_teardown": "PASS",
+      "production_invariants": "PASS",
+      "residual_state": "PASS",
+      "overall": "PASS"
+    },
+    "post_teardown_warning": "direct reclaim stall +18 recorded as WARN; the post-teardown resource gate passed",
+    "observer": {
+      "samples": 13188,
+      "up_samples": 13176,
+      "outages": 0,
+      "during_run_up_samples": 119,
+      "fresh_at": "2026-12-02T12:18:53Z"
+    },
+    "post_run_verification": {
+      "module_absent": true,
+      "staging_absent": true,
+      "h4_namespaces_absent": true,
+      "experiment_routes_absent": true,
+      "forwarding": 1,
+      "taint": 4097
+    }
+  },
+  "verdict": {
+    "h4_pass": true,
+    "compliant_execution": true,
+    "all_mandatory_assertions": "PASS",
+    "resource_gates": "PASS",
+    "production_invariants": "PASS",
+    "automated_teardown": "PASS",
+    "reason": "every mandatory checkpoint assertion, resource gate and production invariant passed and the automated fail-closed teardown completed within the same execution",
+    "original_physical_fail": "manifests/h4/physical.json unchanged",
+    "previous_r3_run": "manifests/h4-r3/physical-run.json unchanged; not a compliant pass",
+    "automatic_retry": "none",
+    "h5_started": false,
+    "merge": false,
+    "tag": false,
+    "release": false
+  },
+  "preservation": {
+    "original_physical_fail": "manifests/h4/physical.json unchanged",
+    "previous_r3_run": "manifests/h4-r3/physical-run.json unchanged",
+    "lifecycle_correction": "manifests/h4-r3/lifecycle-correction.json unchanged",
+    "private_evidence": {
+      "summary": {
+        "path": "~/edgeos-srv6-private/h4/run-r4/physical-summary.json",
+        "sha256": "1d25fb9f04c72689481615bfa5965c42f7a340f0446c156f8f0de7d45f5b9128",
+        "bytes": 39839
+      },
+      "log": {
+        "path": "~/edgeos-srv6-private/h4/run-r4/physical.log",
+        "sha256": "d75522bc7ab3243a7c1b028274a8a1a754abd57cfb7ca54d0fe48a15cc4e1c22",
+        "bytes": 35220
+      },
+      "evidence_tar": {
+        "path": "~/edgeos-srv6-private/h4/run-r4/erx-evidence/erx-h4-20261202T121811Z.tar",
+        "sha256": "67f904baa25e3502df62655c739107cb5b6773a9c1a11960e21bcd58ed666073",
+        "bytes": 5601280
+      }
+    },
+    "previous_run_directory": "~/edgeos-srv6-private/h4/run unchanged"
+  }
+}

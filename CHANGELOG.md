@@ -3,6 +3,32 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H4 renewed physical execution — H4 PASS — 2026-12-02
+
+- Execute the renewed authorized physical H4-A–H4-G qualification on execution commit
+  `b99faaf` (published HEAD `6d0fb35`) with the unchanged candidate
+  `25488f…`, macvlan/VXLAN VNI 900 transport, mutation manifest, firewall policy,
+  80/72/64/48 MiB memory policy and corrected controller.
+- Result: **H4 PASS** — 176 PASS / 0 FAIL / 6 classified (182 records); A 21, B 11,
+  C 11, D 9, E 31, F 19, G 34 checkpoint PASS; 3 `OBSERVED` and 1 `NOT_QUALIFIED` G
+  observations; 2 post-teardown `WARN` records for a direct-reclaim stall of +18 (the
+  post-teardown resource gate passed).
+- Resource and staging: starting `MemAvailable` 115,072 kB; pre-mutation 109,724 kB;
+  runtime 101,716–107,572 kB; post-teardown 113,592 kB; no OOM or allocation-failure
+  diagnostics. Staging allocated **5,240 kB**; Shmem delta **5,236 kB**, reported
+  separately. The old 5 kB parser artifact did not recur.
+- Automated teardown: `H4_LEGACY_CLEANUP PASS`, module references 0, normal `rmmod`,
+  guest residual verification PASS, `/tmp/h4` removed only after guest and host teardown,
+  production invariants PASS, residual state PASS.
+- Independent observer: 0 router/internet outages; 119 up samples added during the
+  window. Post-run state: module absent, staging absent, no experiment namespaces or
+  routes, forwarding restored, taint 4097.
+- One complete clean off-device A–G prerequisite passed 165/0/38, rc=0. Two independent
+  review passes found no blocking defect after the lifecycle correction.
+- The original physical FAIL and the previous R3 run remain unchanged and are not
+  reclassified. No automatic retry, H5, kernel change, transport redesign, resource-policy
+  revision, persistent installation, production deployment, waiver, merge, tag or release.
+
 ## H4-R3 execution-lifecycle correction — 2026-12-02
 
 - Correct the lifecycle exposed by the authorized physical run: one authoritative staged

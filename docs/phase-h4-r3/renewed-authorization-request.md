@@ -1,9 +1,8 @@
 # H4-R3 — renewed physical authorization request
 
-Status: **REQUESTED — awaiting explicit owner authorization. No physical execution is
-authorized by this document.** The execution-lifecycle correction is complete and
-off-device qualified. One complete physical H4 qualification is requested under the
-unchanged candidate, transport, mutation manifest and resource policy.
+Status: **EXECUTED — H4 PASS on 2026-12-02.** The request terms and frozen scope are
+unchanged; the renewed execution record is
+[`renewed-run-record.md`](renewed-run-record.md).
 
 ## 1. Identity
 

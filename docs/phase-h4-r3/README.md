@@ -1,14 +1,14 @@
 # H4-R3 — physical qualification closure and execution-contract correction
 
-Status: **EXECUTED — H4-A–G MANDATORY ASSERTIONS PASS; IN-RUN TEARDOWN FAILED ON A
-CONTROLLER DEFECT; RESIDUAL STATE CLEANED BY THE QUALIFIED PROCEDURE AND VERIFIED; NOT A
-COMPLIANT H4 PASS.** The authorized run on published HEAD
+Status: **H4 PASS — the renewed physical execution on execution commit
+`b99faaf68ca76f1da79c6bba9cf8e9dd1ab6605a` completed every mandatory checkpoint
+assertion, resource gate, production invariant and the automated teardown in one
+compliant execution. The previous authorized R3 run remains not a compliant H4 PASS and
+the original physical H4 FAIL record is unchanged.** The previous run on published HEAD
 `8d636d4b688bf6c4eba3dd9b71e5b37c509acdfe` passed every mandatory checkpoint assertion
 (167 PASS / 3 teardown FAIL / 4 classified) under the owner-approved 80/72/64/48 MiB
-experimental guardrails. The teardown defect was corrected in
-`0430f254738fbaba6799ed8c420fb7e5240bfb99`; the original physical H4 FAIL record remains
-immutable and no attempt is reclassified. A further attempt requires renewed owner
-authorization.
+experimental guardrails; its teardown defect was corrected in
+`0430f254738fbaba6799ed8c420fb7e5240bfb99`, and no previous record is reclassified.
 
 The execution-lifecycle defect is corrected off-device in
 `b99faaf68ca76f1da79c6bba9cf8e9dd1ab6605a`: the staged harness has one authoritative
@@ -17,6 +17,13 @@ delete it, and a new execution refuses to start over retained state. The correct
 passed `make check`, the publication audit, the root end-to-end lifecycle test and the
 reference cleanup-path, drain, mandatory-checkpoint and resource-gate drills. A renewed
 physical authorization request is prepared; no physical retry has been performed.
+
+The renewed physical execution on `b99faaf68ca76f1da79c6bba9cf8e9dd1ab6605a` completed on
+2026-12-02 with **H4 PASS**: 176 PASS / 0 FAIL / 6 classified (182 records), all A–G
+checkpoints, resource gates and production invariants passed, and the automated teardown
+succeeded with zero module references and no residual state. The original physical FAIL
+and the previous R3 run remain unchanged; the H4 decision gate is **PASS**. See
+[`renewed-run-record.md`](renewed-run-record.md).
 
 ## 1. What R3 corrected
 
@@ -57,13 +64,17 @@ physical authorization request is prepared; no physical retry has been performed
 | H4_R3_REVIEW | PASS — independent review, blocking findings resolved |
 | H4_R3_LIFECYCLE | PASS — authoritative `/tmp/h4/h4-legacy.sh`, staging retention on failed teardown, existing-state guard, anchored parser |
 | H4_R3_REQUALIFICATION | PASS — root E2E 6/6, cleanup-path drill 52/0/10, clean A 50/0/10, drain 45/3/8 (no forced removal), mandatory 50/2/10, resource 33/2/6, make check and publication audit |
-| H4_R3_RENEWED_AUTH | PREPARED — one complete physical H4 qualification requested; awaiting explicit owner authorization |
+| H4_R3_RENEWED_AUTH | EXECUTED — owner authorized; physical run completed |
+| H4_R3_RENEWED_RUN | **PASS** — one complete compliant physical execution (176/0/6, 182 records); all A–G checkpoints, resource gates, production invariants and automated teardown PASS |
+| H4_DECISION | **PASS** — H4 qualification complete; no H5 or production deployment |
 | H4_R3_OWNER_GATE | CONFIRMED — owner renewed authorization and gave all current confirmations |
 | H4_R3_PHYSICAL_ATTEMPT | ABORTED BEFORE MUTATION — pre-staging headroom gate under the former policy; no staging, no insertion, no checkpoint |
 | H4_R3_PHYSICAL_RUN | **A–G MANDATORY PASS** (167/0/4); in-run teardown FAIL (3 records) on the controller path defect, fixed in `0430f25`; residual state cleaned by the qualified procedure and verified |
 | H4_R3_PHYSICAL | **NOT A COMPLIANT PASS** — the in-run teardown requirement failed; H4 remains FAIL at the original execution |
 
-The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it.
+The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it. The
+renewed run is a separate compliant execution and the H4 decision gate is **PASS**; the
+historical rows for the original FAIL and the previous R3 run remain unchanged.
 
 ## 3. Documents
 
@@ -79,6 +90,7 @@ The original H4 verdict remains **FAIL** at H4-A; the R3 work does not change it
 | [`assertion-accounting.md`](assertion-accounting.md) | 167 = 136 checkpoint + 31 lifecycle reconciliation; allocated staging vs Shmem |
 | [`lifecycle-correction.md`](lifecycle-correction.md) | Authoritative harness path, staging retention, parser and off-device requalification |
 | [`renewed-authorization-request.md`](renewed-authorization-request.md) | One complete physical H4 qualification request |
+| [`renewed-run-record.md`](renewed-run-record.md) | Renewed physical execution: H4 PASS, 176/0/6, resource and teardown evidence |
 | [`review.md`](review.md) | Independent-review findings and resolution |
 | [`runbook.md`](runbook.md) | Corrected owner-guarded physical runbook |
 | [`authorization-package.md`](authorization-package.md) | Renewed H4 owner authorization package |
