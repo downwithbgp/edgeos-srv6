@@ -311,11 +311,33 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 65
+      },
+      {
+        "attempt": 8,
+        "execution_head": "5bc9bccecff6d1f40127c51ad3db214a7481f7fb",
+        "started": "2026-12-02T15:03:39Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "the reduced-matrix baseline family completed with 14 valid cases (186 s exposure), but the first SRv6 case (srv6-end-dt6-sid1-udp-64-10-r1) delivered nothing: the iperf3 server was ready and the client received TCP Connection refused. The End.DT6 decapsulated inner packet enters FORWARD on h4a0, which the H4 inner policy does not accept; ICMP passed but the TCP control path was rejected. Add exact H5_INNER accepts for the SRv6 endpoint pairs and a TCP control-path precheck.",
+        "measured": {
+          "baseline_cases": 14,
+          "baseline_exposure_s": 186,
+          "note": "reduced-matrix baseline measurements preserved in the private attempt archive"
+        },
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T15:09:00Z",
+        "evidence": "private H5 run attempt 8; baseline family complete; SRv6 first case control-path refusal; teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 1
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 186
       }
     ],
-    "physical_setup_cycles": 14,
-    "module_insertion_cycles": 7,
-    "performance_exposure_s": 75,
-    "status": "ATTEMPT 8 READY — OWNER-APPROVED REDUCED SAFE MATRIX; RESUME WITHIN WINDOW"
+    "physical_setup_cycles": 17,
+    "module_insertion_cycles": 8,
+    "performance_exposure_s": 261,
+    "status": "ATTEMPT 9 READY — SRv6 DECAP INNER ACCEPT + CONTROL PRECHECK"
   }
 }

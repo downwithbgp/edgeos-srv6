@@ -1104,6 +1104,26 @@ class H5Campaign:
         if rc != 0:
             raise CampaignError(
                 f"H5 control return setup failed: {out[-400:]}")
+        # The End.DT6 decapsulated inner packet enters FORWARD on h4a0, which
+        # the H4 inner policy (scoped to the underlay ingress) does not
+        # accept.  Admit only the exact SRv6 experiment endpoint pairs so the
+        # measurement control connection and data reach the service
+        # namespaces without weakening the boundary for any other flow.
+        rc, out = self.h4.guest(
+            "ip6tables -N H5_INNER; "
+            "ip6tables -A H5_INNER -i h4a0 -s 2001:db8:4000::21/128 "
+            "-d 2001:db8:4000::11/128 -j ACCEPT; "
+            "ip6tables -A H5_INNER -i h4a0 -s 2001:db8:4000::21/128 "
+            "-d 2001:db8:4000::13/128 -j ACCEPT; "
+            "ip6tables -A H5_INNER -i h4a0 -s 2001:db8:4000::22/128 "
+            "-d 2001:db8:4000::12/128 -j ACCEPT; "
+            "ip6tables -A H5_INNER -i h4a0 -s 2001:db8:4000::21/128 "
+            "-d 2001:db8:4000::14/128 -j ACCEPT; "
+            "ip6tables -A H5_INNER -j RETURN; "
+            "ip6tables -I FORWARD 1 -j H5_INNER")
+        if rc != 0:
+            raise CampaignError(
+                f"H5 SRv6 inner setup failed: {out[-400:]}")
 
     def cleanup_h5_guest(self) -> bool:
         rc, out = self.h4.guest(
@@ -1126,10 +1146,17 @@ class H5Campaign:
             "echo H5_CHAIN_PRESENT; else echo H5_CHAIN_ABSENT; fi; "
             f"ip -6 route show {H5_END_SID}/128 2>/dev/null | grep -q . "
             "&& echo H5_SID_PRESENT || echo H5_SID_ABSENT; "
+            "if ip6tables -S H5_INNER >/dev/null 2>&1; then "
+            "ip6tables -D FORWARD -j H5_INNER 2>/dev/null || true; "
+            "ip6tables -F H5_INNER 2>/dev/null || true; "
+            "ip6tables -X H5_INNER 2>/dev/null || true; fi; "
+            "if ip6tables -S H5_INNER >/dev/null 2>&1; then "
+            "echo H5_INNER_PRESENT; else echo H5_INNER_ABSENT; fi; "
             f"ip -n h4e1 -6 addr show dev h4e1s 2>/dev/null | "
             f"grep -q {H5_END_SERVICE} && echo H5_ADDR_PRESENT || "
             "echo H5_ADDR_ABSENT")
         ok = (not self.h4.line_token("H5_CHAIN_PRESENT", out)
+              and not self.h4.line_token("H5_INNER_PRESENT", out)
               and not self.h4.line_token("H5_SID_PRESENT", out)
               and not self.h4.line_token("H5_ADDR_PRESENT", out))
         self.h4.mod.record("H5 SRv6 guest cleanup", ok, out.strip()[-300:])
@@ -1342,6 +1369,40 @@ class H5Campaign:
         )
         for name, ns, source, dest in checks:
             self.precheck_one(name, ns, source, dest)
+        # ICMP alone is not proof of the SRv6 service path.  Exercise the
+        # TCP control connection through the decapsulated inner path before
+        # the measured cases; on failure capture the exact chain counters.
+        port = 5603
+        tag = "precheck-srv6-tcp"
+        rc, out = self.h4.guest(
+            f"sh /tmp/h4/h5-harness.sh server-bg {tag} h4e1 "
+            f"2001:db8:4000::11 {port} 6", timeout=30)
+        if rc != 0 or "H5_SERVER_READY" not in out:
+            raise HarnessError(f"SRv6 precheck server failed: {out[-200:]}")
+        cmd = (f"timeout 10 ip netns exec h4j1 iperf3 -c "
+               f"2001:db8:4000::11 -p {port} -B 2001:db8:4000::21 "
+               "-t 1 -J")
+        time.sleep(1)
+        client = self.h4.mod.host(cmd, timeout=15)
+        server = self.read_server(tag)
+        self.h4.guest(
+            f"sh /tmp/h4/h5-harness.sh server-clean {tag}", timeout=15)
+        if '"bytes"' not in server or '"error"' in client.stdout:
+            diag = self.h4.guest(
+                "ip6tables -L H5_INNER -vn 2>/dev/null; "
+                "ip6tables -L H4_INNER -vn 2>/dev/null; "
+                "ip -6 route show table 100 2>/dev/null; "
+                "ip -6 route show 2001:db8:9001:100::1/128 2>/dev/null; "
+                "ip -n h4e1 -6 addr show dev h4e1s 2>/dev/null")[1]
+            counters = self.h5_harness("counters", timeout=30)[1]
+            self.h4.mod.log(f"H5_SRV6_PRECHECK_DIAG\n{diag}")
+            self.h4.mod.log(f"H5_SRV6_PRECHECK_COUNTERS\n{counters}")
+            self.h4.mod.log(
+                f"H5_SRV6_PRECHECK_CLIENT\n{client.stdout[-600:]}")
+            raise HarnessError(
+                f"SRv6 control path precheck failed: "
+                f"{client.stdout[-300:]}")
+        self.h4.mod.log("H5_SRV6_CONTROL_PRECHECK PASS")
 
     # -- benchmark execution ----------------------------------------------
     def run_cases(self, family: str | None = None) -> None:
