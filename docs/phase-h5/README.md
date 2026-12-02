@@ -1,10 +1,13 @@
 # H5 — physical performance characterization
 
-Status: **PHYSICAL CAMPAIGN EXHAUSTED — BASELINE PATH NOT ESTABLISHED; NO PERFORMANCE
-MEASUREMENTS.** Three permitted physical attempts were used; every attempt stopped at
-the baseline path precheck before traffic. The final attempt's teardown and restoration
-passed. H5 is not completed; a new owner authorization is required after the harness
-defect is corrected. The H4 PASS and all prior records are preserved.
+Status: **MEASURED — PARTIAL CAMPAIGN (30 valid cases).** The renewed time-bounded
+campaign corrected the baseline and harness defects and collected native IPv6/VXLAN,
+SID1 and multi-segment measurements. It stopped on the management-plane watchdog at the
+approved SRv6 multi-segment 50 Mbit/s exposure; the independent production observer
+stayed up. Teardown and post-checks passed. The remaining SRv6 paths and higher-rate
+SRv6 points were not executed under the safety envelope. H5 is safety-limited and
+partial; no H6, merge, tag or release. The H4 PASS and all negative records are
+preserved.
 
 Baseline: published H4 PASS HEAD `91452a76fe1d6201bc7d88b9455417bc40d8097c`.
 Frozen candidate: `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`
@@ -34,11 +37,13 @@ Frozen candidate: `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434d
   reverse SRv6, TCP and latency.
 - UDP payload sizes 64, 512, 1280 bytes; offered rates 10, 50, 100, 200, 400 Mbit/s;
   warm-up 3 s, measurement 10 s, two repetitions per point.
-- Maximum offered load 400 Mbit/s and 100,000 pps; per-case watchdog 30 s; campaign
-  duration 120 minutes with a 10-minute restoration reserve.
-- Exclusive lock `~/edgeos-srv6-private/h5/campaign.lock`; one authoritative controller;
-  maximum three physical attempts, and only for understood harness/measurement defects
-  after verified restoration and off-device regression.
+- Original matrix: maximum 400 Mbit/s and 100,000 pps; per-case watchdog 30 s. After the
+  attempt-7 production-impact stop the owner approved a reduced matrix: 64 B, 512 B and
+  1280 B capped at 10, 50 and 100 Mbit/s, a 20,000 pps backstop and a 50 Mbit/s TCP limit.
+- Time-bounded campaign with a 10-minute restoration reserve; exclusive lock
+  `~/edgeos-srv6-private/h5/campaign.lock`; one authoritative controller; retries for
+  understood harness/measurement defects or the owner-approved safety reduction after
+  verified restoration.
 - Retained H4 memory policy: starting 80 MiB, pre-insertion 72 MiB, runtime warning
   64 MiB, hard abort 48 MiB; stop on resource pressure, sustained loss, management
   degradation, kernel diagnostics or watchdog.
@@ -56,24 +61,24 @@ Read-only H5 preflight **PASS** on the current ER-X state:
 
 ## Campaign outcome
 
-Three physical attempts were used within the approved campaign. All stopped before any
-performance traffic:
-
-| Attempt | Outcome |
-|---|---|
-| 1 | Harness defect: long server command corrupted by the PTY; H5 host route cleanup incomplete |
-| 2 | Harness defect: baseline address DAD race; H4 `compare_erx` missing `shutil` import |
-| 3 | Harness defect: baseline precheck returned 100% loss; route lookup selected the wrong preferred source |
-
-Attempt 3's automated teardown and independent post-run verification passed: module
-absent, staging absent, no experiment namespaces, H5 chain/route absent, forwarding 1,
-taint 4097, parent promiscuity 0. No performance measurements were collected. See
-[`results.md`](results.md).
+The renewed time-bounded campaign recorded ten attempts. The first six corrected
+harness/path defects (PTY corruption, DAD readiness, neighbor and boundary policy, UDP
+summary reconciliation, BGP invariant normalization and the client neighbor). Attempt 7
+measured five 64-byte baseline cases and stopped when the independent observer recorded a
+production internet-down interval at 64 B/100 Mbit/s; the owner then approved a reduced
+safety matrix. Attempts 8-10 corrected the SRv6 decap/client-address defects and collected
+30 valid cases: 14 native IPv6/VXLAN baseline and 16 SRv6 SID1/multi-segment, including
+TCP, latency and CPU/resource observations. Attempt 10 stopped on the management-plane
+watchdog at SRv6 multi-segment 512 B/50 Mbit/s; the independent production observer
+remained up. Teardown, post-checks and restoration passed on every attempt. See
+[`results.md`](results.md), [`../../manifests/h5/measurements.json`](../../manifests/h5/measurements.json)
+and the attempt records in [`../../manifests/h5/campaign.json`](../../manifests/h5/campaign.json).
 
 ## Decision gate
 
-The physical campaign was authorized and attempted but did not reach the measurement
-phase. The H5 decision gate is **NOT_COMPLETED**; no H6 execution, persistent
-installation, production deployment, firmware change, security waiver, merge, tag or
-release follows. A new owner-authorized campaign is required after the baseline
-path/source-selection harness defect is corrected.
+H5 is **PARTIAL — MEASURED AND SAFETY-LIMITED**. The valid baseline, SID1 and
+multi-segment measurements, curves and limitations are published. The remaining SRv6
+paths and higher-rate SRv6 points were not executed under the safety envelope. No H6
+execution, persistent installation, production deployment, firmware change, security
+waiver, merge, tag or release follows; the stock-core validator residual remains
+unwaived.

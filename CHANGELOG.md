@@ -3,6 +3,22 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H5 measured partial campaign — 2026-12-02
+
+- Renewed the H5 campaign under time-bounded standing authorization and corrected the
+  baseline path, harness, UDP summary, BGP invariant and SRv6 client-address defects.
+- Collected 30 valid physical cases: native IPv6/VXLAN baseline (14) and SRv6
+  SID1/multi-segment (16), with TCP, latency and CPU/resource observations.
+- Attempt 7 stopped on a production internet-down observation at 64 B/100 Mbit/s; the
+  owner approved a reduced matrix. Attempt 10 stopped on the management-plane watchdog
+  at SRv6 multi-segment 512 B/50 Mbit/s; the independent production observer stayed up.
+- Teardown, post-checks and restoration passed on every attempt; the candidate is
+  unchanged.
+- Published `manifests/h5/measurements.json`, `manifests/h5/measurements.csv`, SVG
+  curves and `docs/phase-h5/results.md`. H5 is **PARTIAL — MEASURED AND
+  SAFETY-LIMITED**; no H6, merge, tag, release, persistent installation or production
+  deployment.
+
 ## H5 physical campaign — NOT COMPLETED — 2026-12-02
 
 - Execute the authorized three-attempt H5 physical campaign on the frozen candidate and

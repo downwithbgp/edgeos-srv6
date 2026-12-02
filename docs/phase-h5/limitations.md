@@ -11,6 +11,10 @@
   labelled as generator-limited. External-generator cases are identified in the data.
 - `iperf3` client/server processing is included in the endpoint cost. The ER-X CPU
   measurements therefore include the benchmark endpoint, not only the forwarding path.
+- The campaign stopped when the ER-X management SSH probe was starved by SRv6
+  multi-segment 512 B/50 Mbit/s traffic; the independent production observer remained up.
+  The remaining SRv6 paths and higher-rate SRv6 points were not executed under the safety
+  envelope.
 
 ## Hardware offload
 

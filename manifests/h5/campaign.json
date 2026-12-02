@@ -350,11 +350,36 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 186
+      },
+      {
+        "attempt": 10,
+        "execution_head": "bbf084f09ecc58e0cc40c30bc621a864b5ac6f9f",
+        "started": "2026-12-02T15:22:05Z",
+        "verdict": "SAFETY_STOP",
+        "reason": "the SRv6 control-path precheck passed and 30 valid cases ran (14 baseline, 16 SRv6 SID1/multi-seg). At the 512-byte/50 Mbit/s multi-segment case the ER-X management SSH probe failed three times and the watchdog stopped the campaign; the independent production observer stayed up throughout. Teardown and post-checks passed. The 50 Mbit/s SRv6 multi-segment exposure is a demonstrated management-plane limitation; the remaining SRv6 paths and higher-rate SRv6 points were not executed under the safety envelope.",
+        "measured": {
+          "valid_cases": 30,
+          "baseline_cases": 14,
+          "srv6_cases": 16,
+          "performance_exposure_s": 394,
+          "note": "baseline, SID1 and multi-segment measurements preserved in the private run and public measurements"
+        },
+        "observed_production": "independent observer router=up internet=up throughout; no non-up events in the 15:25-15:33Z window",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T15:31:54Z",
+        "evidence": "private H5 run attempt 10; 30 valid cases; watchdog stop at SRv6 multi-seg 512/50; teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; lock free; observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 1
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 394
       }
     ],
-    "physical_setup_cycles": 20,
-    "module_insertion_cycles": 9,
-    "performance_exposure_s": 447,
-    "status": "ATTEMPT 10 READY — CLIENT SERVICE ADDRESS REMOVED; SRv6 CONTROL PRECHECK"
+    "physical_setup_cycles": 23,
+    "module_insertion_cycles": 10,
+    "performance_exposure_s": 841,
+    "status": "ATTEMPT 10 SAFETY STOP — MANAGEMENT-PLANE WATCHDOG AT SRv6 MULTI-SEG 50 Mbit/s; 30 VALID CASES; PUBLICATION"
   }
 }

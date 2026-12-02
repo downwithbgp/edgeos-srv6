@@ -310,7 +310,7 @@ def write_csv(rows: list[dict], path: Path) -> None:
         "cpu_us_per_packet", "notes",
     ]
     with path.open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fields)
+        writer = csv.DictWriter(fh, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow(row)
@@ -321,8 +321,15 @@ def write_results_md(public: dict, path: Path) -> None:
     lines = [
         "# H5 — physical performance results",
         "",
-        "Status: **MEASURED — publication-safe summary generated from the "
-        "private campaign evidence.**",
+        ("Status: **MEASURED — PARTIAL CAMPAIGN.** The baseline, SID1 and "
+         "multi-segment SRv6 measurements were collected; the campaign "
+         "stopped on the management-plane watchdog at the approved SRv6 "
+         "multi-segment 50 Mbit/s exposure while the independent production "
+         "observer stayed up. The remaining SRv6 paths and higher-rate SRv6 "
+         "points are not executed under the safety envelope."
+         if public.get("campaign_outcome", "").startswith("aborted")
+         else "Status: **MEASURED — publication-safe summary generated "
+              "from the private campaign evidence.**"),
         "",
         "## Campaign",
         "",
@@ -330,11 +337,18 @@ def write_results_md(public: dict, path: Path) -> None:
         f"- Candidate: `{public['candidate']['sha256']}` "
         f"({public['candidate']['size']} bytes)",
         f"- Cases recorded: {len(public['cases'])} "
-        f"({sum(1 for c in public['cases'] if c['valid'])} valid)",
-        f"- Campaign limit: {public['campaign']['duration_minutes']} min, "
+        f"({sum(1 for c in public['cases'] if c['valid'])} valid; "
+        f"{len(public.get('skipped_cases', []))} skipped by the safety cap)",
+        f"- Campaign: time-bounded, "
+        f"{public['campaign']['duration_minutes']} min, "
         f"{public['campaign']['restoration_reserve_minutes']} min "
-        "restoration reserve, "
-        f"{public['campaign']['max_attempts']} attempts",
+        "restoration reserve",
+        f"- Attempt: {public.get('attempt')}; "
+        f"{public['campaign']['physical_setup_cycles']} physical setup "
+        f"cycles, {public['campaign']['module_insertion_cycles']} module "
+        f"insertions, {public['campaign']['performance_exposure_s']} s "
+        "measured exposure",
+        f"- Outcome: {public.get('campaign_outcome', 'measured')}",
         "",
         "## Maximum sustainable offered load (UDP, loss <= 1%)",
         "",
@@ -408,8 +422,15 @@ def analyze(work: Path) -> dict:
             "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
             "size": 19452,
         },
-        "campaign": summary.get("plan", {}),
+        "campaign": {
+            key: value for key, value in summary.get("plan", {}).items()
+            if key != "lock"
+        },
         "attempt": summary.get("attempt"),
+        "campaign_outcome": (
+            f"aborted: {summary.get('stop_reason')}"
+            if summary.get("aborted") else "completed"),
+        "skipped_cases": summary.get("skipped", []),
         "cases": rows,
         "aggregates": points,
         "sid_cost": sid_cost(rows),
@@ -432,6 +453,13 @@ def analyze(work: Path) -> dict:
             "Thermal sensors are unavailable on this EdgeOS image.",
             "The optional End-action case is recorded as NOT_QUALIFIED if "
             "the current topology cannot establish it.",
+            "The campaign stopped when the ER-X management SSH probe was "
+            "starved by SRv6 multi-segment 512-byte/50 Mbit/s traffic; the "
+            "independent production observer remained up (no router or "
+            "internet outage). The remaining SRv6 paths and higher-rate "
+            "SRv6 points were not executed under the safety envelope.",
+            "The reduced matrix caps 64 B at 10, 512 B at 50 and 1280 B at "
+            "100 Mbit/s with a 20k pps backstop and a 50 Mbit/s TCP limit.",
         ],
     }
     PUBLIC_DIR.mkdir(parents=True, exist_ok=True)

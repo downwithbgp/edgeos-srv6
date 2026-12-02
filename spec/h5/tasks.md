@@ -1,9 +1,11 @@
 # H5 tasks
 
-Status: **PHYSICAL CAMPAIGN EXHAUSTED — BASELINE PATH NOT ESTABLISHED; NO PERFORMANCE
-MEASUREMENTS.** The off-device package and the negative physical-campaign record are
-published. H5 is **NOT COMPLETED**; the decision gate is NOT_COMPLETED. No H6, merge,
-tag, release, persistent installation or production deployment.
+Status: **MEASURED — PARTIAL CAMPAIGN (30 valid cases).** The renewed time-bounded
+campaign corrected the baseline/harness defects and collected native IPv6/VXLAN, SID1
+and multi-segment measurements. It stopped on the management-plane watchdog at SRv6
+multi-segment 512 B/50 Mbit/s with the independent production observer up; the remaining
+SRv6 paths are not executed under the safety envelope. H5 is safety-limited and partial;
+no H6, merge, tag, release, persistent installation or production deployment.
 
 ## 1. Baseline and freeze
 
@@ -59,19 +61,21 @@ tag, release, persistent installation or production deployment.
 - [x] Attempt 3: preflight, H5 setup, precheck; stopped on a harness defect (baseline path
   100% loss; route lookup selected the wrong preferred source). Final teardown PASS;
   restoration verified. Campaign limit exhausted; no fourth attempt.
-- [ ] Benchmark matrix: **NOT COMPLETED** — no performance traffic was generated.
+- [x] Benchmark matrix: 30 valid cases (14 baseline, 16 SRv6 SID1/multi-seg); the
+  remaining SRv6 paths and higher-rate points were not executed under the
+  management-plane safety stop.
 - [x] Verify complete restoration, module absence, no residual namespaces/routes and
   production invariants before releasing the lock.
 
 ## 6. Analysis and publication
 
-- [ ] Aggregate performance curves, maximum sustainable rate, loss onset, CPU cost per
-  packet and SID cost: **NOT POSSIBLE** — no measurements.
-- [x] Publish the negative result in `docs/phase-h5/results.md`; methodology and
-  limitations are published; no performance plots exist because no measurements exist.
-- [x] Write `manifests/h5/campaign.json`, `measurements.json` (status
-  `NO_MEASUREMENTS`) and `measurements.csv` (header only).
-- [ ] Generate SVG performance plots: **NOT POSSIBLE** — no measurements.
+- [x] Aggregate performance curves, maximum sustainable rate, loss onset, CPU cost per
+  packet and SID cost from the 30 valid cases.
+- [x] Publish the measured partial result in `docs/phase-h5/results.md`, methodology,
+  limitations and machine-readable records.
+- [x] Write `manifests/h5/campaign.json`, `measurements.json` and `measurements.csv` from
+  the measured campaign.
+- [x] Generate SVG performance plots from the measured points.
 - [x] Run `make check`, publication audit and applicable CI.
 - [x] Commit logically separated changes and push without force to draft PR #1.
 - [x] Report the negative result and stop at the H5 decision gate; no H6, merge, tag,
