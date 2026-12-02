@@ -243,11 +243,66 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 10
+      },
+      {
+        "attempt": 7,
+        "execution_head": "57936d2bdf64b4fc806182336b1dc37eb657a07a",
+        "started": "2026-12-02T14:44:57Z",
+        "verdict": "SAFETY_STOP",
+        "reason": "the baseline prechecks passed and five 64-byte UDP cases ran; at 64-byte/100 Mbit/s the independent observer recorded router=up internet=down for about 10 s (14:46:01-14:46:11Z) and the management watchdog stopped the campaign after three failed SSH probes; the observer also recorded router=down during teardown (14:46:51-14:46:57Z). Teardown PASS and production connectivity recovered by 14:47:34Z. The 64-byte high-rate cases saturate the ER-X management plane and are not safe to repeat unchanged; the five valid baseline measurements are preserved.",
+        "measured": [
+          {
+            "case": "ipv6-vxlan-udp-64-10-r1",
+            "offered_mbps": 10,
+            "sent_mbps": 9.999,
+            "received_mbps": 1.037,
+            "lost_pct": 89.846
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-10-r2",
+            "offered_mbps": 10,
+            "sent_mbps": 10.0,
+            "received_mbps": 0.753,
+            "lost_pct": 92.147
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-50-r1",
+            "offered_mbps": 50,
+            "sent_mbps": 22.381,
+            "received_mbps": 0.578,
+            "lost_pct": 97.43
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-50-r2",
+            "offered_mbps": 50,
+            "sent_mbps": 21.192,
+            "received_mbps": 0.575,
+            "lost_pct": 97.294
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-100-r1",
+            "offered_mbps": 100,
+            "sent_mbps": 19.707,
+            "received_mbps": 0.545,
+            "lost_pct": 97.199
+          }
+        ],
+        "observed_production": "router=up internet=down 14:46:01-14:46:11Z; router=down internet=down 14:46:51-14:46:57Z; recovered 14:47:04Z internet and 14:47:34Z router+internet",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:47:31Z",
+        "evidence": "private H5 run attempt 7; 5 valid baseline cases (65 s exposure); teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; exclusive lock free; independent observer up after recovery",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 65
       }
     ],
-    "physical_setup_cycles": 12,
-    "module_insertion_cycles": 6,
-    "performance_exposure_s": 10,
-    "status": "ATTEMPT 6 HARNESS_DEFECT — UDP SUMMARY MERGE + BGP NORMALIZER FIX; RETRY WITHIN WINDOW"
+    "physical_setup_cycles": 14,
+    "module_insertion_cycles": 7,
+    "performance_exposure_s": 75,
+    "status": "ATTEMPT 7 SAFETY STOP — PRODUCTION CONNECTIVITY LOSS AT 64B/100 Mbit/s; OWNER DECISION REQUIRED"
   }
 }
