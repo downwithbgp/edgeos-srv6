@@ -245,12 +245,74 @@ class CampaignTests(unittest.TestCase):
         rows = [self.an.case_row(c) for c in cases]
         self.assertEqual(rows[0]["received_mbps"], 9_800_000)
         self.assertEqual(rows[0]["received_pps"], 98.0)
+        # Packet-size and throughput model: 512 B payload is a 560 B IPv6
+        # packet; the legacy received_mbps field is raw bit/s.
+        self.assertEqual(rows[0]["payload_bytes"], 512)
+        self.assertEqual(rows[0]["ip_packet_bytes"], 560)
+        self.assertEqual(rows[0]["offered_pps"], 100.0)
+        self.assertEqual(rows[0]["delivered_pps"], 98.0)
+        self.assertEqual(rows[0]["sent_goodput_mbps"], 10.0)
+        self.assertEqual(rows[0]["received_goodput_mbps"], 9.8)
+        self.assertGreater(rows[0]["ip_throughput_mbps"], 10.0)
+        self.assertEqual(rows[0]["outer_encap_bytes"], 0)
+        self.assertEqual(rows[1]["outer_encap_bytes"], 64)
+        self.assertEqual(rows[2]["outer_encap_bytes"], 80)
+        self.assertGreater(rows[1]["estimated_encap_throughput_mbps"],
+                           rows[1]["ip_throughput_mbps"])
+        # CPU per packet: receive-normalized is loss-biased; offered-normalized
+        # is the comparison field for SID cost.
+        self.assertGreater(rows[0]["cpu_us_per_received_packet"],
+                           rows[0]["cpu_us_per_offered_packet"])
+        self.assertNotEqual(rows[0]["cpu_us_per_received_packet"],
+                            rows[0]["cpu_us_per_offered_packet"])
         agg = self.an.aggregate(rows)
         self.assertTrue(agg["points"])
         self.assertTrue(agg["max_sustainable_mbps"])
+        self.assertFalse(agg["production_guarantee"])
+        point = agg["points"][0]
+        self.assertIsNotNone(point["ip_throughput_mbps_median"])
+        self.assertIsNotNone(point["cpu_us_per_offered_packet_median"])
+        self.assertIsNotNone(point["cpu_us_per_received_packet_median"])
         cost = self.an.sid_cost(rows)
         self.assertEqual(len(cost), 1)
         self.assertIsNotNone(cost[0]["incremental_cpu_us_per_packet"])
+        self.assertIsNotNone(
+            cost[0]["one_sid_cpu_us_per_offered_packet"])
+        self.assertIsNotNone(
+            cost[0]["one_sid_cpu_us_per_received_packet"])
+        self.assertGreater(
+            cost[0]["one_sid_cpu_us_per_received_packet"],
+            cost[0]["one_sid_cpu_us_per_offered_packet"])
+
+    def test_case_row_lossy_packet_model(self):
+        case = {
+            "id": "lossy64", "path": "srv6-end-dt6-sid1", "proto": "udp",
+            "size": 64, "rate_mbps": 10, "rep": 1, "warmup": 3,
+            "direction": "forward", "valid": True,
+            "client": {"sent_mbps": 1_037_112, "sent_packets": 195309,
+                       "sent_seconds": 10.0},
+            "server": {"received_mbps": 1_037_112,
+                       "received_packets": 20748, "seconds": 10.0,
+                       "lost_pct": 89.85, "lost_packets": 175000},
+            "stats": {"cpu": {"cpu0": {"util_pct": 90.0},
+                              "all": {"util_pct": 90.0}},
+                      "module_refs": 0, "thermal": "unavailable"},
+            "resource": {"after": {"mem_available_kb": 100000,
+                                   "shmem_kb": 5000},
+                         "oom_kill_delta": 0, "dmesg_fail_delta": 0},
+        }
+        row = self.an.case_row(case)
+        self.assertEqual(row["payload_bytes"], 64)
+        self.assertEqual(row["ip_packet_bytes"], 112)
+        self.assertEqual(row["outer_encap_bytes"], 64)
+        self.assertEqual(row["cpu_window_s"], 13)
+        self.assertAlmostEqual(row["ip_throughput_mbps"],
+                               1.037112 * 112 / 64, places=3)
+        self.assertGreater(row["cpu_us_per_received_packet"],
+                           row["cpu_us_per_offered_packet"])
+        self.assertGreater(
+            row["cpu_us_per_received_packet"]
+            / row["cpu_us_per_offered_packet"], 5.0)
 
     def test_public_files_have_no_private_indicators(self):
         for path in (H5_HARNESS, HERE / "run-campaign.py",

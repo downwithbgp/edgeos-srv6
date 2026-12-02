@@ -57,3 +57,22 @@
   kernel diagnostics or watchdog failure.
 - No OOM, panic, deadlock, forced module removal, HWNAT reconfiguration, kernel change,
   persistent installation or production deployment is performed.
+
+## Measurement interpretation
+
+- `payload_bytes` is the `iperf3` UDP block size, not the IPv6 packet size. IPv6 + UDP
+  adds 48 bytes. VXLAN and Ethernet bytes were not captured.
+- The legacy `sent_mbps`/`received_mbps` fields are raw bit/s application goodput, not IP
+  throughput or line rate. Use `sent_goodput_mbps`/`received_goodput_mbps`,
+  `ip_throughput_mbps` and `estimated_encap_throughput_mbps` with their stated
+  derivations.
+- `sent_pps`/`offered_pps` and `received_pps`/`delivered_pps` are distinct. Delivered PPS
+  is not the offered load.
+- `cpu_us_per_received_packet` is receive-normalized and inflates under loss;
+  `cpu_us_per_offered_packet` is less loss-biased. Both are derived case-level statistics
+  that include endpoint, firewall and VXLAN work, not an intrinsic SID cost.
+- Two 10 s repetitions do not establish a safe sustained production throughput. See
+  [`analysis-closure.md`](analysis-closure.md).
+- The attempt-7 production internet-down interval and attempt-10 management-plane SSH
+  starvation are operational findings; the independent observer stayed up in attempt 10.
+  No production guarantee is made.

@@ -28,6 +28,7 @@ Frozen candidate: `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434d
 | [`methodology.md`](methodology.md) | Measurement methodology |
 | [`limitations.md`](limitations.md) | Known limitations and non-claims |
 | [`results.md`](results.md) | Generated after the physical campaign |
+| [`analysis-closure.md`](analysis-closure.md) | H5 closure: packet-size, PPS, goodput/throughput and SID-cost interpretation, generator and operational findings |
 | [`plots/`](plots/) | Generated SVG performance curves |
 
 ## Campaign plan
