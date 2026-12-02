@@ -333,11 +333,28 @@
         },
         "module_insertion_cycles": 1,
         "performance_exposure_s": 186
+      },
+      {
+        "attempt": 9,
+        "execution_head": "5fe2a6db75cf99bfc760b09a6f3210fd413599a9",
+        "started": "2026-12-02T15:14:18Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "the SRv6 control-path precheck failed with Connection refused. The H5 SRv6 setup assigned the service address 2001:db8:4000::11/128 to the client namespace h4j1, so the client TCP connect was local and refused; the ::13 ping traversed the SRv6 path while ::11 never left the client. Remove the client-side service address and retry; the precheck correctly caught the defect before any measured SRv6 case.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T15:19:56Z",
+        "evidence": "private H5 run attempt 9; 14 baseline cases; SRv6 control-path precheck abort; teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 1
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 186
       }
     ],
-    "physical_setup_cycles": 17,
-    "module_insertion_cycles": 8,
-    "performance_exposure_s": 261,
-    "status": "ATTEMPT 9 READY — SRv6 DECAP INNER ACCEPT + CONTROL PRECHECK"
+    "physical_setup_cycles": 20,
+    "module_insertion_cycles": 9,
+    "performance_exposure_s": 447,
+    "status": "ATTEMPT 10 READY — CLIENT SERVICE ADDRESS REMOVED; SRv6 CONTROL PRECHECK"
   }
 }

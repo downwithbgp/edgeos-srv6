@@ -1073,8 +1073,6 @@ class H5Campaign:
             "2001:db8:9001:100::1 dev h4j0u proto 99",
             f"ip -n h4j0 -6 route replace 2001:db8:4e02::/64 "
             f"via {self.h4.ERX_UL_ADDR} dev h4j0u",
-            "ip -n h4j1 -6 addr replace 2001:db8:4000::11/128 "
-            "dev h4j1s nodad",
             "ip netns exec h4j0 ip6tables -t mangle -N H5_BOUNDARY",
             "ip netns exec h4j0 ip6tables -t mangle -A H5_BOUNDARY "
             f"-i h4j1i -d {H5_END_SERVICE}/128 -j ACCEPT",
