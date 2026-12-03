@@ -1,0 +1,12 @@
+H9 bgpd restart reproduction (disposable containers, FRR 10.7.1)
+
+BEFORE: 2001:db8:300::/48 nhid 5 via fe80::... dev eth0 proto bgp metric 20 pref medium
+Persist: vtysh -c 'write memory' -> /etc/frr/frr.conf contains router bgp 65001
+Restart: kill bgpd; bgpd -d -i /run/frr/bgpd.pid -z /run/frr/zserv.api -f /etc/frr/frr.conf
+AFTER 1s: 2001:db8:300::/48 nhid 5 via fe80::... dev eth0 proto bgp metric 20 pref medium
+Peer: 2001:db8:1::1 4 65001 ... 00:00:02 ... PfxSnt 1
+
+Conclusion: a persisted configuration and a restart from it reconverge the
+session and restore the kernel route in ~1 s. The earlier H7-C failure was a
+configuration-replay defect (no persisted config; post-restart vtysh re-apply
+did not restore the neighbor in time), not an FSM/hold-timer limit.

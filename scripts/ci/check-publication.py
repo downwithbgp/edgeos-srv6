@@ -123,7 +123,8 @@ def classify(rule: str, match: str, path: str = "") -> bool:
         if str(addr) in DOC_EXAMPLE_IPV4 and path.startswith(DOC_EXAMPLE_PREFIXES):
             return True
         if path.startswith(("manifests/h7/", "docs/phase-h7/",
-                            "scripts/h7/")) and str(addr) in {
+                            "scripts/h7/",
+                            "scripts/ci/check-publication.py")) and str(addr) in {
                 "10.0.0.1", "10.0.0.2", "10.0.0.3"}:
             # H7 lab BGP router identifiers; not deployment addressing.
             return True
