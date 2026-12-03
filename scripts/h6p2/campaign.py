@@ -166,12 +166,16 @@ def status_json(h4, source: str = "active") -> dict:
 
 def config_apply(h4, cmds: list[str], session: str = "h6p2",
                  timeout: int = 300) -> str:
+    # A failed apply leaves the wrapper session open.  Reusing a fixed id
+    # would resume that stale partial session (its changes-only delta lacks
+    # the active base), so every invocation gets a fresh id.
+    sid = f"{session}-{int(time.time() * 1000)}"
     body = " && ".join(
         [f"{CONFIG_WRAPPER} begin"]
         + [f"{CONFIG_WRAPPER} {c}" for c in cmds]
         + [f"{CONFIG_WRAPPER} commit", f"{CONFIG_WRAPPER} end"])
     rc, out = guest(
-        h4, f"export CMD_WRAPPER_SESSION_ID={session}; {body}", timeout)
+        h4, f"export CMD_WRAPPER_SESSION_ID={sid}; {body}", timeout)
     if rc != 0:
         guest(h4, "cat /var/lib/edgeos-srv6/state.json 2>/dev/null")
         guest(h4, "cat /var/lib/edgeos-srv6/journal.json 2>/dev/null")

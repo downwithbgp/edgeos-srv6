@@ -53,7 +53,7 @@ unset CMD_WRAPPER_SESSION_ID VYATTA_EDIT_LEVEL VYATTA_CONFIG_TMP \
 #    subtree is expected and not a recovery failure; the final audit below
 #    decides whether owned state actually remained.
 if [ -x "$WRAP" ]; then
-	CMD_WRAPPER_SESSION_ID=h6p2-recover
+	CMD_WRAPPER_SESSION_ID=h6p2-recover-$$
 	export CMD_WRAPPER_SESSION_ID
 	run_optional "$WRAP" begin
 	run_optional "$WRAP" delete service srv6
