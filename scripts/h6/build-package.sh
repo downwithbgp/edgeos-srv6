@@ -36,6 +36,7 @@ SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$ROOT" log -1 --format=%ct)}
 case "$SOURCE_DATE_EPOCH" in
     ''|*[!0-9]*) fail "invalid SOURCE_DATE_EPOCH" ;;
 esac
+export SOURCE_DATE_EPOCH
 
 mkdir -p "$OUT" "$(dirname "$MANIFEST")"
 STAGE=$(mktemp -d "$OUT/stage.XXXXXX")

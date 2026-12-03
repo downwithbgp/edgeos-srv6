@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -85,6 +86,33 @@ class PackageTests(unittest.TestCase):
                      f"edgeos-srv6_{VERSION}_all.deb"):
             self.assertEqual(sha256(one / name), sha256(two / name),
                              f"{name} is not reproducible")
+
+    def test_reproducible_without_epoch_env_across_seconds(self):
+        # The builder's default epoch comes from git. It must be exported to
+        # dpkg-deb, or the ar member seconds differ between builds.
+        env = dict(os.environ)
+        env.pop("SOURCE_DATE_EPOCH", None)
+        outs = []
+        for name in ("cross-one", "cross-two"):
+            out = self.tmp / name
+            manifest = self.tmp / f"{name}.json"
+            e = dict(env)
+            e.update({
+                "EDGEOS_SRV6_VERSION": VERSION,
+                "EDGEOS_SRV6_BUILD_OUT": str(out),
+                "EDGEOS_SRV6_MANIFEST": str(manifest),
+            })
+            r = subprocess.run(
+                ["sh", str(BUILD)], env=e, text=True,
+                capture_output=True, timeout=120)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            outs.append(out)
+            time.sleep(1.1)
+        for name in (f"edgeos-srv6-kmod_{VERSION}_mipsel.deb",
+                     f"edgeos-srv6_{VERSION}_all.deb"):
+            self.assertEqual(
+                sha256(outs[0] / name), sha256(outs[1] / name),
+                f"{name} is not reproducible without an epoch env")
 
     def test_version_parameterization_and_control_pins(self):
         for version in ("0.1.0", "0.1.1"):
