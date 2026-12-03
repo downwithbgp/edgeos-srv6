@@ -127,7 +127,7 @@ class Container:
 
     def attach(self, ifname: str, br: str, address: str) -> None:
         assert self.pid
-        host_end = f"veth-{self.name}-{ifname}"
+        host_end = ("vh-" + self.name[-8:] + "-" + ifname)[:15]
         sudo(["ip", "link", "add", host_end, "type", "veth",
               "peer", "name", ifname, "netns", str(self.pid)])
         sudo(["ip", "link", "set", host_end, "master", br])

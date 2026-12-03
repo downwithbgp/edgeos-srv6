@@ -38,6 +38,7 @@ check:
 	@python3 scripts/h5/test_h5_contract.py
 	@python3 test/h6/test_h6.py
 	@python3 test/h6/test_package.py
+	@python3 test/h7/test_frr_boundary.py
 	@python3 scripts/h3/test-compare-invariants.py
 	@python3 scripts/ci/check-publication.py
 	@python3 scripts/ci/check-licenses.py

@@ -1,0 +1,56 @@
+INSTALL_RAW: {
+  "ok": true,
+  "findings": []
+}
+ 
+PASS: boundary installs and verifies
+CHAINS: -P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+-N H7-FRR-BOUNDARY
+-N H7-FRR-LIMIT
+-A PREROUTING -m comment --comment h7-frr-owned -j H7-FRR-BOUNDARY
+-A H7-FRR-BOUNDARY -s 2001:db8:1::2/128 -d 2001:db8:300::1/128 -i r0 -m comment --comment h7-frr-owned -j H7-FRR-LIMIT
+-A H7-FRR-BOUNDARY -s 2001:db8:1::2/128 -d 2001:db8:300::1/128 -i r0 -m comment --comment h7-frr-owned -j ACCEPT
+-A H7-FRR-BOUNDARY -d 2001:db8:300::/64 -i r0 -m comment --comment h7-frr-owned -j DROP
+-A H7-FRR-BOUNDARY -d 2001:db8:300::/64 ! -i r0 -m comment --comment h7-frr-owned -j DROP
+-A H7-FRR-LIMIT -m limit --limit 20/sec --limit-burst 8 -m comment --comment h7-frr-owned -j RETURN
+-A H7-FRR-LIMIT -m comment --comment h7-frr-owned -j DROP
+
+FW: -P FORWARD ACCEPT
+-A FORWARD -m comment --comment h7-frr-owned -j H7-FRR-INNER
+
+PASS: boundary jump is first
+PASS: authorized source is accepted (rx=1)
+PASS: untrusted source is contained (rx=1)
+PASS: aggregate limiter drops excess (rx_delta=8)
+WD_RAW: {
+  "ok": false,
+  "error": "SIDs still installed",
+  "sids": [
+    "2001:db8:300::1"
+  ]
+}
+ 
+PASS: withdraw refuses while SID installed
+SCAN_RAW: {
+  "ok": false,
+  "findings": [
+    {
+      "kind": "unregistered-frr-state",
+      "prefix": "2001:db8:300::9/128",
+      "line": "2001:db8:300::9  encap seg6local action End.DT46 vrftable 300 dev vrf300 metric 1024 pref medium"
+    }
+  ]
+}
+ 
+PASS: conflict scan reports unregistered state
+WD2_RAW: {
+  "ok": true
+}
+ 
+PASS: withdraw succeeds after forwarding is gone
+PASS: owned chains removed (left=0)
+H9B_RESULT pass=9 fail=0

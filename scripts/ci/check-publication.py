@@ -39,7 +39,7 @@ TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
     "fd42:900::/64",
 ))
 TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
-                      "manifests/h7/", "docs/phase-h7/",
+                      "manifests/h7/", "docs/phase-h7/", "scripts/h7/",
                       "scripts/ci/check-publication.py",
                       "spec/h6/", "docs/phase-h6/", "examples/h6/",
                       "src/h6/", "test/h6/", "scripts/h6/",
@@ -121,6 +121,11 @@ def classify(rule: str, match: str, path: str = "") -> bool:
         except ValueError:
             return True
         if str(addr) in DOC_EXAMPLE_IPV4 and path.startswith(DOC_EXAMPLE_PREFIXES):
+            return True
+        if path.startswith(("manifests/h7/", "docs/phase-h7/",
+                            "scripts/h7/")) and str(addr) in {
+                "10.0.0.1", "10.0.0.2", "10.0.0.3"}:
+            # H7 lab BGP router identifiers; not deployment addressing.
             return True
         return bool(ALLOWED_IPV4.match(match))
     if rule == "mac":
