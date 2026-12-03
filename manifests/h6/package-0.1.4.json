@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "phase": "H6",
+  "version": "0.1.4",
+  "source_commit": "0683d64c28fdd4949b27068419e4c1658bb5537e",
+  "module": {
+    "name": "srv6_core.ko",
+    "size": 19452,
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "packages": {
+    "edgeos-srv6-kmod": {
+      "architecture": "mipsel",
+      "file": "edgeos-srv6-kmod_0.1.4_mipsel.deb",
+      "size": 10136,
+      "sha256": "8836270f914e00113e9298e6e65c987df6b4143efd2bade2692daab7bced768e"
+    },
+    "edgeos-srv6": {
+      "architecture": "all",
+      "file": "edgeos-srv6_0.1.4_all.deb",
+      "size": 33638,
+      "sha256": "59dd937b75492373ac58c3432826fce22f9abe74b3d73e8adc7b7e9b6bcf3aa4"
+    }
+  },
+  "source_date_epoch": 1796263308
+}
