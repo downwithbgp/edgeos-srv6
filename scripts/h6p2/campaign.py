@@ -648,7 +648,9 @@ def core(h4) -> None:
         raise RuntimeError("rate-limit update did not replace the rule")
     wait_refill(3)
     allow0, drop0 = limit_counters(h4)
-    ok, elapsed = offer(h4, 30, 0.12, SID1, [SID1], "H6P2RATE5")
+    # Offer clearly above both the old 10 pps and the new 5 pps so the check
+    # distinguishes the update rather than sitting on the token-bucket edge.
+    ok, elapsed = offer(h4, 40, 0.05, SID1, [SID1], "H6P2RATE5")
     allow1, drop1 = limit_counters(h4)
     log(f"H6P2_LIMIT_UPDATE offered={ok} elapsed={elapsed:.2f} "
         f"allow_delta={allow1-allow0} drop_delta={drop1-drop0}")
