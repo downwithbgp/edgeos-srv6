@@ -528,7 +528,7 @@ def core(h4) -> None:
     h4.guest_recv_bg("h4e1", 5555, 10, "h6p2-fwd")
     b0 = counter_by_substr(
         h4, "mangle", "EDGEOS-SRV6-BOUNDARY",
-        f"-d {SID1}/128 -m comment --comment edgeos-srv6-owned -j ACCEPT")
+        f"-d {SID1}/128")
     i0 = counter_by_substr(
         h4, "filter", "EDGEOS-SRV6-INNER",
         f"-d {SERVICE} -i {ERX_UL} -o h4e1i")
@@ -539,7 +539,7 @@ def core(h4) -> None:
     time.sleep(1)
     b1 = counter_by_substr(
         h4, "mangle", "EDGEOS-SRV6-BOUNDARY",
-        f"-d {SID1}/128 -m comment --comment edgeos-srv6-owned -j ACCEPT")
+        f"-d {SID1}/128")
     i1 = counter_by_substr(
         h4, "filter", "EDGEOS-SRV6-INNER",
         f"-d {SERVICE} -i {ERX_UL} -o h4e1i")
