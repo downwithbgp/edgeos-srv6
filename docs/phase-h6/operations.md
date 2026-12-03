@@ -6,6 +6,11 @@
 configuration through `my_cli_shell_api`; `--config` supplies a JSON source
 for off-device tests.
 
+Read-only commands default to the committed **active** configuration outside a
+configuration session. Inside a session they default to the working candidate.
+`--source working|active` selects explicitly. An unavailable working API is
+reported as an error; it is never silently replaced with active data.
+
 | Command | Mutation | Purpose |
 |---|---|---|
 | `validate-working` (`validate`) | none | validate the working configuration |
@@ -28,22 +33,31 @@ never change kernel state.
 
 ## Status
 
-`status` reports:
+`status --json` separates five views:
 
-- `configured`: a `service srv6` subtree exists;
-- `config_valid`, `config_errors`: validation result;
-- `disabled`: the off switch is set;
-- `committed_not_applied`: the enabled configuration differs from the last
-  applied digest;
-- `health`: `ok`, `degraded`, `failed`, `disabled` or `unconfigured`;
-- `health_reasons`: named reasons for a degraded/failed state;
-- `module`: artifact path/size/hash, loaded, reference count;
-- `firewall`: owned chains, live rule counts, jump presence/head placement
-  and `in_sync`/`out_of_sync`;
-- `post_hook`: the expected commit post-hook and whether it is installed;
-- `journal_phase`: an interrupted operation, if one exists;
-- `generation`, `config_sha`, owned object counts, `last` and `residue`;
-- `platform_errors`: firmware/kernel/module artifact warnings.
+- `configuration.committed`: active configuration presence, disabled flag,
+  validity and type-stable digest;
+- `configuration.desired`: the selected source (`working` or `active') and its
+  digest/validity;
+- `applied`: the digest, plan version, plan digest, generation and owned
+  object counts last applied;
+- `observed`: module load/reference state, `seg6_enabled`, firewall
+  `in_sync` and live route presence;
+- `health` and `health_reasons`: the overall committed-configuration health.
+
+Top-level compatibility fields remain: `configured`, `config_valid`,
+`config_errors`, `disabled`, `committed_not_applied`, `desired_not_applied`,
+`module`, `firewall`, `post_hook`, `journal_phase`, owned counts, `last` and
+`residue`. `committed_not_applied` compares the active digest with the applied
+digest; `desired_not_applied` compares the selected source. Health is based on
+the committed configuration, so `--source working` can preview a candidate
+without degrading committed health.
+
+`firewall` canonicalizes equivalent representations (quoted comments,
+compressed or expanded IPv6, omitted `/128`, protocol names, rate suffixes,
+option order and packet counters) while treating missing, reordered, altered
+or foreign rules, changed targets/interfaces/prefixes, non-head jumps and
+duplicate jumps as `out_of_sync`.
 
 Exit codes: `0` for `ok`, `disabled` and `unconfigured`; `1` for `degraded`
 and `failed`. A failed status still prints the report.
@@ -51,16 +65,17 @@ and `failed`. A failed status still prints the report.
 ## Reconciliation
 
 `reconcile-working` validates, takes the mutation lock, snapshots the previous
-owned state in a journal, creates the owned chains and head jumps, loads the
-exact module only when needed, applies service-table routes, local SIDs,
-encapsulation routes and the optional tunnel source, verifies the result and
-commits the new state. An unchanged configuration whose owned state verifies
-is a no-op.
+owned state in a journal, withdraws old forwarding while the old boundary is
+still installed, replaces the boundary only when no owned forwarding is
+reachable, loads the exact module when needed, and only then applies service-
+table routes, local SIDs, encapsulation routes and the optional tunnel source.
+An unchanged configuration whose config digest, plan version, plan digest and
+live state verify is a no-op.
 
-If the apply fails, H6 removes the new forwarding first, restores the previous
-forwarding, restores the firewall snapshot in forward order, restores an owned
-tunnel source and records immutable residue. A new apply refuses while residue
-or an interrupted journal remains.
+If the apply fails, H6 removes new forwarding, restores the boundary snapshot,
+and only then restores previous forwarding. If the boundary cannot be
+restored, forwarding stays withdrawn. The failure records immutable residue;
+a new apply refuses while residue or an interrupted journal remains.
 
 `withdraw` is a post-delete cleanup command. It refuses while the `service
 srv6` configuration is enabled; disable or delete the configuration and commit
@@ -72,17 +87,20 @@ reference count zero.
 
 The config package installs
 `/config/scripts/commit/post-hooks.d/90-edgeos-srv6`. After every commit it
-runs `reassert`: a missing boundary/inner jump is re-inserted at the head. If
-the active `service srv6` subtree is absent or disabled, `reassert` withdraws
-owned state instead of resurrecting forwarding. The exact vendor boot hook is
-verified during physical integration; no systemd assumption is made.
+runs `reconcile-active`: the reconciler reads the active configuration itself,
+withdraws owned state if the subtree is absent or disabled, rebuilds the
+boundary before forwarding if `/var/lib` state was lost, and otherwise
+verifies/no-ops. The exact vendor boot hook is verified during physical
+integration; no systemd assumption is made.
 
 ## State
 
 Owned state, the journal, snapshots and residue live under
 `/var/lib/edgeos-srv6/` (overridable for tests). The lock is
 `/run/edgeos-srv6.lock`. `/var/lib` is assumed reboot-persistent; if it is not,
-the reconciler conservatively withdraws and re-applies after a reboot.
+the post-hook's `reconcile-active` rebuilds the boundary and forwarding from
+the active configuration. The installed package and `/config/config.boot` are
+the authoritative boot inputs.
 
 ## Diagnostics
 

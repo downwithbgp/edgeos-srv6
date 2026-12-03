@@ -8,22 +8,25 @@ production security model.
 
 - `EDGEOS-SRV6-BOUNDARY` in mangle `PREROUTING`.
 - `EDGEOS-SRV6-INNER` in filter `FORWARD`.
+- `EDGEOS-SRV6-LIMIT` in mangle, when `rate-limit` is configured.
 - Two head jumps: `-I PREROUTING 1 -j EDGEOS-SRV6-BOUNDARY` and
   `-I FORWARD 1 -j EDGEOS-SRV6-INNER`.
 - Encapsulation routes, local SIDs and service-table routes with `proto 99`.
 - Optional router-global `ip sr tunsrc` if `tunnel-source` is configured.
 
-Every owned rule carries the `edgeos-srv6-owned` marker. The exact jump and
-rule argv is saved in the owned state and used for removal in reverse order.
-`status` compares live chains and jumps with the saved set and reports
+Every owned rule and head jump carries the `edgeos-srv6-owned` marker. The
+exact jump and rule argv is saved in the owned state and used for removal in
+reverse order. `status` canonicalizes live and saved rules and reports
 `out_of_sync`; a failed apply records immutable residue and fails closed.
 Unrelated firewall rules, routes and tables are never flushed.
 
 ## Boundary order
 
-`EDGEOS-SRV6-BOUNDARY` (mangle PREROUTING), optional rate limit first:
+`EDGEOS-SRV6-BOUNDARY` (mangle PREROUTING):
 
-1. trusted ingress/peer → each local SID ACCEPT;
+1. for each authorized ingress/source pair and local SID: jump to
+   `EDGEOS-SRV6-LIMIT`, then ACCEPT (the jump is omitted when no rate limit is
+   configured);
 2. local-locator DROP (underlay and non-underlay);
 3. remote-locator DROP;
 4. underlay-local RETURN and trusted-peer RETURN;
@@ -33,6 +36,11 @@ Unrelated firewall rules, routes and tables are never flushed.
 7. service-prefix RETURN;
 8. scoped ICMPv6 ND solicitation RETURN;
 9. trusted-peer source-containment DROP.
+
+`EDGEOS-SRV6-LIMIT` (mangle), when configured:
+
+1. one `-m limit --limit <pps>/sec --limit-burst <burst>` RETURN rule;
+2. one DROP rule.
 
 `EDGEOS-SRV6-INNER` (filter FORWARD):
 
@@ -45,13 +53,48 @@ The RETURNs resume the vendor parent policy. The chains are scoped to the
 configured experiment underlay and service interfaces; they do not drop
 production interfaces that are not configured.
 
+## Packet-rate contract
+
+- **Enforcement point:** mangle `PREROUTING`, at the first matching authorized
+  ingress/source → local SID `/128` rule, before routing and `seg6_local`.
+- **Aggregate:** every authorized SID rule jumps to the same
+  `EDGEOS-SRV6-LIMIT` chain. That chain contains one `xt_limit` token bucket,
+  so the allowance is shared across all SIDs, ingress interfaces and peers.
+- **Independent of SRH:** the jump matches the destination `/128` only.
+  SRH-bearing, SRH-less, Hop-by-Hop/Destination-Options and fragment traffic
+  reach the same bucket.
+- **Authorized-source interaction:** untrusted ingress/source traffic never
+  enters the limiter; the local/remote locator DROP rules reject it without
+  consuming the shared bucket.
+- **Accounting:** the allow and drop rules carry distinct
+  `edgeos-srv6-owned limit-allow` / `edgeos-srv6-owned limit-drop` comments.
+  The boundary jump rule counts offered authorized SID traffic.
+- **Burst:** `--limit-burst` grants the initial token allowance; `--limit pps`
+  is the sustained rate.
+- **Control traffic:** ND/RS/RA use link-local or multicast destinations, not
+  a service SID, and bypass the limiter. ICMPv6 sent to a SID is service
+  traffic and is limited with it.
+- **No double count:** the exact `/128` match and the jump-then-ACCEPT pair
+  guarantee one limiter traversal per authorized invocation. A decapsulated
+  inner destination is a service prefix, not a SID.
+- **Local/pre-encapsulation traffic:** locally originated and pre-encapsulation
+  service traffic use the OUTPUT path and are not covered by this ingress
+  limiter; local root is outside the qualified threat model.
+- **Production policy:** only configured experiment SID destinations match;
+  production firewall rules and counters are not modified.
+
 ## Fail-closed behavior
 
 - Invalid configuration is rejected before mutation; the committed
   configuration stays committed and status reports the error.
-- A failed apply removes new forwarding first, restores the firewall snapshot
-  in forward order, restores an owned tunnel source, and records immutable
-  residue.
+- An apply withdraws old forwarding while the old boundary is still installed,
+  then replaces the boundary once no owned forwarding is reachable, then
+  installs new forwarding. A failed apply removes new forwarding, restores
+  the boundary snapshot, and only then restores previous forwarding. If the
+  boundary cannot be restored, forwarding stays withdrawn.
+- Owned-chain reset deletes only rules carrying the ownership marker and
+  refuses foreign rules in the owned chain names; no built-in chain is
+  flushed. Jumps carry the marker and are re-inserted at the head.
 - An interrupted journal is recovered by rollback or withdrawal; a new apply
   refuses while residue or an open journal exists.
 - The module is loaded only from the exact artifact and is never

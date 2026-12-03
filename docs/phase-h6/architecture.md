@@ -30,11 +30,13 @@ verified during physical integration.
 ## Ownership
 
 - Routes and SIDs carry `proto 99` and are removed by exact prefix/table/SID.
-- The firewall owns only `EDGEOS-SRV6-BOUNDARY` (mangle PREROUTING) and
-  `EDGEOS-SRV6-INNER` (filter FORWARD), with the `edgeos-srv6-owned` marker.
+- The firewall owns only `EDGEOS-SRV6-BOUNDARY` (mangle PREROUTING),
+  `EDGEOS-SRV6-INNER` (filter FORWARD) and, when configured,
+  `EDGEOS-SRV6-LIMIT` (mangle), with the `edgeos-srv6-owned` marker.
 - The exact jump and rule argv is saved in the owned state and used for
-  removal in reverse order. `status` compares live chains and jumps with the
-  saved set and reports `out_of_sync`; a failed apply records residue and
+  removal in reverse order. Owned-chain reset deletes only marked rules and
+  refuses foreign rules in the owned names. `status` canonicalizes live and
+  saved rules and reports `out_of_sync`; a failed apply records residue and
   fails closed.
 - The tunnel source is optional and router-global. If configured, its previous
   value is snapshotted and a conflicting owner is refused.
@@ -43,9 +45,10 @@ verified during physical integration.
 
 ## Boundary order
 
-The boundary reproduces the measured H4 chain order:
+The boundary reproduces the measured H4 chain order with a shared limiter:
 
-1. trusted ingress/peer → local SIDs ACCEPT;
+1. authorized ingress/source → local SID: jump to `EDGEOS-SRV6-LIMIT`, then
+   ACCEPT;
 2. local-locator DROP;
 3. remote-locator DROP;
 4. underlay-local and peer RETURNs;
@@ -56,9 +59,13 @@ The boundary reproduces the measured H4 chain order:
 8. scoped ND solicitation RETURN;
 9. peer source-containment DROP.
 
-The optional rate limit is inserted at the head of the boundary. The inner
-chain accepts only the configured service prefixes and locators on the real
-underlay ingress, then drops that ingress.
+`EDGEOS-SRV6-LIMIT` contains one `xt_limit` token bucket and one DROP rule.
+All authorized SID rules jump to the same chain, so the allowance is aggregate
+across SIDs, ingress interfaces and peers. Matching is by destination `/128`
+only, independent of SRH presence; unauthorized traffic is dropped by the
+locator rules without consuming the bucket. The inner chain accepts only the
+configured service prefixes and locators on the real underlay ingress, then
+drops that ingress.
 
 ## H4 deviations carried explicitly
 

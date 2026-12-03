@@ -7,7 +7,7 @@
 set -eu
 
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
-VERSION=0.1.0
+VERSION=${EDGEOS_SRV6_VERSION:-0.1.1}
 MODULE=${EDGEOS_SRV6_MODULE:-$ROOT/.work/sr-iv-b/module-mips/srv6_core.ko}
 EXPECTED_SHA256=25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32
 EXPECTED_SIZE=19452
@@ -20,7 +20,7 @@ fail()
     exit 1
 }
 
-for tool in dpkg-deb sha256sum git find touch awk; do
+for tool in dpkg-deb sha256sum git find touch awk sed; do
     command -v "$tool" >/dev/null 2>&1 || fail "missing tool: $tool"
 done
 
@@ -43,7 +43,8 @@ STAGE=$(mktemp -d "$OUT/stage.XXXXXX")
 # --- kernel-module package -------------------------------------------------
 mkdir -p "$STAGE/kmod/lib/modules/4.14.54-UBNT/extra" "$STAGE/kmod/DEBIAN"
 cp "$MODULE" "$STAGE/kmod/lib/modules/4.14.54-UBNT/extra/srv6_core.ko"
-cp "$ROOT/packaging/h6/kmod/DEBIAN/control" "$STAGE/kmod/DEBIAN/control"
+sed "s/^Version: .*/Version: $VERSION/" \
+    "$ROOT/packaging/h6/kmod/DEBIAN/control" >"$STAGE/kmod/DEBIAN/control"
 cp "$ROOT/packaging/h6/kmod/DEBIAN/preinst" "$STAGE/kmod/DEBIAN/preinst"
 cp "$ROOT/packaging/h6/kmod/DEBIAN/postinst" "$STAGE/kmod/DEBIAN/postinst"
 cp "$ROOT/packaging/h6/kmod/DEBIAN/prerm" "$STAGE/kmod/DEBIAN/prerm"
@@ -65,7 +66,10 @@ cp -R "$ROOT/templates/op/show/srv6" \
     "$STAGE/config/opt/vyatta/share/vyatta-op/templates/show/srv6"
 cp "$ROOT/packaging/h6/config/post-hook" \
     "$STAGE/config/config/scripts/commit/post-hooks.d/90-edgeos-srv6"
-cp "$ROOT/packaging/h6/config/DEBIAN/control" "$STAGE/config/DEBIAN/control"
+sed -e "s/^Version: .*/Version: $VERSION/" \
+    -e "s/edgeos-srv6-kmod (= [^)]*)/edgeos-srv6-kmod (= $VERSION)/" \
+    "$ROOT/packaging/h6/config/DEBIAN/control" \
+    >"$STAGE/config/DEBIAN/control"
 cp "$ROOT/packaging/h6/config/DEBIAN/preinst" "$STAGE/config/DEBIAN/preinst"
 cp "$ROOT/packaging/h6/config/DEBIAN/postinst" "$STAGE/config/DEBIAN/postinst"
 cp "$ROOT/packaging/h6/config/DEBIAN/prerm" "$STAGE/config/DEBIAN/prerm"

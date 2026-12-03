@@ -11,6 +11,11 @@
 `Depends: edgeos-srv6-kmod (= ${binary:Version}), perl, iproute2,
 vyatta-cfg-system`.
 
+The current userspace revision is **0.1.1** (H6-P2). The preserved physical
+0.1.0 artifacts and manifest remain the rollback baseline. Both revisions
+contain the exact same kernel module artifact and hash; only the userspace
+reconciler, templates and post-hook change.
+
 The module is an external build input: the builder verifies its exact size
 19,452 bytes and SHA-256
 `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`
@@ -45,15 +50,40 @@ before staging.
 No installation activates routes or SIDs. No `MODULE_ALIAS`/autoload path is
 installed; the module is loaded only by the reconciler with `insmod`.
 
+## Upgrade and rollback
+
+- Build each revision with `EDGEOS_SRV6_VERSION=<version>`. The builder writes
+  a per-revision manifest (`manifests/h6/package-<version>.json`) and the
+  current-build `manifests/h6/package.json`.
+- `dpkg -i` upgrade preserves `/var/lib/edgeos-srv6` and the active
+  configuration. The 0.1.1 post-hook runs `reconcile-active`; an old plan
+  version/digest causes a fresh apply that removes legacy marked rules
+  (including the unsupported 0.1.0 `ipv6-route`/`hashlimit` rule) and installs
+  the shared limiter.
+- Supported rollback: withdraw owned state with the newer reconciler, install
+  the preserved 0.1.0 pair with `dpkg -i --force-downgrade`, then reconcile
+  the active configuration with the 0.1.0 helper. Configuration is not stored
+  in the package.
+- The config package pins `edgeos-srv6-kmod` to the identical version. Install
+  the kmod first or pass both packages to one `dpkg` invocation; a mismatched
+  dependency is rejected.
+- Removal requires withdrawal before package removal. `postrm remove`
+  preserves `/var/lib/edgeos-srv6`; `purge` refuses while owned state remains,
+  then removes the state directory and leaves no templates, post-hook or
+  binary.
+
 ## Deterministic build
 
 `scripts/h6/build-package.sh`:
 
 - checks a clean tree and the exact module artifact;
 - stages with normalized mtimes, sorted order and fixed permissions;
-- uses `SOURCE_DATE_EPOCH` and deterministic `dpkg-deb --root-owner-group`;
-- emits `manifests/h6/package.json` with package versions/architectures,
-  hashes, sizes, module ABI/hash and the source commit.
+- writes the requested `Version:` and the matching kmod dependency into the
+  staged controls;
+- uses `SOURCE_DATE_EPOCH` and deterministic gzip
+  (`dpkg-deb --root-owner-group -Zgzip -z9`), required by EdgeOS dpkg;
+- emits the per-revision manifest with package versions/architectures, hashes,
+  sizes, module ABI/hash and the source commit.
 
 `scripts/h6/validate-package.sh` extracts both packages into a temporary root
 and exercises preinst/postinst/prerm/postrm with test-root overrides: hash/perm
@@ -63,9 +93,12 @@ removal refusal while enabled and purge refusal with residue.
 ## Build and validate
 
 ```sh
-scripts/h6/build-package.sh
-scripts/h6/validate-package.sh
+EDGEOS_SRV6_VERSION=0.1.1 scripts/h6/build-package.sh
+scripts/h6/validate-package.sh dist/h6
 ```
 
-The package manifest is the public artifact record. Package installation and
-persistent router configuration remain explicitly unauthorized.
+Build into an otherwise empty directory when validating a specific revision,
+because the validator selects the first matching package name in the
+directory. The package manifest is the public artifact record. Physical
+installation and persistent router configuration remain explicitly
+authorized only within the campaign that requests them.

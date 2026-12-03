@@ -8,6 +8,7 @@ exercised through its JSON configuration source against a fake argv runtime.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -176,21 +177,38 @@ class H6Tests(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         cmds = [" ".join(c) for c in self.mutating()]
         joined = "\n".join(cmds)
+        self.assertIn("-t mangle -N EDGEOS-SRV6-LIMIT", joined)
         self.assertIn("-t mangle -N EDGEOS-SRV6-BOUNDARY", joined)
         self.assertIn("-t filter -N EDGEOS-SRV6-INNER", joined)
-        self.assertIn("-I PREROUTING 1 -j EDGEOS-SRV6-BOUNDARY", joined)
-        self.assertIn("-I FORWARD 1 -j EDGEOS-SRV6-INNER", joined)
+        self.assertIn("-I PREROUTING 1", joined)
+        self.assertIn("-j EDGEOS-SRV6-BOUNDARY", joined)
+        self.assertIn("-I FORWARD 1", joined)
+        self.assertIn("-j EDGEOS-SRV6-INNER", joined)
+        self.assertIn("-m limit --limit 1000/sec --limit-burst 100", joined)
+        self.assertEqual(
+            sum(1 for c in cmds if "-j EDGEOS-SRV6-LIMIT" in c), 3)
         self.assertIn("insmod", joined)
         self.assertIn("action End.DT6 table 100 dev h4a0", joined)
         self.assertIn("action End.X nh6 fd00::1 dev vxlan900", joined)
         self.assertIn("action End dev h4a0", joined)
         self.assertIn("2001:db8:4000::/64 encap seg6 mode encap", joined)
         self.assertIn("2001:db8:4e01::/64 dev h4e1i", joined)
-        # Boundary jump precedes module and forwarding.
+        # Limit chain precedes boundary rules; boundary jump precedes module
+        # and forwarding.
+        limit_create = next(
+            i for i, c in enumerate(cmds) if "-N EDGEOS-SRV6-LIMIT" in c)
+        limit_rule = next(
+            i for i, c in enumerate(cmds)
+            if "-A EDGEOS-SRV6-LIMIT -m limit" in c)
+        boundary_rule = next(
+            i for i, c in enumerate(cmds)
+            if "-A EDGEOS-SRV6-BOUNDARY" in c)
         jump = next(i for i, c in enumerate(cmds) if "-I PREROUTING" in c)
         mod = next(i for i, c in enumerate(cmds) if c.startswith("insmod"))
         fwd = next(i for i, c in enumerate(cmds)
                    if "action End.DT6" in c)
+        self.assertLess(limit_create, limit_rule)
+        self.assertLess(limit_rule, boundary_rule)
         self.assertLess(jump, mod)
         self.assertLess(mod, fwd)
 
@@ -270,16 +288,223 @@ class H6Tests(unittest.TestCase):
         plan = json.loads(r.stdout)
         self.assertTrue(plan["boundary"])
         self.assertTrue(plan["inner"])
+        self.assertTrue(plan["limit"])
         self.assertEqual(len(plan["jumps"]), 2)
         self.assertTrue(plan["forwarding"])
+        lim = " ".join(str(x) for x in plan["limit"][0])
+        self.assertIn("-m limit", lim)
+        self.assertIn("--limit 1000/sec", lim)
+        self.assertIn("--limit-burst 100", lim)
+        self.assertIn("-j RETURN", lim)
+        drop = " ".join(str(x) for x in plan["limit"][1])
+        self.assertIn("-j DROP", drop)
+        # The boundary must start with the shared limiter jump, then the
+        # authorized SID accept, not a service or protocol DROP.
         first = " ".join(str(x) for x in plan["boundary"][0])
-        self.assertIn("hashlimit", first)
-        # The boundary must start with SID accepts, not a service DROP.
+        self.assertIn("-j EDGEOS-SRV6-LIMIT", first)
         sid = " ".join(str(x) for x in plan["boundary"][1])
         self.assertIn("-d 2001:db8:9001:100::1/128", sid)
         self.assertIn("-j ACCEPT", sid)
+        joined = "\n".join(" ".join(str(x) for x in r)
+                           for r in plan["boundary"])
+        self.assertNotIn("ipv6-route", joined)
+        self.assertNotIn("hashlimit", joined)
 
-    def test_withdraw_respects_module_references(self):
+    def test_rate_limit_is_aggregate_and_destination_based(self):
+        cfg = json.loads(self.valid.read_text())
+        cfg["trust_interfaces"] = ["vxlan901"]
+        cfg["trust_sources"] = ["fd00::1/128", "fd00::2/128"]
+        path = self.tmp / "multi.json"
+        path.write_text(json.dumps(cfg))
+        r = self.run_cli("plan", "--config", str(path))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        plan = json.loads(r.stdout)
+        limit_rules = [
+            " ".join(str(x) for x in rule) for rule in plan["limit"]]
+        self.assertEqual(len(limit_rules), 2)
+        self.assertEqual(
+            sum(1 for rule in limit_rules if "-m limit" in rule), 1)
+        self.assertEqual(
+            sum(1 for rule in limit_rules if "-j RETURN" in rule), 1)
+        self.assertEqual(
+            sum(1 for rule in limit_rules if "-j DROP" in rule), 1)
+        # 3 SIDs x 2 ingress x 2 peers, all sharing one token bucket.
+        jumps = [
+            rule for rule in plan["boundary"]
+            if "EDGEOS-SRV6-LIMIT" in " ".join(str(x) for x in rule)]
+        self.assertEqual(len(jumps), 3 * 2 * 2)
+        joined = "\n".join(" ".join(str(x) for x in rule)
+                           for rule in plan["boundary"] + plan["limit"])
+        self.assertNotIn("ipv6-route", joined)
+        self.assertNotIn("hashlimit", joined)
+        self.assertNotIn("-m rt", joined)
+
+    def test_firewall_canonical_equivalence_and_discriminators(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        base = json.loads(self.state.read_text())
+
+        def status_fw(fake: dict):
+            self.state.write_text(json.dumps(fake))
+            r = self.run_cli(
+                "status", "--json", "--config", str(self.valid))
+            return r, json.loads(r.stdout)
+
+        fake = copy.deepcopy(base)
+        chain = fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"]
+        idx = next(i for i, rule in enumerate(chain)
+                   if "2001:db8:9001:100::1/128" in rule)
+        chain[idx] = chain[idx].replace(
+            "2001:db8:9001:100::1/128",
+            "2001:db8:9001:100:0:0:0:1/128")
+        chain[idx] = chain[idx].replace(
+            "--comment edgeos-srv6-owned",
+            '--comment "edgeos-srv6-owned"')
+        chain[0] = "-c 7 700 " + chain[0]
+        r, status = status_fw(fake)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(status["firewall"]["in_sync"], 1)
+
+        cases = []
+        fake = copy.deepcopy(base)
+        fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"].pop()
+        cases.append(("missing", fake))
+
+        fake = copy.deepcopy(base)
+        chain = fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"]
+        chain[0], chain[1] = chain[1], chain[0]
+        cases.append(("reordered", fake))
+
+        fake = copy.deepcopy(base)
+        chain = fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"]
+        chain[1] = chain[1].replace("-j ACCEPT", "-j DROP")
+        cases.append(("target", fake))
+
+        fake = copy.deepcopy(base)
+        chain = fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"]
+        chain[1] = chain[1].replace(
+            "2001:db8:9001:100::1/128", "2001:db8:9001:100::9/128")
+        cases.append(("prefix", fake))
+
+        fake = copy.deepcopy(base)
+        fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"].append(
+            "-j RETURN")
+        cases.append(("foreign", fake))
+
+        fake = copy.deepcopy(base)
+        fake["chains"]["mangle:PREROUTING"].insert(0, "-i lo -j ACCEPT")
+        cases.append(("jump-moved", fake))
+
+        fake = copy.deepcopy(base)
+        fake["chains"]["mangle:PREROUTING"].append(
+            "-j EDGEOS-SRV6-BOUNDARY")
+        cases.append(("jump-duplicate", fake))
+
+        fake = copy.deepcopy(base)
+        fake["chains"]["mangle:EDGEOS-SRV6-LIMIT"][0] = \
+            fake["chains"]["mangle:EDGEOS-SRV6-LIMIT"][0].replace(
+                "--limit 1000/sec", "--limit 999/sec")
+        cases.append(("rate-limit", fake))
+
+        for name, candidate in cases:
+            r, status = status_fw(candidate)
+            self.assertEqual(r.returncode, 1, name)
+            self.assertEqual(status["firewall"]["out_of_sync"], 1, name)
+            self.assertEqual(status["health"], "degraded", name)
+
+    def test_apply_order_and_rollback_fail_closed(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.log.write_text("")
+        cfg = json.loads(self.valid.read_text())
+        cfg["service_tables"]["100"][0]["prefix"] = "2001:db8:4e02::/64"
+        changed = self.tmp / "changed.json"
+        changed.write_text(json.dumps(cfg))
+        r = self.run_cli(
+            "reconcile-working", "--config", str(changed),
+            env={"H6_FAIL_MATCH": "2001:db8:4e02::/64"})
+        self.assertEqual(r.returncode, 1)
+        entries = self.fake_log()
+        cmds = [entry["argv"] for entry in entries]
+
+        def first(pred, after=0):
+            for i in range(after, len(cmds)):
+                if pred(cmds[i]):
+                    return i
+            return None
+
+        old_del = first(
+            lambda a: "route" in a and "del" in a
+            and any("2001:db8:4e01::/64" in x for x in a))
+        boundary_del = first(
+            lambda a: "ip6tables" in " ".join(a[:1]) and "-D" in a
+            and "EDGEOS-SRV6-BOUNDARY" in a, old_del + 1)
+        failed = first(
+            lambda a: any("2001:db8:4e02::/64" in x for x in a),
+            boundary_del + 1)
+        boundary_restore = first(
+            lambda a: "ip6tables" in " ".join(a[:1]) and "-N" in a
+            and "EDGEOS-SRV6-BOUNDARY" in a, failed + 1)
+        old_restore = first(
+            lambda a: "route" in a and "replace" in a
+            and any("2001:db8:4e01::/64" in x for x in a),
+            boundary_restore + 1)
+        self.assertIsNotNone(old_del)
+        self.assertIsNotNone(boundary_del)
+        self.assertIsNotNone(failed)
+        self.assertIsNotNone(boundary_restore)
+        self.assertIsNotNone(old_restore)
+        self.assertLess(old_del, boundary_del)
+        self.assertLess(boundary_del, failed)
+        self.assertLess(failed, boundary_restore)
+        self.assertLess(boundary_restore, old_restore)
+
+    def test_boundary_restore_failure_keeps_forwarding_withdrawn(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.log.write_text("")
+        cfg = json.loads(self.valid.read_text())
+        cfg["service_tables"]["100"][0]["prefix"] = "2001:db8:4e03::/64"
+        changed = self.tmp / "changed-2.json"
+        changed.write_text(json.dumps(cfg))
+        r = self.run_cli(
+            "reconcile-working", "--config", str(changed),
+            env={"H6_FAIL_MATCH": "--limit 1000/sec"})
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("forwarding left withdrawn", r.stderr)
+        entries = self.fake_log()
+        failed_at = next(
+            i for i, entry in enumerate(entries)
+            if entry["rc"] == 1)
+        after = entries[failed_at + 1:]
+        self.assertFalse(any(
+            "route" in entry["argv"] and "replace" in entry["argv"]
+            for entry in after))
+        # Recovery is still possible and must drain without forcing.
+        r = self.run_cli(
+            "withdraw", "--config", str(self.disabled))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_missing_state_reconciles_owned_state(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        plan = json.loads(self.run_cli(
+            "plan", "--config", str(self.valid)).stdout)
+        state_dir = self.tmp / "state"
+        for name in ("state.json", "journal.json"):
+            path = state_dir / name
+            if path.exists():
+                path.unlink()
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        self.assertEqual(
+            len(fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"]),
+            len(plan["boundary"]))
+        state = json.loads((state_dir / "state.json").read_text())
+        self.assertEqual(state["plan_version"], 2)
+
+
         r = self.run_cli("reconcile-working", "--config", str(self.valid))
         self.assertEqual(r.returncode, 0, r.stderr)
         self.proc.write_text("srv6_core 11387 2 - Live 0x00000000 (O)\n")
@@ -431,8 +656,17 @@ class H6Tests(unittest.TestCase):
 
         r = self.run_cli("reconcile-working")
         self.assertEqual(r.returncode, 0, r.stderr)
-        status = json.loads(self.run_cli("status", "--json").stdout)
-        self.assertEqual(status["health"], "ok")
+        r = self.run_cli("status", "--json")
+        self.assertEqual(r.returncode, 1)
+        status = json.loads(r.stdout)
+        self.assertEqual(status["configuration"]["source"], "active")
+        self.assertEqual(status["configuration"]["in_config_session"], 0)
+        self.assertEqual(status["committed_not_applied"], 1)
+        self.assertEqual(status["health"], "degraded")
+        working_view = json.loads(self.run_cli(
+            "status", "--json", "--source", "working").stdout)
+        self.assertEqual(working_view["desired_not_applied"], 0)
+        self.assertEqual(working_view["committed_not_applied"], 1)
         fake = json.loads(self.state.read_text())
         boundary = "\n".join(fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"])
         self.assertIn("vxlan900", boundary)
@@ -445,8 +679,14 @@ class H6Tests(unittest.TestCase):
         active = json.loads(self.run_cli(
             "status", "--json", "--source", "active").stdout)
         self.assertEqual(active["health"], "ok")
-        working = json.loads(self.run_cli("status", "--json").stdout)
-        self.assertEqual(working["committed_not_applied"], 1)
+        default = json.loads(self.run_cli("status", "--json").stdout)
+        self.assertEqual(default["configuration"]["source"], "active")
+        self.assertEqual(default["health"], "ok")
+        working = json.loads(self.run_cli(
+            "status", "--json", "--source", "working").stdout)
+        self.assertEqual(working["committed_not_applied"], 0)
+        self.assertEqual(working["desired_not_applied"], 1)
+        self.assertEqual(working["health"], "ok")
 
     def test_fake_api_fail_closed(self):
         r = self.run_cli("validate-working",

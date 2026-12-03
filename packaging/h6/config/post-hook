@@ -1,13 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
-# Re-assert the owned boundary after every EdgeOS commit.  If the service
-# subtree is absent or disabled, reassert withdraws owned state instead of
-# resurrecting a forwarding path.
+# Reconcile the committed active configuration after every EdgeOS commit.
+# reconcile-active reads the active configuration itself: if the service
+# subtree is absent or disabled it withdraws owned state, and if /var/lib
+# state was lost it rebuilds the boundary before forwarding.
 set -e
 ROOT=${EDGEOS_SRV6_TEST_ROOT:-}
 SCRIPT=$ROOT/opt/vyatta/sbin/vyatta-srv6
-STATE=${EDGEOS_SRV6_STATE_DIR:-$ROOT/var/lib/edgeos-srv6}
 
-[ -f "$STATE/state.json" ] || exit 0
 [ -x "$SCRIPT" ] || exit 0
-exec "$SCRIPT" reassert
+exec "$SCRIPT" reconcile-active

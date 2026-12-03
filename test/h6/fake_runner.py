@@ -173,6 +173,12 @@ def ip6tables(state: dict, raw: list[str]) -> int:
         chain_rules.insert(pos - 1, text)
         return 0
     if action == "-D":
+        if spec and spec[0].isdigit():
+            pos = int(spec[0]) - 1
+            if 0 <= pos < len(chain_rules):
+                del chain_rules[pos]
+                return 0
+            return 1
         if text in chain_rules:
             chain_rules.remove(text)
             return 0

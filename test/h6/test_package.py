@@ -24,6 +24,7 @@ BUILD = REPO / "scripts" / "h6" / "build-package.sh"
 VALIDATE = REPO / "scripts" / "h6" / "validate-package.sh"
 MODULE = REPO / ".work" / "sr-iv-b" / "module-mips" / "srv6_core.ko"
 SOURCE_DATE_EPOCH = "1760000000"
+VERSION = "0.1.1"
 
 
 def sha256(path: Path) -> str:
@@ -45,11 +46,13 @@ class PackageTests(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def build(self, name: str) -> tuple[Path, Path]:
+    def build(self, name: str,
+              version: str = VERSION) -> tuple[Path, Path]:
         out = self.tmp / name
         manifest = self.tmp / f"{name}.json"
         env = dict(os.environ)
         env.update({
+            "EDGEOS_SRV6_VERSION": version,
             "EDGEOS_SRV6_BUILD_OUT": str(out),
             "EDGEOS_SRV6_MANIFEST": str(manifest),
             "SOURCE_DATE_EPOCH": SOURCE_DATE_EPOCH,
@@ -61,12 +64,13 @@ class PackageTests(unittest.TestCase):
 
     def test_build_manifest_and_validate(self):
         out, manifest = self.build("first")
-        kmod = out / "edgeos-srv6-kmod_0.1.0_mipsel.deb"
-        config = out / "edgeos-srv6_0.1.0_all.deb"
+        kmod = out / f"edgeos-srv6-kmod_{VERSION}_mipsel.deb"
+        config = out / f"edgeos-srv6_{VERSION}_all.deb"
         self.assertTrue(kmod.is_file())
         self.assertTrue(config.is_file())
         data = json.loads(manifest.read_text())
         self.assertEqual(data["phase"], "H6")
+        self.assertEqual(data["version"], VERSION)
         self.assertEqual(data["module"]["size"], 19452)
         self.assertEqual(data["module"]["sha256"], sha256(MODULE))
         r = subprocess.run(["sh", str(VALIDATE), str(out)], text=True,
@@ -77,15 +81,36 @@ class PackageTests(unittest.TestCase):
     def test_reproducible_package_hashes(self):
         one, _ = self.build("one")
         two, _ = self.build("two")
-        for name in ("edgeos-srv6-kmod_0.1.0_mipsel.deb",
-                     "edgeos-srv6_0.1.0_all.deb"):
+        for name in (f"edgeos-srv6-kmod_{VERSION}_mipsel.deb",
+                     f"edgeos-srv6_{VERSION}_all.deb"):
             self.assertEqual(sha256(one / name), sha256(two / name),
                              f"{name} is not reproducible")
 
+    def test_version_parameterization_and_control_pins(self):
+        for version in ("0.1.0", "0.1.1"):
+            out, manifest = self.build(f"v{version}", version)
+            kmod = out / f"edgeos-srv6-kmod_{version}_mipsel.deb"
+            config = out / f"edgeos-srv6_{version}_all.deb"
+            self.assertTrue(kmod.is_file(), version)
+            self.assertTrue(config.is_file(), version)
+            self.assertEqual(
+                subprocess.check_output(
+                    ["dpkg-deb", "-f", str(kmod), "Version"], text=True
+                ).strip(), version)
+            self.assertEqual(
+                subprocess.check_output(
+                    ["dpkg-deb", "-f", str(config), "Version"], text=True
+                ).strip(), version)
+            depends = subprocess.check_output(
+                ["dpkg-deb", "-f", str(config), "Depends"], text=True)
+            self.assertIn(f"edgeos-srv6-kmod (= {version})", depends)
+            self.assertEqual(
+                json.loads(manifest.read_text())["version"], version)
+
     def test_package_contents(self):
         out, _ = self.build("contents")
-        kmod = out / "edgeos-srv6-kmod_0.1.0_mipsel.deb"
-        config = out / "edgeos-srv6_0.1.0_all.deb"
+        kmod = out / f"edgeos-srv6-kmod_{VERSION}_mipsel.deb"
+        config = out / f"edgeos-srv6_{VERSION}_all.deb"
         r = subprocess.run(["dpkg-deb", "-c", str(kmod)], text=True,
                            capture_output=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -99,6 +124,10 @@ class PackageTests(unittest.TestCase):
                      "/opt/vyatta/share/vyatta-op/templates/show/srv6",
                      "/config/scripts/commit/post-hooks.d/90-edgeos-srv6"):
             self.assertIn(path, r.stdout)
+        hook = subprocess.run(
+            ["dpkg-deb", "--fsys-tarfile", str(config)],
+            capture_output=True, check=True).stdout
+        self.assertIn(b"reconcile-active", hook)
 
 
 if __name__ == "__main__":
