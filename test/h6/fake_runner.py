@@ -229,7 +229,9 @@ def ip(state: dict, args: list[str]) -> int:
                 return 2
             prefix = rest[0]
             table = "main"
-            if "table" in rest:
+            # `table N` in an seg6local action is the service table, not the
+            # route table; the SID route is in main.
+            if "seg6local" not in rest and "table" in rest:
                 table = rest[rest.index("table") + 1]
             key = f"{prefix}|{table}"
             if op == "del":

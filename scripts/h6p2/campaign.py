@@ -48,6 +48,11 @@ DEBS = {
         "edgeos-srv6-kmod_0.1.2_mipsel.deb",
         "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.2_all.deb",
     },
+    "0.1.3": {
+        "kmod": REPO / "dist" / "h6" /
+        "edgeos-srv6-kmod_0.1.3_mipsel.deb",
+        "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.3_all.deb",
+    },
 }
 ERX_UL = os.environ.get("H4_ERX_UL", "")
 ERX_LOCAL = os.environ.get("H4_ERX_UL_ADDR", "")
@@ -299,7 +304,7 @@ def check_inert(h4, version: str) -> None:
             "PACKAGE_OK")
     require(h4, f"dpkg-query -W -f='${{Version}}' edgeos-srv6 | "
                 f"grep -qx '{version}' && echo VERSION_OK", "VERSION_OK")
-    if version == "0.1.2":
+    if version == "0.1.3":
         require(h4, f"grep -q 'reconcile-active' "
                     f"/config/scripts/commit/post-hooks.d/90-edgeos-srv6 && "
                     "echo HOOK_OK", "HOOK_OK")
@@ -469,17 +474,17 @@ def core(h4) -> None:
             "and prior delivered result retained")
     log("H6P2_010_PACKET_PATH_OK")
 
-    # Dependency handling: the 0.1.2 config package must refuse to configure
+    # Dependency handling: the 0.1.3 config package must refuse to configure
     # against the 0.1.0 kmod while the 0.1.0 product is active.
-    h4._scp(DEBS["0.1.2"]["config"],
-            "/tmp/h6p2/" + DEBS["0.1.2"]["config"].name)
+    h4._scp(DEBS["0.1.3"]["config"],
+            "/tmp/h6p2/" + DEBS["0.1.3"]["config"].name)
     rc, out = guest(
-        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.2']['config'].name}",
+        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.3']['config'].name}",
         timeout=180)
     log("H6P2_DEPENDENCY_RC " + str(rc))
     if rc == 0:
-        raise RuntimeError("0.1.2 config configured without its kmod")
-    install(h4, "0.1.2", inert=False)
+        raise RuntimeError("0.1.3 config configured without its kmod")
+    install(h4, "0.1.3", inert=False)
     log("H6P2_UPGRADE_OK")
     require_rc(h4, f"{RECONCILER} reconcile-active --source active",
                timeout=180)
@@ -784,6 +789,22 @@ def core(h4) -> None:
     require(h4, "grep -q '^srv6_core ' /proc/modules && echo PRESENT "
                 "|| echo MODULE_ABSENT", "MODULE_ABSENT")
     log("H6P2_NATIVE_DELETE_OK")
+
+    # Package removal and purge after verified withdrawal.
+    require_rc(h4, "dpkg -r edgeos-srv6", timeout=180)
+    require_rc(h4, "dpkg -r edgeos-srv6-kmod", timeout=180)
+    require_rc(h4, "dpkg -P edgeos-srv6 edgeos-srv6-kmod", timeout=180)
+    require(h4, "dpkg -l | grep -q '^..  edgeos-srv6' && echo PRESENT "
+                "|| echo PKG_ABSENT", "PKG_ABSENT")
+    for path in ("/opt/vyatta/sbin/vyatta-srv6",
+                 "/opt/vyatta/share/vyatta-cfg/templates/service/srv6",
+                 "/opt/vyatta/share/vyatta-op/templates/show/srv6",
+                 "/config/scripts/commit/post-hooks.d/90-edgeos-srv6"):
+        require(h4, f"test -e {path} && echo PRESENT || echo ABSENT",
+                "ABSENT")
+    require(h4, "test -e /var/lib/edgeos-srv6 && echo PRESENT || "
+                "echo STATE_ABSENT", "STATE_ABSENT")
+    log("H6P2_PACKAGE_REMOVAL_OK")
 
     # Final restoration checks.
     after = h4.guest("sha256sum /config/config.boot")[1]

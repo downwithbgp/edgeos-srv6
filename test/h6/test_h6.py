@@ -707,6 +707,23 @@ class H6Tests(unittest.TestCase):
         self.assertIn("fake my_cli_shell_api failure", r.stderr)
         self.assertIn("configuration API", r.stderr)
 
+    def test_default_limit_burst_is_canonical(self):
+        cfg = json.loads(self.valid.read_text())
+        cfg["rate_limit"] = {"pps": 10, "burst": 5}
+        path = self.tmp / "burst5.json"
+        path.write_text(json.dumps(cfg))
+        r = self.run_cli("reconcile-working", "--config", str(path))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        chain = fake["chains"]["mangle:EDGEOS-SRV6-LIMIT"]
+        chain[0] = chain[0].replace(" --limit-burst 5", "")
+        self.state.write_text(json.dumps(fake))
+        r = self.run_cli("status", "--json", "--config", str(path))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        status = json.loads(r.stdout)
+        self.assertEqual(status["firewall"]["in_sync"], 1)
+        self.assertEqual(status["health"], "ok")
+
     def test_simulated_forwarding_model_is_labeled(self):
         """Off-device model over fake routes; not hardware forwarding."""
         r = self.run_cli("reconcile-working", "--config", str(self.valid))
@@ -718,7 +735,7 @@ class H6Tests(unittest.TestCase):
 
         service = lookup("2001:db8:4e01::/64", "100")
         self.assertIn("dev h4e1i", service)
-        sid = lookup("2001:db8:9001:100::1/128", "100")
+        sid = lookup("2001:db8:9001:100::1/128", "main")
         self.assertIn("seg6local action End.DT6 table 100 dev h4a0", sid)
         encap = lookup("2001:db8:4000::/64", "100")
         self.assertIn("encap seg6 mode encap", encap)

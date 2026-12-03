@@ -25,7 +25,7 @@ BUILD = REPO / "scripts" / "h6" / "build-package.sh"
 VALIDATE = REPO / "scripts" / "h6" / "validate-package.sh"
 MODULE = REPO / ".work" / "sr-iv-b" / "module-mips" / "srv6_core.ko"
 SOURCE_DATE_EPOCH = "1760000000"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 
 
 def sha256(path: Path) -> str:
@@ -115,7 +115,7 @@ class PackageTests(unittest.TestCase):
                 f"{name} is not reproducible without an epoch env")
 
     def test_version_parameterization_and_control_pins(self):
-        for version in ("0.1.0", "0.1.2"):
+        for version in ("0.1.0", "0.1.3"):
             out, manifest = self.build(f"v{version}", version)
             kmod = out / f"edgeos-srv6-kmod_{version}_mipsel.deb"
             config = out / f"edgeos-srv6_{version}_all.deb"

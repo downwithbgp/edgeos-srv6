@@ -68,7 +68,9 @@ fi
 # 2. Withdraw the reconciler's exact recorded state. --source active is used
 #    outside a configuration session so the committed configuration is read.
 if [ -x "$SRV6" ]; then
-	run "$SRV6" withdraw --source active --allow-enabled
+	printf '%s\n' '{"disabled":true}' >/tmp/h6p2/recovery-disabled.json
+	run "$SRV6" withdraw --config /tmp/h6p2/recovery-disabled.json \
+		--source active --allow-enabled
 else
 	log "H6P2_RECOVER_NO_RECONCILER"
 fi
