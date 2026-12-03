@@ -3,6 +3,24 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H6-P physical product qualification — 2026-12-03
+
+- Installed the exact EdgeOS SRv6 kmod/config packages on the ER-X and verified
+  installation did not load the module or activate routes, SIDs, firewall
+  state or configuration.
+- Corrected the vendor template hierarchy/container definitions, vendor API
+  quote/whitespace parsing and configuration-session environment loading;
+  native commits then succeeded with End, End.X and End.DT6 state.
+- Demonstrated physical single-segment End.DT6 and multi-segment End.X +
+  End.DT6 UDP delivery through native CLI-created state.
+- Found the rate-limit `ipv6-route` match unsupported (zero enforcement
+  counters); rate-limit qualification is **FAIL** and must be corrected.
+- Security negative controls, extended lifecycle, package upgrade and reboot
+  remain incomplete/not tested. H6-P is **PARTIAL**, not production-ready.
+- Restored the production configuration (hash unchanged), removed and purged
+  both packages, removed the experiment topology and restored host/network
+  baselines. No save, reboot or external SID exposure.
+
 ## H6 native EdgeOS SRv6 extension — 2026-12-02
 
 - Added the reviewed H6 specification, native `service srv6` and `show srv6`

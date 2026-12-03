@@ -1,9 +1,12 @@
 # H6-P — physical product qualification tasks
 
-Status: **PREPARATION IN PROGRESS — NO PHYSICAL MUTATION.**
-Baseline H6 HEAD: `763d1c3`. H5 remains PARTIAL — MEASURED AND
-SAFETY-LIMITED. No reboot, production save, external SID exposure, firmware
-change, security waiver, H7 or release is authorized.
+Status: **PARTIAL PHYSICAL QUALIFICATION — PRODUCTION RESTORED.**
+Baseline H6 HEAD: `763d1c3`; physical package source commit `4bdc690`.
+Native package/CLI and single-/multi-segment forwarding passed; rate limit
+failed; security, extended lifecycle, upgrade and reboot remain incomplete or
+NOT_TESTED. H5 remains PARTIAL — MEASURED AND SAFETY-LIMITED. No reboot,
+production save, external SID exposure, firmware change, security waiver, H7
+or release is authorized.
 
 ## 1. Off-device preparation and product corrections
 

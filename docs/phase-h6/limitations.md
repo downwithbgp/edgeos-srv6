@@ -52,3 +52,12 @@ source against a fake argv runtime and a temporary package root. No `sudo`,
 H6 does not authorize a physical installation, a persistent router
 configuration, an external SID exposure, a firmware change, a kernel change
 or a production deployment.
+
+
+## H6-P physical residuals
+
+See [`../phase-h6-p/limitations.md`](../phase-h6-p/limitations.md): the
+native package/CLI/forwarding path passed, but rate-limit enforcement failed
+(`ipv6-route` is rejected as a match protocol), security negative controls and
+extended lifecycle/upgrade/reboot qualification remain incomplete. No
+production-readiness claim is made.
