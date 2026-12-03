@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0
 """H6-P3 targeted native-product closure campaign.
 
 Runs only the remaining H6 gaps on the exact 0.1.8 package: direct

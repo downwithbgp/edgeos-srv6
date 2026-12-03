@@ -15,8 +15,15 @@
     "runtime_prefix": "/usr/lib/edgeos-frr/10.7.1",
     "config_dir": "/usr/lib/edgeos-frr/10.7.1/etc/frr",
     "run_dir": "/run/edgeos-frr",
-    "daemons": ["mgmtd", "zebra", "bgpd", "staticd"],
-    "management": ["vtysh"],
+    "daemons": [
+      "mgmtd",
+      "zebra",
+      "bgpd",
+      "staticd"
+    ],
+    "management": [
+      "vtysh"
+    ],
     "service_units": false,
     "operational_baseline": "H7-A reproduced in the Malta 4.14.54 reference guest"
   },
@@ -147,8 +154,17 @@
     }
   ],
   "netlink_attributes": {
-    "supported": ["SEG6_LOCAL_NH6", "SEG6_LOCAL_TABLE", "SEG6_LOCAL_SRH", "SEG6_LOCAL_OIF (silently ignored for End.X)"],
-    "unsupported": ["SEG6_LOCAL_VRFTABLE", "SEG6_LOCAL_FLAVORS", "End.DT4/End.DT46 action set"],
+    "supported": [
+      "SEG6_LOCAL_NH6",
+      "SEG6_LOCAL_TABLE",
+      "SEG6_LOCAL_SRH",
+      "SEG6_LOCAL_OIF (silently ignored for End.X)"
+    ],
+    "unsupported": [
+      "SEG6_LOCAL_VRFTABLE",
+      "SEG6_LOCAL_FLAVORS",
+      "End.DT4/End.DT46 action set"
+    ],
     "acknowledgement_is_not_proof": true
   },
   "silent_ignores": [
@@ -158,5 +174,31 @@
   "blocked": [
     "RFC 9252 BGP SRv6 service SID signaling with FRR 10.7.1 on a kernel without VRF/End.DT46",
     "Full VRF/tenant multi-service isolation"
-  ]
+  ],
+  "h7_continuation_observations": {
+    "modern_kernel_vrf_end_dt46": {
+      "status": "supported",
+      "evidence": "disposable container probe; VRF strict mode + SO_BINDTODEVICE receiver",
+      "notes": "End.DT46 vrftable 300 dev vrf300 decapsulated and delivered"
+    },
+    "modern_kernel_table_end_dt6_without_vrf": {
+      "status": "unsupported",
+      "evidence": "disposable container probe; SRH packet arrived, no decapsulation",
+      "notes": "table-based End.DT6 without a VRF is not delivered on kernel 6.8"
+    },
+    "legacy_frr_installed_classic_end_dt6": {
+      "status": "supported",
+      "evidence": "H7-B ownership qualification",
+      "notes": "uDT6 flavor installed as classic End.DT6, proto 196, dev sr0"
+    },
+    "frr_vpnv6_service_sid_control_plane": {
+      "status": "blocked",
+      "evidence": "H7 continuation modern-reference probe",
+      "notes": "per-VRF SRv6 service SID not allocated; VPNv6 CLI rejected as unknown"
+    },
+    "legacy_transport_without_vrf": {
+      "status": "not-tested",
+      "evidence": "H7 transport scenario; plain transit failed first"
+    }
+  }
 }

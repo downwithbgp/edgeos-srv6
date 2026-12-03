@@ -45,3 +45,20 @@ would be false.
 
 The stock-core validator residual remains unwaived; no public SID exposure is
 authorized.
+
+## Refined per-capability classification (H7 continuation)
+
+| Capability | Classification | Evidence |
+|---|---|---|
+| VRF End.DT46 data plane | PASS | strict-mode VRF SID delivered VRFRX-0/1 |
+| Table-based End.DT6, no VRF, modern kernel | FAIL (no delivery) | packet arrived, no decapsulation |
+| Local/per-VRF VPN service SID allocation in the qualified FRR 10.7.1 build | BLOCKED — not observed | `show segment-routing srv6 sid` empty; no kernel seg6local route |
+| VPNv6 AF confirmation in that build | BLOCKED — CLI rejected | `show bgp vpnv6 unicast summary`: unknown command |
+| Global-table IPv6-unicast service operation | NOT_TESTED | requires the VPNv6 AF |
+| Transit forwarding without local service termination | NOT_TESTED (transport test inconclusive) | H7 continuation transport record |
+| RFC 9252 dynamic service provisioning | NOT DEMONSTRATED | combination of the above |
+
+The limitation is not inferred from the presence of VRF-oriented code alone:
+the working VRF data plane and the absent service-SID control path were both
+observed directly. The next step is a source-level check of the FRR build
+options and the exact per-VRF SID command path, not a workaround.

@@ -33,3 +33,17 @@ retained.
 
 No production readiness, security waiver, VRF support or dynamic service-SID
 claim is made.
+
+## H7 continuation
+
+[`continuation.md`](continuation.md) records the executed H7-B ownership
+qualification (19 PASS / 0 FAIL / 1 FINDING), the executed H7-C dynamic
+locator qualification (learn/withdraw/restore and actual SRv6 delivery PASS;
+bgpd restart reconvergence FAIL), the modern RFC 9252 service-SID attempt
+(VRF End.DT46 data plane PASS; per-VRF service SID not allocated in the
+qualified FRR build), the inconclusive legacy transport test, the refined
+capability matrix and the integration architecture decision.
+
+[`physical-campaign.md`](physical-campaign.md) is the bounded physical H7
+package. It remains **NOT EXECUTED**: physical FRR activation requires one
+campaign-level owner authorization.

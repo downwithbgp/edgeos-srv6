@@ -19,6 +19,8 @@ check:
 	@python3 -m py_compile scripts/h5/*.py
 	@python3 -m py_compile scripts/h6p2/*.py
 	@python3 -m py_compile scripts/h6p3/*.py
+	@python3 -m py_compile scripts/h7/*.py
+	@for f in scripts/h7/*.sh scripts/h7/scenarios/*.sh scripts/h7/helpers/*.sh; do bash -n "$$f"; done
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-manifests.py

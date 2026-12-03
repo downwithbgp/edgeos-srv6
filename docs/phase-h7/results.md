@@ -1,5 +1,7 @@
 # H7 results — off-device integration
 
+Continuation (H7-B/C/transport/modern reference): [`continuation.md`](continuation.md).
+
 Status: **H7-A REPRODUCED (PASS); H7-B/C NOT EXECUTED; H7-D BLOCKED;
 H7-E/F NOT EXECUTED; NO PHYSICAL FRR ACTIVATION OR REBOOT.**
 

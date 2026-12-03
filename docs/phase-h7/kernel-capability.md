@@ -51,3 +51,24 @@ This page explains the classifications and their evidence.
   that the dataplane cannot realize.
 - The stock-core validator residual remains outside this capability matrix
   and unwaived.
+
+## H7 continuation observations (executed)
+
+- **Modern kernel, VRF End.DT46:** with `net.vrf.strict_mode=1`, a SID
+  installed as `End.DT46 vrftable 300 dev vrf300` decapsulates and delivers
+  to a VRF-bound receiver (`SO_BINDTODEVICE`). This is the working modern
+  egress behavior.
+- **Modern kernel, table End.DT6 without VRF:** the SID is accepted and the
+  encapsulated packet arrives, but no decapsulation/delivery occurs. Do not
+  claim table-based End.DT6 on the modern kernel without a VRF.
+- **Legacy kernel, table End.DT6:** works (H6-P2/H6-P3/H7-A), including the
+  FRR-installed classic End.DT6 SID.
+- **uDT6 flavor:** accepted, silently installed as classic End.DT6; no
+  uSID/compressed-SID support.
+- **End.X OIF:** accepted, unused by the 4.14.54 implementation.
+- **VRF-bound receiver:** requires a VRF execution context or
+  `SO_BINDTODEVICE`; a plain wildcard bind in the root namespace does not
+  receive VRF-delivered traffic.
+
+Successful netlink acknowledgement remains insufficient proof: every row above
+is an installed-behavior observation.

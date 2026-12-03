@@ -64,3 +64,17 @@ H7-D BLOCKED; NO PHYSICAL FRR ACTIVATION OR REBOOT.**
 - [ ] Minimum physical H7 plan approved and executed (separate authorization).
 - [ ] Run `make check`, package validation, publication audit and applicable
       CI; commit and push without force to draft PR #1.
+
+## H7 continuation execution status
+
+- H7-B ownership: EXECUTED (19 pass / 0 fail / 1 finding).
+- H7-C dynamic locator: EXECUTED (learn/withdraw/restore/delivery PASS;
+  bgpd restart reconvergence FAIL).
+- Modern RFC 9252 reference: ATTEMPTED (VRF End.DT46 data plane PASS;
+  per-VRF service SID control plane BLOCKED; dynamic provisioning NOT
+  DEMONSTRATED).
+- Legacy transport: INCONCLUSIVE (topology failure before SRv6 processing).
+- Integration decision: Option A selected as the first physical target;
+  Option B preferred for the distributed fabric once the service-SID control
+  plane is qualified; Option C feasibility only; Option D deferred.
+- Physical campaign package: PREPARED, NOT EXECUTED.

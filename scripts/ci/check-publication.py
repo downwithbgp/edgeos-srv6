@@ -39,6 +39,7 @@ TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
     "fd42:900::/64",
 ))
 TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
+                      "manifests/h7/", "docs/phase-h7/",
                       "scripts/ci/check-publication.py",
                       "spec/h6/", "docs/phase-h6/", "examples/h6/",
                       "src/h6/", "test/h6/", "scripts/h6/",
@@ -168,7 +169,8 @@ def ipv6_findings(text: str, path: str,
             # Serial consoles wrap long commands with a leading '<'; a token
             # immediately after it is a fragment of the wrapped address, not a
             # standalone address.
-            if path.startswith("manifests/sr-iv-b/evidence/") and \
+            if path.startswith(("manifests/sr-iv-b/evidence/",
+                                "manifests/h7/evidence/")) and \
                     match.start() > 0 and line[match.start() - 1] == "<":
                 continue
             try:

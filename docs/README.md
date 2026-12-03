@@ -32,7 +32,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | H6-P | [`phase-h6-p/`](phase-h6-p/) — physical product qualification: native packages, native CLI commit, End.DT6 and End.X/End.DT6 forwarding **PASS**; rate limit **FAIL**; security/lifecycle/reboot **PARTIAL/NOT_TESTED**; production restored; H6-P remains **PARTIAL** |
 | H6-P2 | [`phase-h6-p/closure.md`](phase-h6-p/closure.md) — closure campaign: package lifecycle, native CLI/commit lifecycle, single-segment End.DT6, rate limiting, operational status, transactional changes, upgrade/rollback and restoration **PASS**; separate verdicts |
 | H6-P3 | [`phase-h6-p3/`](phase-h6-p3/) — targeted native-product closure: direct multi-segment, bidirectional TCP, decoy non-delivery, service-table isolation, aggregate limiter and status/withdrawal **PASS**; H6-P remains PARTIAL; reboot/security residuals |
-| H7 | [`phase-h7/`](phase-h7/) — FRR 10.7.1 management/static SID H7-A **PASS** (off-device); H7-B/C/E/F not executed; BGP SRv6 service signaling **BLOCKED** by the no-VRF/End.DT46 kernel; no physical FRR activation or reboot |
+| H7 | [`phase-h7/`](phase-h7/) — FRR 10.7.1 management/static SID H7-A **PASS**; H7-B ownership **EXECUTED** (19/0/1 finding); H7-C dynamic locator **EXECUTED** (learn/withdraw/restore/delivery PASS; bgpd restart reconvergence FAIL); modern RFC 9252 service-SID control plane **BLOCKED**; legacy transport inconclusive; physical campaign prepared, **NOT EXECUTED** |
 
 ## Architecture
 
