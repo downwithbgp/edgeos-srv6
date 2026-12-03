@@ -1,24 +1,25 @@
 {
   "schema_version": "1.0",
   "phase": "H6",
-  "status": "off-device-qualified",
+  "status": "off-device-and-physical-qualified",
   "evidence_labels": [
     "implementation",
     "off-device",
     "emulated-configuration",
-    "package-fixture"
+    "package-fixture",
+    "h6-p2-automated-physical"
   ],
   "fragment_policy": "unverified",
   "suites": {
     "test/h6/test_h6.py": {
-      "tests": 24,
+      "tests": 30,
       "result": "pass",
-      "scope": "validation, idempotency, golden H4 graph, simulated forwarding model, change/withdrawal, firewall ownership, rollback, interrupted recovery, module references, package lifecycle, unrelated preservation, fake configuration API, docs registration/publication"
+      "scope": "validation, idempotency, golden H4 graph, simulated forwarding model, change/withdrawal, firewall ownership, rollback, interrupted recovery, module references, package lifecycle, unrelated preservation, fake configuration API (working/active layouts and multi-value parsing), post-hook source selection, docs registration/publication"
     },
     "test/h6/test_package.py": {
-      "tests": 3,
+      "tests": 6,
       "result": "pass-or-skip",
-      "scope": "deterministic build, package contents and install/upgrade/remove/refusal lifecycle; skipped only when dpkg-deb or the exact module artifact is absent"
+      "scope": "deterministic build, package contents and install/upgrade/remove/refusal lifecycle; version parameterization and post-hook selection; skipped only when dpkg-deb or the exact module artifact is absent"
     }
   },
   "coverage": [
@@ -32,8 +33,35 @@
     "module reference draining and non-forced removal",
     "package install/upgrade/remove/purge gates and no activation",
     "fake my_cli_shell_api working/active/multi/tag reads and fail-closed diagnostics",
+    "active-API multi-value parsing and session-aware post-hook selection",
     "unrelated route/table/chain preservation",
     "docs registration/publication"
   ],
-  "deferred_physical_test": "spec/h6/requirements.md"
+  "physical_qualification": {
+    "record": "docs/phase-h6-p/results.md",
+    "status": "pass-with-residuals",
+    "package_source_commit": "bb7a17006355c3cc63a0b76e979d0a51a0b231a2",
+    "execution_head": "971cb7c",
+    "packages": {
+      "edgeos-srv6-kmod": "0.1.8",
+      "edgeos-srv6": "0.1.8"
+    },
+    "covered": [
+      "package lifecycle and dependency refusal",
+      "native CLI/commit lifecycle and incremental changes",
+      "single-segment End.DT6 delivery",
+      "two-segment route install and order",
+      "aggregate rate limiting, update and removal",
+      "measured security controls",
+      "disable/enable, deletion and tamper/reconcile",
+      "upgrade/rollback and restoration"
+    ],
+    "residuals": [
+      "physical reboot and /var/lib persistence",
+      "direct 0.1.8 multi-segment End.X + End.DT6 packet",
+      "TCP",
+      "LOCAL/INPUT, fragments, SRH-less security containment, HBH subgates, decoy non-delivery",
+      "external SID exposure"
+    ]
+  }
 }

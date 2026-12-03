@@ -1,39 +1,45 @@
 # H6-P — physical product qualification
 
-Status: **PARTIAL — PHYSICAL CAMPAIGN EXECUTED; PRODUCTION RESTORED.**
-H5 remains PARTIAL — MEASURED AND SAFETY-LIMITED. H2–H4 remain PASS.
-No reboot, production startup configuration, external SID exposure, H7,
-merge, tag or release is authorized.
+Status: **PASS — H6-P2 AUTOMATED PHYSICAL CAMPAIGN; PRODUCTION RESTORED.**
+Physical reboot, saved startup configuration, a direct 0.1.8 multi-segment
+packet, TCP, and the residual security controls listed in
+[`limitations.md`](limitations.md) remain **NOT_TESTED**. H5 remains
+PARTIAL — MEASURED AND SAFETY-LIMITED. H2–H4 remain PASS. No reboot,
+production startup configuration, external SID exposure, H7, merge, tag,
+release or security waiver is authorized.
 
 ## Result summary
 
 | Area | Result |
 |---|---|
-| Package installation and inert state | **PASS** |
-| Native EdgeOS template/CLI configuration | **PASS** |
-| Single-segment End.DT6 UDP forwarding | **PASS** |
-| Multi-segment End.X + End.DT6 UDP forwarding | **PASS** |
-| Native deletion, withdrawal and package removal | **PASS** |
-| Rate-limit enforcement | **FAIL** — kernel rejects `ipv6-route` as a match protocol; zero rule counters |
-| Security negative controls, SRH/HBH/fragments, LOCAL/INPUT | **NOT_TESTED** |
-| Full transactional lifecycle (disable/re-enable, repeated/incremental) | **PARTIAL** |
-| Package upgrade/rollback | **NOT_TESTED** |
+| Package installation, inert state, dependency refusal, upgrade/rollback | **PASS** |
+| Native EdgeOS template/CLI configuration and `show` commands | **PASS** |
+| Single-segment End.DT6 UDP forwarding | **PASS** — real delivery |
+| Two-segment encapsulation route and End.X SID installation | **PASS** — route and order verified |
+| Direct 0.1.8 multi-segment End.X + End.DT6 packet / TCP | **NOT_TESTED** — prior 0.1.0 manual multi-segment delivery retained |
+| Rate-limit enforcement, burst, aggregate scope, update and removal | **PASS** |
+| Security boundary: trust/source/SID/locator, untrusted ingress, service ingress | **PASS** |
+| Security residuals: LOCAL/INPUT, fragments, SRH-less containment, HBH, decoy | **NOT_TESTED** |
+| Transactional lifecycle: changes, disable/re-enable, deletion, tamper reconcile | **PASS** |
 | Physical reboot / `/var/lib` persistence | **NOT_TESTED** |
-| Production restoration | **PASS** — config hash unchanged, topology/host clean |
+| Production restoration | **PASS** — config hash unchanged, host/topology clean |
 
-The native package and CLI model work on the physical ER-X. The rate limit is
-not qualified and must be corrected before any production-readiness claim.
-Security and reboot/boot-persistence qualification remain incomplete.
+The native package and CLI model work on the physical ER-X. The automated
+0.1.8 campaign passed; the residuals above are not production-readiness
+claims.
 
 ## Exact identities
 
-- Physical source commit for the installed packages: `4bdc690`.
-- `edgeos-srv6-kmod` 0.1.0 (`mipsel`): size 10,132; SHA-256
-  `a86930ba608a67f0135c1da7d86e67e63d7da88adb785111a3e89c7e3848af50`.
-- `edgeos-srv6` 0.1.0 (`all`): size 27,554; SHA-256
-  `80c195a48f289996cc633722d61e60164b98f6f12cfe6b5f9205a2ddef1c70f0`.
+- Qualified package source commit: `bb7a170`.
+- Campaign execution HEAD: `971cb7c`.
+- `edgeos-srv6-kmod` 0.1.8 (`mipsel`): size 10,132; SHA-256
+  `97d14c1f3e1a0ad302500130ca62c7bac04f536bca5f278919aa2fdbdc7a8115`.
+- `edgeos-srv6` 0.1.8 (`all`): size 34,292; SHA-256
+  `9edbdad08d7a9d60cd344aa1b1fbed7957d1283cca954acfbc0441cb6fb2eef1`.
 - Kernel candidate unchanged: 19,452 bytes; SHA-256
   `25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32`.
+- Production `config.boot` hash:
+  `92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd`.
 
 ## Deliverables
 
@@ -41,14 +47,19 @@ Security and reboot/boot-persistence qualification remain incomplete.
 |---|---|
 | [`../../spec/h6-p/requirements.md`](../../spec/h6-p/requirements.md) | Requirements |
 | [`../../spec/h6-p/design.md`](../../spec/h6-p/design.md) | Campaign design |
-| [`results.md`](results.md) | Physical evidence and defects |
+| [`../../spec/h6-p/tasks.md`](../../spec/h6-p/tasks.md) | Task record |
+| [`results.md`](results.md) | Physical evidence, defects and residuals |
 | [`limitations.md`](limitations.md) | Non-claims and residuals |
 | [`reboot-runbook.md`](reboot-runbook.md) | Separate reboot qualification, **NOT_TESTED** |
-| [`../../manifests/h6/package.json`](../../manifests/h6/package.json) | Package identities |
+| [`../../manifests/h6/package.json`](../../manifests/h6/package.json) | Current package identity |
+| [`../../manifests/h6/package-0.1.8.json`](../../manifests/h6/package-0.1.8.json) | Qualified 0.1.8 identity |
 
 ## Decision gate
 
-H6-P is **PARTIAL**. Native product implementation and the physical package,
-native CLI and forwarding path are demonstrated. The rate limit fails, and
-the security, lifecycle, upgrade and reboot gates remain untested or
-incomplete. Production readiness is **not** claimed.
+H6-P is **PASS for the automated physical campaign scope**, with the
+residuals above. Native package/CLI, single-segment End.DT6 delivery, the
+two-segment route install, aggregate rate limiting, the measured security
+controls, the transactional lifecycle, upgrade/rollback and restoration were
+physically demonstrated on the ER-X. Production readiness is **not**
+claimed; reboot, saved startup configuration, TCP, a direct 0.1.8
+multi-segment packet and the listed security residuals remain open.
