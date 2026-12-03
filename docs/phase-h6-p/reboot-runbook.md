@@ -20,12 +20,12 @@ configuration remain unauthorized. This runbook is a separate gate.
    module/routing/firewall state and the observer baseline.
 3. Reboot the router.
 4. Verify vendor boot ordering: the configuration loader applies the saved
-   subtree and runs the `end:` action and the commit post-hook. In 0.1.6 the
-   `commit:expression` applies the working configuration before the commit
-   succeeds, `end:` re-asserts the committed state, and the post-hook runs
-   `reconcile-active`. On boot there is no configuration session; the loader
-   must therefore enter through the active path. There is no installed boot
-   unit; this path is vendor-dependent.
+   subtree and runs the commit post-hook. In 0.1.7 the `commit:expression`
+   validates only, the `end:` action applies the working configuration, and
+   the post-hook runs `reconcile-working` inside a session or
+   `reconcile-active` outside one. On boot there is no configuration session;
+   the loader must therefore enter through the active path. There is no
+   installed boot unit; this path is vendor-dependent.
 5. Verify the boundary chains and head jumps are re-asserted before any SID
    is reachable, the exact module loads, local SIDs and service-table routes
    return, and the `seg6_enabled` ownership/restore path is correct.

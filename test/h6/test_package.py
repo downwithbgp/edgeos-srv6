@@ -25,7 +25,7 @@ BUILD = REPO / "scripts" / "h6" / "build-package.sh"
 VALIDATE = REPO / "scripts" / "h6" / "validate-package.sh"
 MODULE = REPO / ".work" / "sr-iv-b" / "module-mips" / "srv6_core.ko"
 SOURCE_DATE_EPOCH = "1760000000"
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 
 
 def sha256(path: Path) -> str:
@@ -115,7 +115,7 @@ class PackageTests(unittest.TestCase):
                 f"{name} is not reproducible without an epoch env")
 
     def test_version_parameterization_and_control_pins(self):
-        for version in ("0.1.0", "0.1.6"):
+        for version in ("0.1.0", "0.1.7"):
             out, manifest = self.build(f"v{version}", version)
             kmod = out / f"edgeos-srv6-kmod_{version}_mipsel.deb"
             config = out / f"edgeos-srv6_{version}_all.deb"
@@ -134,6 +134,30 @@ class PackageTests(unittest.TestCase):
             self.assertIn(f"edgeos-srv6-kmod (= {version})", depends)
             self.assertEqual(
                 json.loads(manifest.read_text())["version"], version)
+
+    def test_post_hook_selects_source_by_session(self):
+        root = self.tmp / "hookroot"
+        sbin = root / "opt" / "vyatta" / "sbin"
+        sbin.mkdir(parents=True)
+        log = self.tmp / "hook.log"
+        stub = sbin / "vyatta-srv6"
+        stub.write_text("#!/bin/sh\nprintf '%s\\n' \"$*\" >> "
+                        + str(log) + "\n")
+        stub.chmod(0o755)
+        hook = REPO / "packaging" / "h6" / "config" / "post-hook"
+        base = dict(os.environ)
+        base["EDGEOS_SRV6_TEST_ROOT"] = str(root)
+        for key in ("CMD_WRAPPER_SESSION_ID", "VYATTA_EDIT_LEVEL",
+                    "VYATTA_CONFIG_TMP", "VYATTA_TEMP_CONFIG_DIR"):
+            base.pop(key, None)
+        subprocess.run(
+            ["sh", str(hook)],
+            env=dict(base, CMD_WRAPPER_SESSION_ID="test"),
+            check=True, timeout=30)
+        self.assertEqual(log.read_text().strip(), "reconcile-working")
+        log.unlink()
+        subprocess.run(["sh", str(hook)], env=base, check=True, timeout=30)
+        self.assertEqual(log.read_text().strip(), "reconcile-active")
 
     def test_package_contents(self):
         out, _ = self.build("contents")

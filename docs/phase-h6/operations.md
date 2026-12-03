@@ -86,14 +86,18 @@ reference count zero.
 ## Commit and boot
 
 The config package installs the `commit:expression` and the `end:` action on
-the `service srv6` node. The commit expression runs `reconcile-working`, so a
-runtime apply failure fails the commit and rolls back the owned state. The
-`end:` action runs `reassert`, which verifies the active state or withdraws
-when the subtree is absent or disabled. The commit post-hook also runs
-`reconcile-active`: the reconciler reads the active configuration itself,
-withdraws owned state if the subtree is absent or disabled, rebuilds the
-boundary before forwarding if `/var/lib` state was lost, and otherwise
-verifies/no-ops. The exact vendor boot hook is verified during physical
+the `service srv6` node. The commit expression runs `validate-working` without
+mutation. The `end:` action runs `reconcile-working`: it applies the committed
+working configuration and its failure fails the `end` command, in which case
+the reconciler has already rolled the owned state back. This matters because
+the active configuration is not yet readable from the commit post-hook; a
+post-hook that read it and found it absent would withdraw the state the
+commit just installed (the 0.1.6 physical attempt). The post-hook therefore
+selects the source by context: `reconcile-working` inside a configuration
+session, `reconcile-active` outside one (the vendor boot/post-configuration
+load). `reconcile-active` withdraws owned state if the subtree is absent or
+disabled, rebuilds the boundary before forwarding if `/var/lib` state was
+lost, and otherwise verifies/no-ops. The exact vendor boot hook is verified during physical
 integration; no systemd assumption is made.
 
 ## State

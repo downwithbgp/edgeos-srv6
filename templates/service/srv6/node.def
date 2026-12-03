@@ -1,4 +1,4 @@
 priority: 500
 help: SRv6 extension
-end: /opt/vyatta/sbin/vyatta-srv6 reassert
-commit:expression: exec "/opt/vyatta/sbin/vyatta-srv6 reconcile-working"
+end: /opt/vyatta/sbin/vyatta-srv6 reconcile-working
+commit:expression: exec "/opt/vyatta/sbin/vyatta-srv6 validate-working >/dev/null"

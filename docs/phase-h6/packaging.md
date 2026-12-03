@@ -11,9 +11,13 @@
 `Depends: edgeos-srv6-kmod (= ${binary:Version}), perl, iproute2,
 vyatta-cfg-system`.
 
-The current userspace revision is **0.1.6** (H6-P2). The preserved physical
-0.1.0 artifacts and manifest remain the rollback baseline; 0.1.1 through 0.1.5 were
-intermediate corrected-userspace builds. All revisions contain the exact same
+The current userspace revision is **0.1.7** (H6-P2). The preserved physical
+0.1.0 artifacts and manifest remain the rollback baseline; 0.1.1 through 0.1.6 were
+intermediate corrected-userspace builds. 0.1.6 was installed physically and
+its commit-expression lifecycle was rejected: the post-hook read the active
+configuration during the commit and withdrew the applied state. 0.1.7
+restores the non-mutating commit expression and the `end:` apply, and makes
+the post-hook select the working source inside a configuration session. All revisions contain the exact same
 kernel module artifact and hash; only the userspace reconciler, templates and
 post-hook change. 0.1.2 additionally fixes limit-chain teardown ordering,
 prefix host-bit canonicalization and table-route health readback.
@@ -58,9 +62,10 @@ installed; the module is loaded only by the reconciler with `insmod`.
   a per-revision manifest (`manifests/h6/package-<version>.json`) and the
   current-build `manifests/h6/package.json`.
 - `dpkg -i` upgrade preserves `/var/lib/edgeos-srv6` and the active
-  configuration. The 0.1.6 `commit:expression` applies the working config and
-  fails the commit on a runtime error; the `end:` action reasserts the active
-  state; the post-hook runs `reconcile-active`; an old plan
+  configuration. The 0.1.7 `commit:expression` validates only; the `end:`
+  action applies the working config (a runtime failure fails `end` and rolls
+  the owned state back); the post-hook runs `reconcile-working` in a session
+  and `reconcile-active` outside one; an old plan
   version/digest causes a fresh apply that removes legacy marked rules
   (including the unsupported 0.1.0 `ipv6-route`/`hashlimit` rule) and installs
   the shared limiter.
@@ -97,7 +102,7 @@ removal refusal while enabled and purge refusal with residue.
 ## Build and validate
 
 ```sh
-EDGEOS_SRV6_VERSION=0.1.6 scripts/h6/build-package.sh
+EDGEOS_SRV6_VERSION=0.1.7 scripts/h6/build-package.sh
 scripts/h6/validate-package.sh dist/h6
 ```
 
