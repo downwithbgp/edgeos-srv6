@@ -771,9 +771,16 @@ def core(h4) -> None:
     config_apply(h4, [
         f"set service srv6 segment-list peer segment {SIDX}",
     ], "h6p2-seglist")
-    require(h4, f"{IP} -6 route show table 200 proto 99 | "
-                f"grep -q 'segs {PEER_SID},{SIDX}' && echo SEGLIST_OK",
-            "SEGLIST_OK")
+    _, routes = guest(h4, f"{IP} -6 route show table 200 proto 99")
+    route = next(
+        (line for line in routes.splitlines() if REMOTE_PREFIX in line), "")
+    # This kernel prints a multi-segment encapsulation route as
+    # `segs 2 [ <first> <second> ]`, not comma-separated.
+    if ("segs 2" not in route or PEER_SID not in route
+            or SIDX not in route
+            or route.index(PEER_SID) > route.index(SIDX)):
+        raise RuntimeError(f"segment-list route mismatch: {route}")
+    log("H6P2_SEGLIST_OK")
     config_apply(h4, [
         f"set service srv6 route {REMOTE_PREFIX} table 201",
     ], "h6p2-route-table")
