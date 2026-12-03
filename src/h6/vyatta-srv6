@@ -189,8 +189,32 @@ sub capture_cmd {
     return ($? >> 8, defined $out ? $out : '');
 }
 
+sub load_session_env {
+    return if $ENV{VYATTA_CHANGES_ONLY_DIR};
+    return unless $ENV{CMD_WRAPPER_SESSION_ID} || $ENV{VYATTA_EDIT_LEVEL}
+        || $ENV{VYATTA_CONFIG_TMP} || $ENV{VYATTA_TEMP_CONFIG_DIR};
+    my $sid = $ENV{CMD_WRAPPER_SESSION_ID} // getppid();
+    my ($rc, $out) = capture_cmd($API, 'getSessionEnv', $sid);
+    if ($ENV{EDGEOS_SRV6_DEBUG}) {
+        open my $dbg, '>>', '/tmp/h6p/api-debug.log';
+        print {$dbg} "SID=$sid RC=$rc\nOUT=$out\n";
+        close $dbg;
+    }
+    return if $rc != 0;
+    while ($out =~ /(VYATTA_[A-Z_]+)=([^;\s]+)/g) {
+        $ENV{$1} = $2;
+    }
+    if ($ENV{EDGEOS_SRV6_DEBUG}) {
+        open my $dbg, '>>', '/tmp/h6p/api-debug.log';
+        print {$dbg} "CHANGES=$ENV{VYATTA_CHANGES_ONLY_DIR} TMP=$ENV{VYATTA_CONFIG_TMP}\n";
+        close $dbg;
+    }
+    return 1;
+}
+
 sub api_cmd {
     my @args = @_;
+    load_session_env();
     my @real = $RUN ? ($RUN, $API, @args) : ($API, @args);
     my $err = gensym;
     my ($in, $out);
@@ -204,6 +228,11 @@ sub api_cmd {
     close $err;
     waitpid($pid, 0);
     my $rc = $? >> 8;
+    if ($ENV{EDGEOS_SRV6_DEBUG}) {
+        open my $dbg, '>>', '/tmp/h6p/api-debug.log';
+        print {$dbg} "API @args RC=$rc OUT=[$stdout] ERR=[$stderr]\n";
+        close $dbg;
+    }
     return ($rc, $stdout, $stderr);
 }
 
@@ -234,7 +263,9 @@ sub api_value {
         fail("configuration API returnValue failed: @path"
             . (length $diag ? ": $diag" : ''));
     }
-    $out =~ s/\s+$//;
+    $out =~ s/^\s+|\s+$//g;
+    $out =~ s/^['"]//;
+    $out =~ s/['"]$//;
     return $out;
 }
 
@@ -247,7 +278,13 @@ sub api_values {
         fail("configuration API returnValues failed: @path"
             . (length $diag ? ": $diag" : ''));
     }
-    my @vals = grep { length } split /\n/, $out;
+    my @vals;
+    for my $val (grep { length } split /\n/, $out) {
+        $val =~ s/^\s+|\s+$//g;
+        $val =~ s/^['"]//;
+        $val =~ s/['"]$//;
+        push @vals, $val if length $val;
+    }
     return @vals;
 }
 
@@ -260,7 +297,14 @@ sub api_list {
         fail("configuration API listNodes failed: @path"
             . (length $diag ? ": $diag" : ''));
     }
-    my @vals = grep { length } split /\n/, $out;
+    my @vals;
+    # EdgeOS listNodes emits space-separated, single-quoted tag names
+    # (for example: 'a' 'b' 'c'), not one name per line.
+    for my $val (grep { length } split /\s+/, $out) {
+        $val =~ s/^['"]//;
+        $val =~ s/['"]$//;
+        push @vals, $val if length $val;
+    }
     return @vals;
 }
 

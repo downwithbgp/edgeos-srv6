@@ -43,7 +43,7 @@ help: Local underlay address used by the boundary RETURN
 val_help: <ipv6-address>; Local address
 EOF
 
-write "$TPL/service/srv6/locator/node.tag/node.def" <<'EOF'
+write "$TPL/service/srv6/locator/node.def" <<'EOF'
 tag:
 priority: 500
 type: txt
@@ -71,7 +71,7 @@ help: Optional router-global SRv6 tunnel source
 val_help: <ipv6-address>; Tunnel source
 EOF
 
-write "$TPL/service/srv6/segment-list/node.tag/node.def" <<'EOF'
+write "$TPL/service/srv6/segment-list/node.def" <<'EOF'
 tag:
 priority: 500
 type: txt
@@ -87,7 +87,7 @@ help: Ordered segment SID
 val_help: <ipv6-address>; Segment SID
 EOF
 
-write "$TPL/service/srv6/route/node.tag/node.def" <<'EOF'
+write "$TPL/service/srv6/route/node.def" <<'EOF'
 tag:
 priority: 500
 type: ipv6net
@@ -114,7 +114,7 @@ val_help: <interface>; Existing interface
 syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$" ; "invalid interface name"
 EOF
 
-write "$TPL/service/srv6/local-sid/node.tag/node.def" <<'EOF'
+write "$TPL/service/srv6/local-sid/node.def" <<'EOF'
 tag:
 priority: 500
 type: ipv6
@@ -148,7 +148,7 @@ val_help: <interface>; Existing interface
 syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,31}$" ; "invalid interface name"
 EOF
 
-write "$TPL/service/srv6/service-table/node.tag/node.def" <<'EOF'
+write "$TPL/service/srv6/service-table/node.def" <<'EOF'
 tag:
 priority: 500
 type: u32
@@ -156,7 +156,7 @@ help: Service routing table
 val_help: <1-252>; Table id
 EOF
 
-write "$TPL/service/srv6/service-table/node.tag/route/node.tag/node.def" <<'EOF'
+write "$TPL/service/srv6/service-table/node.tag/route/node.def" <<'EOF'
 tag:
 priority: 500
 type: ipv6net
@@ -177,7 +177,7 @@ help: Optional service next hop
 val_help: <ipv6-address>; Next hop
 EOF
 
-write "$TPL/service/srv6/trust/interface/node.tag/node.def" <<'EOF'
+write "$TPL/service/srv6/trust/interface/node.def" <<'EOF'
 tag:
 priority: 500
 type: txt

@@ -80,7 +80,8 @@ def main(argv: list[str]) -> int:
                 print("fake my_cli_shell_api: returnValues is not a leaf",
                       file=sys.stderr)
                 return 2
-            print(value)
+            # The vendor API quotes returned leaf values.
+            print(f"'{value}'")
         return 0
     if verb in ("listNodes", "listActiveNodes"):
         if node is _MISSING:
@@ -89,8 +90,8 @@ def main(argv: list[str]) -> int:
             print("fake my_cli_shell_api: listNodes is not a node",
                   file=sys.stderr)
             return 2
-        for key in sorted(node):
-            print(key)
+        # The vendor API emits space-separated single-quoted tag names.
+        print(" ".join(f"'{key}'" for key in sorted(node)))
         return 0
     print(f"fake my_cli_shell_api: unsupported command {verb}",
           file=sys.stderr)
