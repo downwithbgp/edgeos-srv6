@@ -61,8 +61,10 @@ production interfaces that are not configured.
   `EDGEOS-SRV6-LIMIT` chain. That chain contains one `xt_limit` token bucket,
   so the allowance is shared across all SIDs, ingress interfaces and peers.
 - **Independent of SRH:** the jump matches the destination `/128` only.
-  SRH-bearing, SRH-less, Hop-by-Hop/Destination-Options and fragment traffic
-  reach the same bucket.
+  SRH-bearing, SRH-less and Destination-Options traffic reached the same
+  bucket in the closure probe; sender-fragmented inner datagrams were also
+  counted. Hop-by-Hop was rejected before the boundary and is not a policy
+  claim; outer non-first fragments were not delivered and remain unqualified.
 - **Authorized-source interaction:** untrusted ingress/source traffic never
   enters the limiter; the local/remote locator DROP rules reject it without
   consuming the shared bucket.
@@ -77,9 +79,11 @@ production interfaces that are not configured.
 - **No double count:** the exact `/128` match and the jump-then-ACCEPT pair
   guarantee one limiter traversal per authorized invocation. A decapsulated
   inner destination is a service prefix, not a SID.
-- **Local/pre-encapsulation traffic:** locally originated and pre-encapsulation
-  service traffic use the OUTPUT path and are not covered by this ingress
-  limiter; local root is outside the qualified threat model.
+- **Local/pre-encapsulation traffic:** locally originated and
+  pre-encapsulation service traffic use the OUTPUT path and are not covered by
+  this ingress limiter; the closure probe confirmed control and
+  pre-encapsulation traffic leave the bucket unchanged. Local root is outside
+  the qualified threat model.
 - **Production policy:** only configured experiment SID destinations match;
   production firewall rules and counters are not modified.
 
@@ -106,16 +110,22 @@ production interfaces that are not configured.
 ## Residual risks carried by name
 
 - **SRH presence** is not expressible in the measured policy; an SRH-less
-  packet to an authorized SID is accepted.
-- **HBH subgates** were not re-run in H6; no extension-header subgate claim is
-  made.
-- **Outer non-first-fragment** behavior was not qualified. `CONFIG_NF_DEFRAG_IPV6=m`
-  reassembles before mangle, so a working fragment-drop claim is not made
-  without a counter-backed test.
-- The H4 test-only **`h4u0`** untrusted-interface drop has no H6 analogue; H6
-  does not create a test inject veth.
-- There is **no `LOCAL`/filter-INPUT chain**; local delivery to a router
-  address is not part of the qualified profile.
+  packet to an authorized SID is accepted by design. The closure probe measured
+  allow=1 for an authorized SID and locator containment (0→1) for an
+  unauthorized SRH-less SID.
+- **HBH subgates** were not qualified as policy. The closure HBH probe was
+  rejected before the boundary (0/0/jump 0); no extension-header subgate claim
+  is made.
+- **Outer non-first-fragment** behavior remains unqualified. The closure
+  outer-fragment attempt was not delivered; sender-fragmented inner datagrams
+  were delivered and counted. No fragment-drop claim is made.
+- The H4 test-only **`h4u0`** untrusted-interface drop has no separate H6
+  analogue; the generic untrusted-ingress rule contained the h4u1 → h4u0
+  probe (counter 0→1), so no test-only veth rule is required.
+- There is **no `LOCAL`/filter-INPUT chain**. The closure probe measured local
+  End SID invocation through the PREROUTING boundary (allow=1/jump=1); local
+  non-SID delivery is vendor INPUT and did not consume the limiter. No
+  additional INPUT chain is required for SID invocation.
 - The **stock-core validator residual** remains unwaived.
 - H6 does not expose a SID externally, does not authorize a physical
   installation, and does not claim production security readiness or general

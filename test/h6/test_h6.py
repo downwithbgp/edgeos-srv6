@@ -806,7 +806,9 @@ class H6Tests(unittest.TestCase):
                                    "check-publication.py").read_text())
         manifest = json.loads(
             (REPO / "manifests" / "h6" / "qualification.json").read_text())
-        self.assertEqual(manifest["fragment_policy"], "unverified")
+        self.assertEqual(
+            manifest["fragment_policy"],
+            "inner-fragments-pass-outer-non-first-unqualified")
         self.assertIn("off-device", manifest["evidence_labels"])
 
         r = subprocess.run(

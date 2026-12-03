@@ -1,15 +1,16 @@
 {
   "schema_version": "1.0",
   "phase": "H6",
-  "status": "off-device-and-physical-qualified",
+  "status": "off-device-qualified",
   "evidence_labels": [
     "implementation",
     "off-device",
     "emulated-configuration",
     "package-fixture",
-    "h6-p2-automated-physical"
+    "h6-p-partial-physical",
+    "h6-p2-closure"
   ],
-  "fragment_policy": "unverified",
+  "fragment_policy": "inner-fragments-pass-outer-non-first-unqualified",
   "suites": {
     "test/h6/test_h6.py": {
       "tests": 30,
@@ -37,9 +38,19 @@
     "unrelated route/table/chain preservation",
     "docs registration/publication"
   ],
-  "physical_qualification": {
+  "h6_p": {
     "record": "docs/phase-h6-p/results.md",
-    "status": "pass-with-residuals",
+    "status": "partial",
+    "package_source_commit": "4bdc690",
+    "rate_limit": "fail",
+    "security_boundary": "not-tested",
+    "upgrade_rollback": "not-tested",
+    "physical_reboot": "not-tested"
+  },
+  "h6_p2_closure": {
+    "record": "docs/phase-h6-p/closure.md",
+    "evidence": "docs/phase-h6-p/closure-results.md",
+    "status": "separate-verdicts",
     "package_source_commit": "bb7a17006355c3cc63a0b76e979d0a51a0b231a2",
     "execution_head": "971cb7c",
     "packages": {
@@ -54,14 +65,19 @@
       "aggregate rate limiting, update and removal",
       "measured security controls",
       "disable/enable, deletion and tamper/reconcile",
-      "upgrade/rollback and restoration"
+      "upgrade/rollback and restoration",
+      "missing-state reconciliation and control/pre-encapsulation limiter isolation",
+      "SRH-less authorized acceptance and unauthorized containment",
+      "DO, local SID invocation and h4u0 generic untrusted ingress",
+      "inner-fragment delivery and unauthorized-fragment containment"
     ],
     "residuals": [
       "physical reboot and /var/lib persistence",
-      "direct 0.1.8 multi-segment End.X + End.DT6 packet",
-      "TCP",
-      "LOCAL/INPUT, fragments, SRH-less security containment, HBH subgates, decoy non-delivery",
-      "external SID exposure"
+      "direct 0.1.8 multi-segment End.X + End.DT6 packet and TCP",
+      "outer non-first fragments (closure attempt not delivered)",
+      "HBH extension-header policy (native rejection before the boundary)",
+      "decoy non-delivery and external SID exposure",
+      "stock-core validator residual (unwaived)"
     ]
   }
 }
