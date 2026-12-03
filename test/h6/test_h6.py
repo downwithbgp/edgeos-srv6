@@ -313,7 +313,8 @@ class H6Tests(unittest.TestCase):
     def test_rate_limit_is_aggregate_and_destination_based(self):
         cfg = json.loads(self.valid.read_text())
         cfg["trust_interfaces"] = ["vxlan901"]
-        cfg["trust_sources"] = ["fd00::1/128", "fd00::2/128"]
+        cfg["trust_sources"] = ["2001:db8:10::1/128",
+                                "2001:db8:10::2/128"]
         path = self.tmp / "multi.json"
         path.write_text(json.dumps(cfg))
         r = self.run_cli("plan", "--config", str(path))
@@ -361,6 +362,17 @@ class H6Tests(unittest.TestCase):
             "--comment edgeos-srv6-owned",
             '--comment "edgeos-srv6-owned"')
         chain[0] = "-c 7 700 " + chain[0]
+        r, status = status_fw(fake)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(status["firewall"]["in_sync"], 1)
+
+        # A prefix carrying host bits is the same network prefix.
+        fake = copy.deepcopy(base)
+        chain = fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"]
+        idx = next(i for i, rule in enumerate(chain)
+                   if "-d 2001:db8:4e01::/64" in rule)
+        chain[idx] = chain[idx].replace(
+            "2001:db8:4e01::/64", "2001:db8:4e01::1/64")
         r, status = status_fw(fake)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(status["firewall"]["in_sync"], 1)

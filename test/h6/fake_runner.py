@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -155,6 +156,13 @@ def ip6tables(state: dict, raw: list[str]) -> int:
     if action == "-X":
         if chain_rules:
             return 1
+        for other_key, rules in state["chains"].items():
+            if other_key == key:
+                continue
+            for rule in rules:
+                if re.search(rf"(?:^|\s)-j\s+{re.escape(chain)}(?:\s|$)",
+                             rule):
+                    return 1
         if key in state["chains"]:
             del state["chains"][key]
             return 0
@@ -232,13 +240,29 @@ def ip(state: dict, args: list[str]) -> int:
             state["routes"][key] = " ".join(args)
             return 0
         if op == "show":
-            prefix = rest[0] if rest else ""
             table = "main"
-            if "table" in rest:
-                table = rest[rest.index("table") + 1]
-            key = f"{prefix}|{table}"
-            if key in state["routes"]:
-                print(state["routes"][key])
+            prefix = None
+            i = 0
+            while i < len(rest):
+                if rest[i] == "table" and i + 1 < len(rest):
+                    table = rest[i + 1]
+                    i += 2
+                    continue
+                if rest[i] in ("proto", "metric", "dev") and i + 1 < len(rest):
+                    i += 2
+                    continue
+                if not rest[i].startswith("-"):
+                    prefix = rest[i]
+                i += 1
+            wanted = [
+                key for key in state["routes"]
+                if key.endswith(f"|{table}")
+                and (prefix is None or key.startswith(f"{prefix}|"))
+            ]
+            if wanted:
+                for key in wanted:
+                    prefix = key.split("|", 1)[0]
+                    print(f"{prefix} {state['routes'][key]}")
                 return 0
             return 1
         if op == "get":

@@ -22,7 +22,7 @@ use IPC::Open3 qw(open3);
 use Symbol qw(gensym);
 use Text::ParseWords qw(shellwords);
 
-my $VERSION = '0.1.1';
+my $VERSION = '0.1.2';
 my $PLAN_VERSION = 2;
 my $STATE_DIR = $ENV{EDGEOS_SRV6_STATE_DIR} // '/var/lib/edgeos-srv6';
 my $LOCK_PATH = $ENV{EDGEOS_SRV6_LOCK} // '/run/edgeos-srv6.lock';
@@ -839,6 +839,7 @@ sub build_plan {
             '-t', 'mangle', '-A', $B, '-i', $dev, '-d', 'fe80::/10',
             '-j', 'ACCEPT');
         my $link = $links->{$dev} // '';
+        $link = canon_ipv6_value($link) if length $link;
         push @{$plan{boundary}}, rule(
             '-t', 'mangle', '-A', $B, '-i', $dev, '-d', $link,
             '-j', 'ACCEPT') if length $link;
@@ -1068,12 +1069,29 @@ my %ICMP6_NUM = (
     'redirect' => 137,
 );
 
+sub masked_prefix_bytes {
+    my ($bytes, $len) = @_;
+    my @b = unpack('C*', $bytes);
+    my $full = int($len / 8);
+    my $rem = $len % 8;
+    if ($rem) {
+        $b[$full] &= (0xff << (8 - $rem)) & 0xff;
+        $full++;
+    }
+    for my $i ($full .. 15) {
+        $b[$i] = 0;
+    }
+    return pack('C*', @b);
+}
+
 sub canon_ipv6_value {
     my ($text) = @_;
     return $text unless defined $text && length $text;
     my $p = parse_prefix($text);
     if ($p) {
-        my $addr = eval { inet_ntop(AF_INET6, $p->{bytes}) };
+        my $bytes = $p->{len} < 128
+            ? masked_prefix_bytes($p->{bytes}, $p->{len}) : $p->{bytes};
+        my $addr = eval { inet_ntop(AF_INET6, $bytes) };
         return $addr ? lc($addr) . '/' . $p->{len} : lc($text);
     }
     my $a = parse_addr($text);
@@ -1412,9 +1430,12 @@ sub remove_owned_jump {
 sub reset_owned_firewall {
     remove_owned_jump('mangle', 'PREROUTING', $CHAIN_B);
     remove_owned_jump('filter', 'FORWARD', $CHAIN_I);
-    remove_owned_chain('mangle', $CHAIN_L);
+    # The boundary rules reference the limit chain, so drain the boundary
+    # before deleting the limit chain. Deleting L first fails with
+    # "Too many links" on the real kernel.
     remove_owned_chain('mangle', $CHAIN_B);
     remove_owned_chain('filter', $CHAIN_I);
+    remove_owned_chain('mangle', $CHAIN_L);
     return 1;
 }
 
@@ -1657,10 +1678,10 @@ sub route_spec_key {
 sub route_present {
     my ($table, $prefix) = @_;
     return 0 unless length $prefix;
-    my @cmd = ($IP, '-6', 'route', 'show', $prefix, 'proto', $PROTO);
-    push @cmd, ('table', $table) if $table ne 'main';
-    my ($rc, $out) = capture_cmd(@cmd);
-    return ($rc == 0 && $out =~ /\S/) ? 1 : 0;
+    my ($rc, $out) = capture_cmd(
+        $IP, '-6', 'route', 'show', 'table', $table, 'proto', $PROTO);
+    return 0 unless $rc == 0;
+    return $out =~ /^\Q$prefix\E(?:\s|$)/m ? 1 : 0;
 }
 
 sub chain_present {

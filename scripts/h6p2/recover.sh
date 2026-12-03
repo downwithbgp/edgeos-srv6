@@ -20,6 +20,15 @@ log()
 	printf '%s\n' "$*" | tee -a "$LOG"
 }
 
+run_optional()
+{
+	log "+ $* (optional)"
+	if [ "$DRY" = 1 ]; then
+		return 0
+	fi
+	"$@" >>"$LOG" 2>&1 || log "H6P2_RECOVER_OPTIONAL_FAILED cmd=$*"
+}
+
 run()
 {
 	log "+ $*"
@@ -34,13 +43,24 @@ run()
 
 log "H6P2_RECOVER_BEGIN $(date -u +%FT%TZ) dry_run=$DRY"
 
+# A recovery shell may inherit a stale EdgeOS configuration-session
+# environment. Clear it so the wrapper starts a fresh session and the
+# reconciler reads the committed active configuration.
+unset CMD_WRAPPER_SESSION_ID VYATTA_EDIT_LEVEL VYATTA_CONFIG_TMP \
+	VYATTA_TEMP_CONFIG_DIR VYATTA_CHANGES_ONLY_DIR
+
 # 1. Remove only the experiment-owned configuration subtree. An absent
-#    subtree is a no-op; commit is attempted only when the wrapper exists.
+#    subtree is expected and not a recovery failure; the final audit below
+#    decides whether owned state actually remained.
 if [ -x "$WRAP" ]; then
-	run "$WRAP" begin
-	run "$WRAP" delete service srv6
-	run "$WRAP" commit
-	run "$WRAP" end
+	CMD_WRAPPER_SESSION_ID=h6p2-recover
+	export CMD_WRAPPER_SESSION_ID
+	run_optional "$WRAP" begin
+	run_optional "$WRAP" delete service srv6
+	run_optional "$WRAP" commit
+	run_optional "$WRAP" end
+	unset CMD_WRAPPER_SESSION_ID VYATTA_EDIT_LEVEL VYATTA_CONFIG_TMP \
+		VYATTA_TEMP_CONFIG_DIR VYATTA_CHANGES_ONLY_DIR
 else
 	log "H6P2_RECOVER_NO_CONFIG_WRAPPER"
 fi
