@@ -31,17 +31,18 @@ ALLOWED_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
 ))
 # The SR-IV-B FRR locator test derives this 24-bit block from the documented
 # 2001:db8:ffff::/48 locator; it is a lab artifact, not deployment addressing.
-# H6 off-device examples use fd00::1 as a lab next-hop and trust source; the
-# exact address is a placeholder, not deployment addressing.
+# H6 off-device examples and the H6-P2 harness use the isolated fd00::/8 and
+# fd42:900::/64 lab ULAs as placeholders, not deployment addressing.
 TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
     "2001:d00::/24",
-    "fd00::1/128",
+    "fd00::/8",
+    "fd42:900::/64",
 ))
 TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
                       "scripts/ci/check-publication.py",
                       "spec/h6/", "docs/phase-h6/", "examples/h6/",
                       "src/h6/", "test/h6/", "scripts/h6/",
-                      "manifests/h6/")
+                      "scripts/h6p2/", "manifests/h6/")
 # The pre-fix scanner source (blob 3e32a794...) documented tokenization with a
 # literal address-like example in a comment.  The current source is reworded;
 # skip the IPv6 rule only for that historical blob so the rest of history stays

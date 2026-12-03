@@ -16,6 +16,7 @@ import argparse
 import calendar
 import hashlib
 import importlib.util
+import ipaddress
 import json
 import os
 import re
@@ -66,6 +67,20 @@ SERVICE_NEXT = "2001:db8:4e01::2"
 REMOTE_PREFIX = "2001:db8:5000::/64"
 DEAD_PREFIX = "2001:db8:dead::/64"
 MAX_RATE = "20"
+
+
+def _last_byte(addr: str, value: int) -> str:
+    base = ipaddress.IPv6Address(addr)
+    return str(ipaddress.IPv6Address((int(base) & ~0xff) | value))
+
+
+def untrusted_source() -> str:
+    return _last_byte(ERX_LOCAL, 0x99)
+
+
+def extra_trust_source() -> str:
+    base = ipaddress.IPv6Address(PEER)
+    return f"{ipaddress.IPv6Address(int(base) + 1)}/128"
 
 
 def log(msg: str) -> None:
@@ -642,7 +657,7 @@ def core(h4) -> None:
     if sum(boundary_jump_counts(h4)) <= base_jump:
         raise RuntimeError("authorized control did not hit the SID rules")
     # Unauthorized source.
-    inject(h4, SID1, [SID1], src="fd42:900::99", marker="H6P2SECSRC")
+    inject(h4, SID1, [SID1], src=untrusted_source(), marker="H6P2SECSRC")
     if counter(f"-d {ERX_LOC}::/64") <= locator_drop:
         raise RuntimeError("unauthorized source was not contained")
     # Unauthorized SID.
@@ -736,14 +751,14 @@ def core(h4) -> None:
         f"set service srv6 local-sid {SID9} device h4a0",
         f"set service srv6 service-table 100 route 2001:db8:4e02::/64 "
         "device h4e2i via 2001:db8:4e02::2",
-        "set service srv6 trust source fd42:900::4/128",
+        f"set service srv6 trust source {extra_trust_source()}",
     ], "h6p2-change2")
     require(h4, f"{IP} -6 route show table all proto 99 | grep -q '{SID9}' && "
                 "echo SID9_OK", "SID9_OK")
     config_apply(h4, [
         f"delete service srv6 local-sid {SID9}",
         "delete service srv6 service-table 100 route 2001:db8:4e02::/64",
-        "delete service srv6 trust source fd42:900::4/128",
+        f"delete service srv6 trust source {extra_trust_source()}",
         f"delete service srv6 segment-list peer segment {SIDX}",
         f"set service srv6 route {REMOTE_PREFIX} table 200",
     ], "h6p2-change3")
