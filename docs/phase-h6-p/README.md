@@ -45,6 +45,9 @@ Security and reboot/boot-persistence qualification remain incomplete.
 | [`limitations.md`](limitations.md) | Non-claims and residuals |
 | [`reboot-runbook.md`](reboot-runbook.md) | Separate reboot qualification, **NOT_TESTED** |
 | [`closure.md`](closure.md) | H6-P2 closure verdicts, separate from H6-P |
+| [`../phase-h6-p3/README.md`](../phase-h6-p3/README.md) | H6-P3 targeted native-product closure, separate |
+| [`reboot-readiness.md`](reboot-readiness.md) | Reboot/persistence readiness, **NOT_TESTED** |
+| [`security-limitations.md`](security-limitations.md) | Security limitation register |
 | [`../../manifests/h6/package-0.1.0.json`](../../manifests/h6/package-0.1.0.json) | H6-P package identities |
 
 ## Decision gate
@@ -60,3 +63,12 @@ The separate H6-P2 closure campaign is recorded in
 [`closure.md`](closure.md). It corrects the 0.1.6/0.1.7 userspace defects and
 qualifies the non-reboot lifecycle. H6-P remains **PARTIAL** as recorded
 above; the closure verdicts do not retroactively change this result.
+
+## H6-P3 targeted closure
+
+The targeted H6-P3 campaign is recorded in
+[`../phase-h6-p3/README.md`](../phase-h6-p3/README.md). On the same 0.1.8
+package it passed direct multi-segment forwarding, bidirectional TCP, decoy
+non-delivery, service-table isolation, the aggregate limiter and operational
+status through withdrawal. H6-P remains **PARTIAL**; reboot, saved startup
+configuration, external SID exposure and the security residuals remain open.

@@ -29,7 +29,10 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | H4-R3 | [`phase-h4-r3/`](phase-h4-r3/) — off-device remediation of the physical FAIL: EdgeOS `ping6` compatibility, mandatory-checkpoint enforcement, active resource gates, memory attribution, boundary reconciliation; two clean full rehearsals 148/0/38 and all abort/preserve/failure drills PASS; execution-lifecycle correction (authoritative staged-harness path, staging retention on failed teardown, anchored staging parser) and targeted off-device requalification PASS; renewed physical H4 **PASS** on execution commit `b99faaf` (176/0/6; automated teardown PASS; no H5) |
 | H5 | [`phase-h5/`](phase-h5/) — physical performance characterization of the frozen SRv6 candidate on the MT7621 ER-X: campaign plan, plain IPv6/VXLAN and SRv6 case matrix, methodology and limitations; the renewed time-bounded campaign collected **30 valid cases** (14 baseline, 16 SRv6 SID1/multi-seg) and published measurements, curves and limitations; it stopped on the management-plane watchdog at the approved SRv6 multi-segment 50 Mbit/s exposure with the production observer up; H5 decision gate **PARTIAL — MEASURED AND SAFETY-LIMITED** |
 | H6 | [`phase-h6/`](phase-h6/) — native EdgeOS SRv6 extension: native `service srv6`/`show srv6` templates, a transactional Perl reconciler with owned boundary/inner chains and head jumps, and exact-artifact `mipsel`/`all` packages; **off-device qualified**, physical installation deferred |
-| H6-P | [`phase-h6-p/`](phase-h6-p/) — physical product qualification: native packages, native CLI commit, End.DT6 and End.X/End.DT6 forwarding **PASS**; rate limit **FAIL**; security/lifecycle/reboot **PARTIAL/NOT_TESTED**; production restored |
+| H6-P | [`phase-h6-p/`](phase-h6-p/) — physical product qualification: native packages, native CLI commit, End.DT6 and End.X/End.DT6 forwarding **PASS**; rate limit **FAIL**; security/lifecycle/reboot **PARTIAL/NOT_TESTED**; production restored; H6-P remains **PARTIAL** |
+| H6-P2 | [`phase-h6-p/closure.md`](phase-h6-p/closure.md) — closure campaign: package lifecycle, native CLI/commit lifecycle, single-segment End.DT6, rate limiting, operational status, transactional changes, upgrade/rollback and restoration **PASS**; separate verdicts |
+| H6-P3 | [`phase-h6-p3/`](phase-h6-p3/) — targeted native-product closure: direct multi-segment, bidirectional TCP, decoy non-delivery, service-table isolation, aggregate limiter and status/withdrawal **PASS**; H6-P remains PARTIAL; reboot/security residuals |
+| H7 | [`phase-h7/`](phase-h7/) — FRR 10.7.1 management/static SID H7-A **PASS** (off-device); H7-B/C/E/F not executed; BGP SRv6 service signaling **BLOCKED** by the no-VRF/End.DT46 kernel; no physical FRR activation or reboot |
 
 ## Architecture
 
@@ -56,6 +59,8 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | H4 | [`../spec/h4/requirements.md`](../spec/h4/requirements.md) | [`../spec/h4/design.md`](../spec/h4/design.md) | [`../spec/h4/tasks.md`](../spec/h4/tasks.md) |
 | H5 | [`../spec/h5/requirements.md`](../spec/h5/requirements.md) | [`../spec/h5/design.md`](../spec/h5/design.md) | [`../spec/h5/tasks.md`](../spec/h5/tasks.md) |
 | H6 | [`../spec/h6/requirements.md`](../spec/h6/requirements.md) | [`../spec/h6/design.md`](../spec/h6/design.md) | [`../spec/h6/tasks.md`](../spec/h6/tasks.md) |
+| H6-P3 | — | — | [`../spec/h6-p3/tasks.md`](../spec/h6-p3/tasks.md) |
+| H7 | [`../spec/h7/requirements.md`](../spec/h7/requirements.md) | [`../spec/h7/design.md`](../spec/h7/design.md) | [`../spec/h7/tasks.md`](../spec/h7/tasks.md) |
 
 ## Manifests
 
@@ -71,6 +76,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | [`../manifests/h3`](../manifests/h3) | H3 candidate, gates, physical results and publication-safe evidence |
 | [`../manifests/h4`](../manifests/h4) | H4 candidate, gates, physical results, two clean rehearsal runs and publication-safe evidence |
 | [`../manifests/h6`](../manifests/h6) | H6 package manifest, source commit and package/module hashes |
+| [`../manifests/h7`](../manifests/h7) | H7 kernel/FRR capability matrix and H7-A evidence |
 
 ## Repository policy
 

@@ -17,6 +17,8 @@ check:
 	@for f in test/h4/*.sh test/h4/h4-init test/h4/h4-ping6; do bash -n "$$f"; done
 	@for f in test/h5/*.sh; do bash -n "$$f"; done
 	@python3 -m py_compile scripts/h5/*.py
+	@python3 -m py_compile scripts/h6p2/*.py
+	@python3 -m py_compile scripts/h6p3/*.py
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
 	@python3 scripts/sr-iii/check-sr-iii-manifests.py

@@ -1,0 +1,162 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "firmware": "EdgeOS 3.0.1 build 5862409",
+    "kernel": "4.14.54-UBNT",
+    "module": {
+      "name": "srv6_core.ko",
+      "size": 19452,
+      "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
+    },
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "frr": {
+    "version": "10.7.1",
+    "runtime_prefix": "/usr/lib/edgeos-frr/10.7.1",
+    "config_dir": "/usr/lib/edgeos-frr/10.7.1/etc/frr",
+    "run_dir": "/run/edgeos-frr",
+    "daemons": ["mgmtd", "zebra", "bgpd", "staticd"],
+    "management": ["vtysh"],
+    "service_units": false,
+    "operational_baseline": "H7-A reproduced in the Malta 4.14.54 reference guest"
+  },
+  "features": [
+    {
+      "id": "srv6-encapsulation",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "encap seg6; classic SRH"
+    },
+    {
+      "id": "end",
+      "status": "supported",
+      "evidence": "H6-P2",
+      "notes": "simple endpoint"
+    },
+    {
+      "id": "end-x",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv; H6-P2",
+      "notes": "NH6 honored; OIF silently ignored"
+    },
+    {
+      "id": "end-dt6",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "classic table-based End.DT6; FRR uDT6 flavor silently ignored"
+    },
+    {
+      "id": "table-termination",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "service-table / main table; no VRF"
+    },
+    {
+      "id": "vrf-termination",
+      "status": "unsupported",
+      "evidence": "docs/research/stock-capability-report.md",
+      "notes": "NET_VRF absent from the vendor kernel"
+    },
+    {
+      "id": "end-dt4",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv",
+      "notes": "action not in 4.14.54 action table"
+    },
+    {
+      "id": "end-dt46",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv",
+      "notes": "requires VRF and newer kernel"
+    },
+    {
+      "id": "full-length-sid",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "classic 128-bit SID"
+    },
+    {
+      "id": "next-csid",
+      "status": "unsupported",
+      "evidence": "H7-A; SR-IV-B flavor finding",
+      "notes": "no SEG6_LOCAL_FLAVORS in 4.14.54"
+    },
+    {
+      "id": "compressed-sid-flavors",
+      "status": "unsupported",
+      "evidence": "H7-A; SR-IV-B flavor finding",
+      "notes": "uSID/compressed flavors not represented in the legacy UAPI"
+    },
+    {
+      "id": "frr-uN",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uA",
+      "status": "supported-with-silent-oif-ignore",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDT6",
+      "status": "supported-with-silent-flavor-ignore",
+      "evidence": "H7-A; docs/phase-sr-iv-b/frr-sid.md",
+      "notes": "FRR RIB shows uDT6; kernel installs classic End.DT6"
+    },
+    {
+      "id": "frr-uDT4",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDT46",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDX6",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDX4",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDX2",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uB6ENCAPS",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "bgp-locator-reachability",
+      "status": "unqualified",
+      "evidence": "FRR bgpd present; H7-C harness not executed",
+      "notes": "planned off-device BGP locator test"
+    },
+    {
+      "id": "bgp-srv6-service",
+      "status": "blocked",
+      "evidence": "H7-D investigation; FRR 10.7.1 bgpd VRF-centric SRv6 service code",
+      "notes": "kernel has no VRF/End.DT46; classic table End.DT6 can be static, not RFC 9252 dynamic service"
+    }
+  ],
+  "netlink_attributes": {
+    "supported": ["SEG6_LOCAL_NH6", "SEG6_LOCAL_TABLE", "SEG6_LOCAL_SRH", "SEG6_LOCAL_OIF (silently ignored for End.X)"],
+    "unsupported": ["SEG6_LOCAL_VRFTABLE", "SEG6_LOCAL_FLAVORS", "End.DT4/End.DT46 action set"],
+    "acknowledgement_is_not_proof": true
+  },
+  "silent_ignores": [
+    "FRR uDT6 NEXT_CSID flavor: netlink accepted, kernel installs classic End.DT6",
+    "FRR End.X OIF attribute: accepted, not used by 4.14.54 End.X"
+  ],
+  "blocked": [
+    "RFC 9252 BGP SRv6 service SID signaling with FRR 10.7.1 on a kernel without VRF/End.DT46",
+    "Full VRF/tenant multi-service isolation"
+  ]
+}

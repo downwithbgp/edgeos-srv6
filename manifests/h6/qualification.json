@@ -79,5 +79,31 @@
       "decoy non-delivery and external SID exposure",
       "stock-core validator residual (unwaived)"
     ]
+  },
+  "h6_p3_closure": {
+    "record": "docs/phase-h6-p3/README.md",
+    "evidence": "docs/phase-h6-p3/results.md",
+    "status": "targeted-pass",
+    "package_source_commit": "bb7a17006355c3cc63a0b76e979d0a51a0b231a2",
+    "execution_head": "33daad5",
+    "packages": {
+      "edgeos-srv6-kmod": "0.1.8",
+      "edgeos-srv6": "0.1.8"
+    },
+    "covered": [
+      "direct multi-segment forwarding",
+      "bidirectional TCP delivery",
+      "decoy service non-delivery",
+      "service-table isolation",
+      "aggregate limiter with multi-segment traffic",
+      "operational status through disable/re-enable/withdrawal"
+    ],
+    "residuals": [
+      "physical reboot and /var/lib persistence",
+      "outer non-first fragments",
+      "HBH extension-header policy",
+      "external SID exposure",
+      "stock-core validator residual (unwaived)"
+    ]
   }
 }

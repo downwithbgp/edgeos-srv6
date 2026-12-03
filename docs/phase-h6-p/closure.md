@@ -52,6 +52,12 @@ performed.
   [`limitations.md`](limitations.md) — preserved original H6-P partial record.
 - [`reboot-runbook.md`](reboot-runbook.md) — separate reboot gate,
   **NOT_TESTED**.
+- [`reboot-readiness.md`](reboot-readiness.md) — reboot/persistence readiness,
+  **NOT_TESTED**.
+- [`security-limitations.md`](security-limitations.md) — security limitation
+  register.
+- [`../phase-h6-p3/README.md`](../phase-h6-p3/README.md) — H6-P3 targeted
+  closure.
 - [`../../manifests/h6/package-0.1.8.json`](../../manifests/h6/package-0.1.8.json)
   and [`../../manifests/h6/package.json`](../../manifests/h6/package.json) —
   closure package identities.
@@ -65,7 +71,9 @@ fixed wall-clock deadline.
 
 - Physical reboot, saved experimental startup configuration and `/var/lib`
   persistence across boot.
-- A direct 0.1.8 multi-segment End.X + End.DT6 packet and TCP delivery.
+- The H6-P2 direct 0.1.8 multi-segment End.X + End.DT6 and TCP residual was
+  subsequently closed by H6-P3; see
+  [`../phase-h6-p3/README.md`](../phase-h6-p3/README.md).
 - Outer non-first fragments were not delivered in the closure attempt; inner
   fragments passed and unauthorized fragments were contained. HBH was
   rejected before the boundary (no policy claim); decoy non-delivery and

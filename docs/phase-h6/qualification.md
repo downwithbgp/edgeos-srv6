@@ -1,13 +1,15 @@
 # H6 qualification
 
-Status: **OFF-DEVICE QUALIFIED; H6-P PHYSICAL PARTIAL; H6-P2 CLOSURE
-SEPARATE.** H5 remains PARTIAL — MEASURED AND SAFETY-LIMITED. The original
-H6-P physical campaign remains PARTIAL; its record is preserved in
+Status: **OFF-DEVICE QUALIFIED; H6-P PHYSICAL PARTIAL; H6-P2/H6-P3
+CLOSURE SEPARATE.** H5 remains PARTIAL — MEASURED AND SAFETY-LIMITED. The
+original H6-P physical campaign remains PARTIAL; its record is preserved in
 [`../phase-h6-p/README.md`](../phase-h6-p/README.md) and
 [`../phase-h6-p/results.md`](../phase-h6-p/results.md). The separate H6-P2
 closure campaign records distinct verdicts in
-[`../phase-h6-p/closure.md`](../phase-h6-p/closure.md); it does not
-retroactively turn H6-P into a full pass.
+[`../phase-h6-p/closure.md`](../phase-h6-p/closure.md), and the targeted
+H6-P3 campaign records its own verdicts in
+[`../phase-h6-p3/README.md`](../phase-h6-p3/README.md); neither retroactively
+turns H6-P into a full pass.
 
 ## Specification review
 
@@ -80,17 +82,27 @@ H6-P remains **PARTIAL**; the separate closure verdicts and residuals are in
 [`../phase-h6-p/closure.md`](../phase-h6-p/closure.md) and
 [`../phase-h6-p/closure-results.md`](../phase-h6-p/closure-results.md).
 
+The targeted **H6-P3** campaign on the same 0.1.8 package passed direct
+multi-segment forwarding, bidirectional TCP, decoy non-delivery, table-101
+service isolation, the aggregate limiter with multi-segment traffic, and
+operational status through disable/re-enable/withdrawal. H6-P remains
+**PARTIAL**; the H6-P3 record is
+[`../phase-h6-p3/README.md`](../phase-h6-p3/README.md). No production
+readiness, reboot or security waiver is claimed.
+
 ## Residuals
 
 Physical reboot, saved experimental startup configuration and `/var/lib`
-persistence across boot are **NOT_TESTED**. A direct 0.1.8 multi-segment
-End.X + End.DT6 packet and TCP are **NOT_TESTED**; the earlier H6-P manual
-0.1.0 run retains one multi-segment UDP delivery. The closure probe measured
-SRH-less authorized acceptance and unauthorized containment, Destination
-Options, the generic h4u1 → h4u0 ingress containment, local End SID invocation
-and local non-SID vendor behavior, inner-fragment delivery and unauthorized-
-fragment containment, and missing-state reconciliation. HBH was rejected
-before the boundary (no policy claim); outer non-first fragments were not
-delivered; decoy non-delivery and external SID exposure remain **NOT_TESTED**.
-The stock-core validator residual remains unwaived. No hardware, production
-security, performance or standards claim is made.
+persistence across boot are **NOT_TESTED**. The H6-P3 targeted campaign passed
+direct 0.1.8 multi-segment forwarding and bidirectional TCP; the earlier H6-P
+manual 0.1.0 run retains one multi-segment UDP delivery, and the H6-P2
+closure's direct multi-segment/TCP residual is superseded by H6-P3. The
+closure probe measured SRH-less authorized acceptance and unauthorized
+containment, Destination Options, the generic h4u1 → h4u0 ingress containment,
+local End SID invocation and local non-SID vendor behavior, inner-fragment
+delivery and unauthorized-fragment containment, and missing-state
+reconciliation. HBH was rejected before the boundary (no policy claim); outer
+non-first fragments were not delivered; decoy non-delivery was measured in
+H6-P3; external SID exposure remains **NOT_TESTED**. The stock-core validator
+residual remains unwaived. No hardware, production security, performance or
+standards claim is made.
