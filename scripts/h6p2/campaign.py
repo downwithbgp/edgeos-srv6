@@ -684,10 +684,11 @@ def core(h4) -> None:
     if counter(f"-d {JAYNE_LOC}::/64") <= remote_drop:
         raise RuntimeError("remote locator was not contained")
     # Untrusted ingress (h4u0): H6 analogue of the H4 test-only drop.
-    untrusted = counter(f"! -i {ERX_UL} -d {ERX_LOC}::/64")
+    untrusted_needle = f"-d {ERX_LOC}::/64 ! -i {ERX_UL}"
+    untrusted = counter(untrusted_needle)
     inject_ns(h4, "h4u", "h4u1", SID1, [SID1],
               marker="H6P2SECUNTRUST")
-    if counter(f"! -i {ERX_UL} -d {ERX_LOC}::/64") <= untrusted:
+    if counter(untrusted_needle) <= untrusted:
         raise RuntimeError("untrusted ingress was not contained")
     # Service-ingress pre-encapsulation policy.
     guest(h4, "ip -n h4e1 -6 route add 2001:db8:dead::/64 "
