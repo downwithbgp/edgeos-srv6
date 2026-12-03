@@ -798,7 +798,9 @@ def core(h4) -> None:
         f"set service srv6 local-sid {SID9} table 100",
         f"set service srv6 local-sid {SID9} device h4a0",
         f"set service srv6 service-table 100 route 2001:db8:4e02::/64 "
-        "device h4e2i via 2001:db8:4e02::2",
+        "device h4e2i",
+        "set service srv6 service-table 100 route 2001:db8:4e02::/64 "
+        "via 2001:db8:4e02::2",
         f"set service srv6 trust source {extra_trust_source()}",
     ], "h6p2-change2")
     require(h4, f"{IP} -6 route show table all proto 99 | grep -q '{SID9}' && "
