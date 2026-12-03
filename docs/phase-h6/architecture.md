@@ -21,9 +21,10 @@ kernel: srv6_core, routes/SIDs/tables, ip6tables
 ```
 
 The implementation is self-contained in `src/h6/vyatta-srv6`; the native
-templates dispatch to it. The commit post-hook at
-`/config/scripts/commit/post-hooks.d/90-edgeos-srv6` re-asserts the owned
-boundary after every commit. On boot, the vendor configuration system applies
+templates dispatch to it. The `commit:expression` applies the working configuration; the `end:` action
+re-asserts the active state; the commit post-hook at
+`/config/scripts/commit/post-hooks.d/90-edgeos-srv6` reconciles the active
+configuration after every commit. On boot, the vendor configuration system applies
 `/config/config.boot` and runs the post-hooks; the exact vendor boot hook is
 verified during physical integration.
 

@@ -746,6 +746,24 @@ class H6Tests(unittest.TestCase):
         self.assertIn("encap seg6 mode encap", encap)
         self.assertIn("dev vxlan900", encap)
 
+    def test_route_table_and_segment_list_replacement(self):
+        r = self.run_cli("reconcile-working", "--config", str(self.valid))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        self.assertIn("2001:db8:4000::/64|100", fake["routes"])
+        cfg = json.loads(self.valid.read_text())
+        cfg["routes"][0]["table"] = 201
+        cfg["segment_lists"]["one"].append("2001:db8:9001:100::2")
+        changed = self.tmp / "changed-table.json"
+        changed.write_text(json.dumps(cfg))
+        r = self.run_cli("reconcile-working", "--config", str(changed))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fake = json.loads(self.state.read_text())
+        self.assertNotIn("2001:db8:4000::/64|100", fake["routes"])
+        spec = fake["routes"].get("2001:db8:4000::/64|201", "")
+        self.assertIn("segs 2001:db8:9001:100::1,2001:db8:9001:100::2",
+                      spec)
+
     def test_unrelated_route_and_table_preserved(self):
         fake = json.loads(self.state.read_text())
         fake["routes"]["2001:db8:ffff::/64|main"] = \

@@ -22,7 +22,7 @@ use IPC::Open3 qw(open3);
 use Symbol qw(gensym);
 use Text::ParseWords qw(shellwords);
 
-my $VERSION = '0.1.5';
+my $VERSION = '0.1.6';
 my $PLAN_VERSION = 2;
 my $STATE_DIR = $ENV{EDGEOS_SRV6_STATE_DIR} // '/var/lib/edgeos-srv6';
 my $LOCK_PATH = $ENV{EDGEOS_SRV6_LOCK} // '/run/edgeos-srv6.lock';

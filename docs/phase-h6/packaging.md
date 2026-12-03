@@ -11,8 +11,8 @@
 `Depends: edgeos-srv6-kmod (= ${binary:Version}), perl, iproute2,
 vyatta-cfg-system`.
 
-The current userspace revision is **0.1.5** (H6-P2). The preserved physical
-0.1.0 artifacts and manifest remain the rollback baseline; 0.1.1 through 0.1.4 were
+The current userspace revision is **0.1.6** (H6-P2). The preserved physical
+0.1.0 artifacts and manifest remain the rollback baseline; 0.1.1 through 0.1.5 were
 intermediate corrected-userspace builds. All revisions contain the exact same
 kernel module artifact and hash; only the userspace reconciler, templates and
 post-hook change. 0.1.2 additionally fixes limit-chain teardown ordering,
@@ -58,7 +58,9 @@ installed; the module is loaded only by the reconciler with `insmod`.
   a per-revision manifest (`manifests/h6/package-<version>.json`) and the
   current-build `manifests/h6/package.json`.
 - `dpkg -i` upgrade preserves `/var/lib/edgeos-srv6` and the active
-  configuration. The 0.1.5 post-hook runs `reconcile-active`; an old plan
+  configuration. The 0.1.6 `commit:expression` applies the working config and
+  fails the commit on a runtime error; the `end:` action reasserts the active
+  state; the post-hook runs `reconcile-active`; an old plan
   version/digest causes a fresh apply that removes legacy marked rules
   (including the unsupported 0.1.0 `ipv6-route`/`hashlimit` rule) and installs
   the shared limiter.
@@ -95,7 +97,7 @@ removal refusal while enabled and purge refusal with residue.
 ## Build and validate
 
 ```sh
-EDGEOS_SRV6_VERSION=0.1.5 scripts/h6/build-package.sh
+EDGEOS_SRV6_VERSION=0.1.6 scripts/h6/build-package.sh
 scripts/h6/validate-package.sh dist/h6
 ```
 

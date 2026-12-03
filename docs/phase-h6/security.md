@@ -85,8 +85,10 @@ production interfaces that are not configured.
 
 ## Fail-closed behavior
 
-- Invalid configuration is rejected before mutation; the committed
-  configuration stays committed and status reports the error.
+- Invalid configuration is rejected before mutation. The `commit:expression`
+  applies the working configuration; a runtime apply failure fails the commit
+  and restores the previous owned state. The committed configuration stays
+  committed and status reports the error.
 - An apply withdraws old forwarding while the old boundary is still installed,
   then replaces the boundary once no owned forwarding is reachable, then
   installs new forwarding. A failed apply removes new forwarding, restores

@@ -20,11 +20,15 @@ configuration remain unauthorized. This runbook is a separate gate.
    module/routing/firewall state and the observer baseline.
 3. Reboot the router.
 4. Verify vendor boot ordering: the configuration loader applies the saved
-   subtree and runs the `end:` action/post-hook. There is no installed boot
+   subtree and runs the `end:` action and the commit post-hook. In 0.1.6 the
+   `commit:expression` applies the working configuration before the commit
+   succeeds, `end:` re-asserts the committed state, and the post-hook runs
+   `reconcile-active`. On boot there is no configuration session; the loader
+   must therefore enter through the active path. There is no installed boot
    unit; this path is vendor-dependent.
-5. Verify the boundary chains and head jumps are re-asserted, the exact
-   module loads, local SIDs and service-table routes return, and the
-   `seg6_enabled` ownership/restore path is correct.
+5. Verify the boundary chains and head jumps are re-asserted before any SID
+   is reachable, the exact module loads, local SIDs and service-table routes
+   return, and the `seg6_enabled` ownership/restore path is correct.
 6. Re-run the functional End.DT6 and End.X/End.DT6 checks and the security
    negative controls.
 7. Verify `/var/lib/edgeos-srv6` persistence and the post-hook state.

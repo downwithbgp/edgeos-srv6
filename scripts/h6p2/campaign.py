@@ -48,10 +48,10 @@ DEBS = {
         "edgeos-srv6-kmod_0.1.2_mipsel.deb",
         "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.2_all.deb",
     },
-    "0.1.5": {
+    "0.1.6": {
         "kmod": REPO / "dist" / "h6" /
-        "edgeos-srv6-kmod_0.1.5_mipsel.deb",
-        "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.5_all.deb",
+        "edgeos-srv6-kmod_0.1.6_mipsel.deb",
+        "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.6_all.deb",
     },
 }
 ERX_UL = os.environ.get("H4_ERX_UL", "")
@@ -166,13 +166,15 @@ def status_json(h4, source: str = "active") -> dict:
 
 def config_apply(h4, cmds: list[str], session: str = "h6p2",
                  timeout: int = 300) -> str:
-    body = " ; ".join(
+    body = " && ".join(
         [f"{CONFIG_WRAPPER} begin"]
         + [f"{CONFIG_WRAPPER} {c}" for c in cmds]
         + [f"{CONFIG_WRAPPER} commit", f"{CONFIG_WRAPPER} end"])
     rc, out = guest(
         h4, f"export CMD_WRAPPER_SESSION_ID={session}; {body}", timeout)
     if rc != 0:
+        guest(h4, "cat /var/lib/edgeos-srv6/state.json 2>/dev/null")
+        guest(h4, "cat /var/lib/edgeos-srv6/journal.json 2>/dev/null")
         raise RuntimeError(f"native commit failed: {out[-2500:]}")
     log("H6P2_NATIVE_COMMIT_OK " + session)
     return out
@@ -304,7 +306,7 @@ def check_inert(h4, version: str) -> None:
             "PACKAGE_OK")
     require(h4, f"dpkg-query -W -f='${{Version}}' edgeos-srv6 | "
                 f"grep -qx '{version}' && echo VERSION_OK", "VERSION_OK")
-    if version == "0.1.5":
+    if version == "0.1.6":
         require(h4, f"grep -q 'reconcile-active' "
                     f"/config/scripts/commit/post-hooks.d/90-edgeos-srv6 && "
                     "echo HOOK_OK", "HOOK_OK")
@@ -474,17 +476,17 @@ def core(h4) -> None:
             "and prior delivered result retained")
     log("H6P2_010_PACKET_PATH_OK")
 
-    # Dependency handling: the 0.1.5 config package must refuse to configure
+    # Dependency handling: the 0.1.6 config package must refuse to configure
     # against the 0.1.0 kmod while the 0.1.0 product is active.
-    h4._scp(DEBS["0.1.5"]["config"],
-            "/tmp/h6p2/" + DEBS["0.1.5"]["config"].name)
+    h4._scp(DEBS["0.1.6"]["config"],
+            "/tmp/h6p2/" + DEBS["0.1.6"]["config"].name)
     rc, out = guest(
-        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.5']['config'].name}",
+        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.6']['config'].name}",
         timeout=180)
     log("H6P2_DEPENDENCY_RC " + str(rc))
     if rc == 0:
-        raise RuntimeError("0.1.5 config configured without its kmod")
-    install(h4, "0.1.5", inert=False)
+        raise RuntimeError("0.1.6 config configured without its kmod")
+    install(h4, "0.1.6", inert=False)
     log("H6P2_UPGRADE_OK")
     require_rc(h4, f"{RECONCILER} reconcile-active --source active",
                timeout=180)
@@ -755,11 +757,20 @@ def core(h4) -> None:
     # trust source, rate limit, disable/re-enable, deletion.
     config_apply(h4, [
         f"set service srv6 segment-list peer segment {SIDX}",
+    ], "h6p2-seglist")
+    require(h4, f"{IP} -6 route show table 200 proto 99 | "
+                f"grep -q 'segs {PEER_SID},{SIDX}' && echo SEGLIST_OK",
+            "SEGLIST_OK")
+    config_apply(h4, [
         f"set service srv6 route {REMOTE_PREFIX} table 201",
-    ], "h6p2-change1")
+    ], "h6p2-route-table")
+    guest(h4, f"{IP} -6 route show table all proto 99")
     require(h4, f"{IP} -6 route show table 201 proto 99 | "
                 f"grep -q '{REMOTE_PREFIX}' && echo ROUTE201_OK",
             "ROUTE201_OK")
+    require(h4, f"{IP} -6 route show table 200 proto 99 2>/dev/null | "
+                f"grep -q '{REMOTE_PREFIX}' && echo PRESENT || echo "
+                "ROUTE200_ABSENT", "ROUTE200_ABSENT")
     config_apply(h4, [
         f"set service srv6 local-sid {SID9} behavior end-dt6",
         f"set service srv6 local-sid {SID9} table 100",
@@ -799,6 +810,14 @@ def core(h4) -> None:
     require(h4, "grep -q '^srv6_core ' /proc/modules && echo PRESENT "
                 "|| echo MODULE_ABSENT", "MODULE_ABSENT")
     log("H6P2_NATIVE_DELETE_OK")
+
+    # Supported rollback: downgrade to the preserved 0.1.0 packages while no
+    # experiment-owned state exists, verify inertness, then re-upgrade.
+    install(h4, "0.1.0")
+    require(h4, "dpkg-query -W -f='${Version}' edgeos-srv6-kmod | "
+                "grep -qx '0.1.0' && echo KMOD010_OK", "KMOD010_OK")
+    install(h4, "0.1.6")
+    log("H6P2_ROLLBACK_OK")
 
     # Package removal and purge after verified withdrawal.
     require_rc(h4, "dpkg -r edgeos-srv6", timeout=180)

@@ -85,9 +85,12 @@ reference count zero.
 
 ## Commit and boot
 
-The config package installs
-`/config/scripts/commit/post-hooks.d/90-edgeos-srv6`. After every commit it
-runs `reconcile-active`: the reconciler reads the active configuration itself,
+The config package installs the `commit:expression` and the `end:` action on
+the `service srv6` node. The commit expression runs `reconcile-working`, so a
+runtime apply failure fails the commit and rolls back the owned state. The
+`end:` action runs `reassert`, which verifies the active state or withdraws
+when the subtree is absent or disabled. The commit post-hook also runs
+`reconcile-active`: the reconciler reads the active configuration itself,
 withdraws owned state if the subtree is absent or disabled, rebuilds the
 boundary before forwarding if `/var/lib` state was lost, and otherwise
 verifies/no-ops. The exact vendor boot hook is verified during physical
