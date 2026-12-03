@@ -7,7 +7,7 @@
 set -eu
 
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
-VERSION=${EDGEOS_SRV6_VERSION:-0.1.3}
+VERSION=${EDGEOS_SRV6_VERSION:-0.1.4}
 MODULE=${EDGEOS_SRV6_MODULE:-$ROOT/.work/sr-iv-b/module-mips/srv6_core.ko}
 EXPECTED_SHA256=25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32
 EXPECTED_SIZE=19452
