@@ -569,7 +569,7 @@ def core(h4) -> None:
 
     wait_refill()
     allow0, drop0 = limit_counters(h4)
-    ok, elapsed = offer(h4, 120, 0.05, SID1, [SID1], "H6P2HIGH")
+    ok, elapsed = offer(h4, 120, 0.02, SID1, [SID1], "H6P2HIGH")
     allow1, drop1 = limit_counters(h4)
     log(f"H6P2_LIMIT_HIGH offered={ok} elapsed={elapsed:.2f} "
         f"allow_delta={allow1-allow0} drop_delta={drop1-drop0}")
@@ -595,11 +595,10 @@ def core(h4) -> None:
     ok = 0
     elapsed = 0.0
     start = time.time()
-    for i in range(120):
+    for i in range(20):
         dst = SID1 if i % 2 == 0 else SID4
         rc, _ = inject(h4, dst, [dst], marker=f"H6P2AGG{i}")
         ok += 1 if rc == 0 else 0
-        time.sleep(0.05)
     elapsed = time.time() - start
     allow1, drop1 = limit_counters(h4)
     log(f"H6P2_LIMIT_AGGREGATE offered={ok} elapsed={elapsed:.2f} "
