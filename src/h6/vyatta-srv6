@@ -22,7 +22,7 @@ use IPC::Open3 qw(open3);
 use Symbol qw(gensym);
 use Text::ParseWords qw(shellwords);
 
-my $VERSION = '0.1.4';
+my $VERSION = '0.1.5';
 my $PLAN_VERSION = 2;
 my $STATE_DIR = $ENV{EDGEOS_SRV6_STATE_DIR} // '/var/lib/edgeos-srv6';
 my $LOCK_PATH = $ENV{EDGEOS_SRV6_LOCK} // '/run/edgeos-srv6.lock';
@@ -64,9 +64,7 @@ sub default_source {
     return 'working'
         if $cmd =~ /(?:^|-)working$/ || $cmd eq 'reconcile'
         || $cmd eq 'apply' || $cmd eq 'validate';
-    return 'active'
-        if $cmd =~ /(?:^|-)active$/ || $cmd eq 'reassert';
-    return in_config_session() ? 'working' : 'active';
+    return 'active';
 }
 
 $OPT{source} //= default_source($COMMAND);
@@ -98,8 +96,8 @@ commands:
 
 options:
   --config PATH          JSON configuration source (emulated tests)
-  --source working|active configuration source (default: active outside a
-                         configuration session, working inside one)
+  --source working|active configuration source (default: active; use working
+                         for an explicit candidate view)
   --dry-run              print the plan without mutating
   --plan                 print the plan as JSON
   --allow-enabled        permit withdraw while an enabled config remains

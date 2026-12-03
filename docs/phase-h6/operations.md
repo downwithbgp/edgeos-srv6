@@ -6,10 +6,10 @@
 configuration through `my_cli_shell_api`; `--config` supplies a JSON source
 for off-device tests.
 
-Read-only commands default to the committed **active** configuration outside a
-configuration session. Inside a session they default to the working candidate.
-`--source working|active` selects explicitly. An unavailable working API is
-reported as an error; it is never silently replaced with active data.
+Read-only commands default to the committed **active** configuration.
+`--source working` selects the candidate view explicitly, including inside a
+configuration session. An unavailable working API is reported as an error; it
+is never silently replaced with active data.
 
 | Command | Mutation | Purpose |
 |---|---|---|

@@ -48,10 +48,10 @@ DEBS = {
         "edgeos-srv6-kmod_0.1.2_mipsel.deb",
         "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.2_all.deb",
     },
-    "0.1.4": {
+    "0.1.5": {
         "kmod": REPO / "dist" / "h6" /
-        "edgeos-srv6-kmod_0.1.4_mipsel.deb",
-        "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.4_all.deb",
+        "edgeos-srv6-kmod_0.1.5_mipsel.deb",
+        "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.5_all.deb",
     },
 }
 ERX_UL = os.environ.get("H4_ERX_UL", "")
@@ -304,7 +304,7 @@ def check_inert(h4, version: str) -> None:
             "PACKAGE_OK")
     require(h4, f"dpkg-query -W -f='${{Version}}' edgeos-srv6 | "
                 f"grep -qx '{version}' && echo VERSION_OK", "VERSION_OK")
-    if version == "0.1.4":
+    if version == "0.1.5":
         require(h4, f"grep -q 'reconcile-active' "
                     f"/config/scripts/commit/post-hooks.d/90-edgeos-srv6 && "
                     "echo HOOK_OK", "HOOK_OK")
@@ -474,17 +474,17 @@ def core(h4) -> None:
             "and prior delivered result retained")
     log("H6P2_010_PACKET_PATH_OK")
 
-    # Dependency handling: the 0.1.4 config package must refuse to configure
+    # Dependency handling: the 0.1.5 config package must refuse to configure
     # against the 0.1.0 kmod while the 0.1.0 product is active.
-    h4._scp(DEBS["0.1.4"]["config"],
-            "/tmp/h6p2/" + DEBS["0.1.4"]["config"].name)
+    h4._scp(DEBS["0.1.5"]["config"],
+            "/tmp/h6p2/" + DEBS["0.1.5"]["config"].name)
     rc, out = guest(
-        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.4']['config'].name}",
+        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.5']['config'].name}",
         timeout=180)
     log("H6P2_DEPENDENCY_RC " + str(rc))
     if rc == 0:
-        raise RuntimeError("0.1.4 config configured without its kmod")
-    install(h4, "0.1.4", inert=False)
+        raise RuntimeError("0.1.5 config configured without its kmod")
+    install(h4, "0.1.5", inert=False)
     log("H6P2_UPGRADE_OK")
     require_rc(h4, f"{RECONCILER} reconcile-active --source active",
                timeout=180)
@@ -506,14 +506,20 @@ def core(h4) -> None:
     for cmd in ("status", "routes", "sids", "segment-lists",
                 "firewall", "module", "config"):
         rc, out = guest(
-            h4, f"{OP_WRAPPER} show srv6 {cmd}", timeout=120)
+            h4, f"PAGER=cat VYATTA_PAGER=cat {OP_WRAPPER} "
+                f"show srv6 {cmd} | cat", timeout=120)
         if rc != 0:
             raise RuntimeError(f"show srv6 {cmd} failed: {out[-1000:]}")
         log(f"H6P2_SHOW_OK {cmd}")
-    ev("show-status.txt", guest(
-        h4, f"{OP_WRAPPER} show srv6 status", timeout=120)[1])
+    show_status = guest(
+        h4, f"PAGER=cat VYATTA_PAGER=cat {OP_WRAPPER} "
+            "show srv6 status | cat", timeout=120)[1]
+    ev("show-status.txt", show_status)
+    if "configuration_source: active" not in show_status:
+        raise RuntimeError("show srv6 status did not select active")
     ev("show-firewall.txt", guest(
-        h4, f"{OP_WRAPPER} show srv6 firewall", timeout=120)[1])
+        h4, f"PAGER=cat VYATTA_PAGER=cat {OP_WRAPPER} "
+            "show srv6 firewall | cat", timeout=120)[1])
 
     # Functional single-segment End.DT6 regression: prove the packet traverses
     # the installed boundary, decapsulates and reaches the inner service

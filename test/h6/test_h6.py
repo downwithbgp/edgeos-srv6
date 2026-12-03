@@ -694,6 +694,11 @@ class H6Tests(unittest.TestCase):
         default = json.loads(self.run_cli("status", "--json").stdout)
         self.assertEqual(default["configuration"]["source"], "active")
         self.assertEqual(default["health"], "ok")
+        in_session = json.loads(self.run_cli(
+            "status", "--json",
+            env={"CMD_WRAPPER_SESSION_ID": "h6p2"}).stdout)
+        self.assertEqual(in_session["configuration"]["source"], "active")
+        self.assertEqual(in_session["configuration"]["in_config_session"], 1)
         working = json.loads(self.run_cli(
             "status", "--json", "--source", "working").stdout)
         self.assertEqual(working["committed_not_applied"], 0)
