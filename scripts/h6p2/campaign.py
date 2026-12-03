@@ -384,13 +384,11 @@ def arm_watchdog(h4) -> str:
             "/tmp/h6p2-recover.sh")
     guest(h4, "install -m 755 /tmp/h6p2-recover.sh /tmp/h6p2/recover.sh; "
               "rm -f /tmp/h6p2-recover.sh")
-    deadline = 8 * 3600 - int(time.time()) % 86400
-    # The campaign deadline is fixed at 08:00Z; compute the remaining
-    # seconds from the current UTC day.
-    now = time.gmtime()
-    end = calendar.timegm((now.tm_year, now.tm_mon, now.tm_mday,
-                           8, 0, 0, 0, 0, 0))
-    remain = max(60, int(end - time.time()))
+    # The authorization is a time-bounded window from the start of this
+    # campaign, not a fixed wall-clock hour (a fixed 08:00Z deadline can
+    # already be in the past).
+    window = int(os.environ.get("H6P2_WINDOW_SECONDS", "14400"))
+    remain = max(300, window)
     guest(h4, f"nohup sh -c 'sleep {remain}; /tmp/h6p2/recover.sh' "
               ">/tmp/h6p2/watchdog.log 2>&1 &")
     time.sleep(1)
