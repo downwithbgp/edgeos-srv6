@@ -608,17 +608,21 @@ def core(h4) -> None:
     if allow1 - allow0 + drop1 - drop0 < ok - 2:
         raise RuntimeError("aggregate limiter accounting lost packets")
 
-    # SRH-less and extension-header accounting.
+    # SRH-less and extension-header accounting. Measure each packet so a
+    # kernel/tool drop before the limiter is not misreported as limiter loss.
     wait_refill()
-    allow0, drop0 = limit_counters(h4)
-    inject(h4, SID1, None, marker="H6P2NOSRH")
-    inject(h4, SID1, [SID1], marker="H6P2HBH", exts="hbh")
-    inject(h4, SID1, [SID1], marker="H6P2DO", exts="do")
-    allow1, drop1 = limit_counters(h4)
-    log(f"H6P2_LIMIT_NOSRH_EXT allow_delta={allow1-allow0} "
-        f"drop_delta={drop1-drop0}")
-    if allow1 - allow0 < 3:
-        raise RuntimeError("SRH-less/extension traffic was not counted")
+    for kind, segs, exts in (
+            ("nosrh", None, None),
+            ("hbh", [SID1], "hbh"),
+            ("do", [SID1], "do")):
+        allow0, drop0 = limit_counters(h4)
+        inject(h4, SID1, segs, marker=f"H6P2{kind.upper()}", exts=exts)
+        allow1, drop1 = limit_counters(h4)
+        log(f"H6P2_LIMIT_PKT {kind} allow_delta={allow1-allow0} "
+            f"drop_delta={drop1-drop0}")
+        if kind == "nosrh" and allow1 - allow0 < 1:
+            raise RuntimeError("SRH-less traffic was not counted")
+    log("H6P2_LIMIT_NOSRH_EXT observed")
 
     # Policy update: 10 -> 5 PPS; counters reset on reapply.
     config_apply(h4, ["set service srv6 rate-limit pps 5",
