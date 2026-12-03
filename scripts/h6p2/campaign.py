@@ -48,10 +48,10 @@ DEBS = {
         "edgeos-srv6-kmod_0.1.2_mipsel.deb",
         "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.2_all.deb",
     },
-    "0.1.7": {
+    "0.1.8": {
         "kmod": REPO / "dist" / "h6" /
-        "edgeos-srv6-kmod_0.1.7_mipsel.deb",
-        "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.7_all.deb",
+        "edgeos-srv6-kmod_0.1.8_mipsel.deb",
+        "config": REPO / "dist" / "h6" / "edgeos-srv6_0.1.8_all.deb",
     },
 }
 ERX_UL = os.environ.get("H4_ERX_UL", "")
@@ -319,7 +319,7 @@ def check_inert(h4, version: str) -> None:
             "PACKAGE_OK")
     require(h4, f"dpkg-query -W -f='${{Version}}' edgeos-srv6 | "
                 f"grep -qx '{version}' && echo VERSION_OK", "VERSION_OK")
-    if version == "0.1.7":
+    if version == "0.1.8":
         require(h4, f"grep -q 'reconcile-active' "
                     f"/config/scripts/commit/post-hooks.d/90-edgeos-srv6 && "
                     "echo HOOK_OK", "HOOK_OK")
@@ -489,17 +489,17 @@ def core(h4) -> None:
             "and prior delivered result retained")
     log("H6P2_010_PACKET_PATH_OK")
 
-    # Dependency handling: the 0.1.7 config package must refuse to configure
+    # Dependency handling: the 0.1.8 config package must refuse to configure
     # against the 0.1.0 kmod while the 0.1.0 product is active.
-    h4._scp(DEBS["0.1.7"]["config"],
-            "/tmp/h6p2/" + DEBS["0.1.7"]["config"].name)
+    h4._scp(DEBS["0.1.8"]["config"],
+            "/tmp/h6p2/" + DEBS["0.1.8"]["config"].name)
     rc, out = guest(
-        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.7']['config'].name}",
+        h4, f"dpkg -i /tmp/h6p2/{DEBS['0.1.8']['config'].name}",
         timeout=180)
     log("H6P2_DEPENDENCY_RC " + str(rc))
     if rc == 0:
-        raise RuntimeError("0.1.7 config configured without its kmod")
-    install(h4, "0.1.7", inert=False)
+        raise RuntimeError("0.1.8 config configured without its kmod")
+    install(h4, "0.1.8", inert=False)
     log("H6P2_UPGRADE_OK")
     require_rc(h4, f"{RECONCILER} reconcile-active --source active",
                timeout=180)
@@ -829,7 +829,7 @@ def core(h4) -> None:
     install(h4, "0.1.0")
     require(h4, "dpkg-query -W -f='${Version}' edgeos-srv6-kmod | "
                 "grep -qx '0.1.0' && echo KMOD010_OK", "KMOD010_OK")
-    install(h4, "0.1.7")
+    install(h4, "0.1.8")
     log("H6P2_ROLLBACK_OK")
 
     # Package removal and purge after verified withdrawal.

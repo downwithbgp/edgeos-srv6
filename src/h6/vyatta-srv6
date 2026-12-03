@@ -22,7 +22,7 @@ use IPC::Open3 qw(open3);
 use Symbol qw(gensym);
 use Text::ParseWords qw(shellwords);
 
-my $VERSION = '0.1.7';
+my $VERSION = '0.1.8';
 my $PLAN_VERSION = 2;
 my $STATE_DIR = $ENV{EDGEOS_SRV6_STATE_DIR} // '/var/lib/edgeos-srv6';
 my $LOCK_PATH = $ENV{EDGEOS_SRV6_LOCK} // '/run/edgeos-srv6.lock';
@@ -296,13 +296,10 @@ sub api_values {
         fail("configuration API returnValues failed: @path"
             . (length $diag ? ": $diag" : ''));
     }
-    my @vals;
-    for my $val (grep { length } split /\n/, $out) {
-        $val =~ s/^\s+|\s+$//g;
-        $val =~ s/^['"]//;
-        $val =~ s/['"]$//;
-        push @vals, $val if length $val;
-    }
+    # The vendor has been observed to emit working multi-value leaves one
+    # value per line but active ones on one line as space-separated
+    # single-quoted tokens.  shellwords accepts both layouts.
+    my @vals = grep { length } shellwords($out);
     return @vals;
 }
 

@@ -688,6 +688,11 @@ class H6Tests(unittest.TestCase):
         fake = json.loads(self.state.read_text())
         boundary = "\n".join(fake["chains"]["mangle:EDGEOS-SRV6-BOUNDARY"])
         self.assertIn("vxlan901", boundary)
+        active_lists = json.loads(self.run_cli(
+            "segment-lists", "--json", "--source", "active").stdout)
+        self.assertEqual(
+            active_lists["segment_lists"]["two"],
+            ["2001:db8:9001:100::2", "2001:db8:9001:100::1"])
         active = json.loads(self.run_cli(
             "status", "--json", "--source", "active").stdout)
         self.assertEqual(active["health"], "ok")

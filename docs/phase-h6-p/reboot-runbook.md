@@ -20,7 +20,7 @@ configuration remain unauthorized. This runbook is a separate gate.
    module/routing/firewall state and the observer baseline.
 3. Reboot the router.
 4. Verify vendor boot ordering: the configuration loader applies the saved
-   subtree and runs the commit post-hook. In 0.1.7 the `commit:expression`
+   subtree and runs the commit post-hook. In 0.1.8 the `commit:expression`
    validates only, the `end:` action applies the working configuration, and
    the post-hook runs `reconcile-working` inside a session or
    `reconcile-active` outside one. On boot there is no configuration session;

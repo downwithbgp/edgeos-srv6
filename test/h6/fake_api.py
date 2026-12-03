@@ -80,8 +80,14 @@ def main(argv: list[str]) -> int:
                 print("fake my_cli_shell_api: returnValues is not a leaf",
                       file=sys.stderr)
                 return 2
-            # The vendor API quotes returned leaf values.
-            print(f"'{value}'")
+        # The vendor quotes returned leaf values.  The working API was
+        # observed one value per line; the active API emits the values on one
+        # line as space-separated single-quoted tokens.
+        if active:
+            print(" ".join(f"'{value}'" for value in values))
+        else:
+            for value in values:
+                print(f"'{value}'")
         return 0
     if verb in ("listNodes", "listActiveNodes"):
         if node is _MISSING:
