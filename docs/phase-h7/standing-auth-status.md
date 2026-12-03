@@ -63,6 +63,24 @@ reported 0. The `finally` cleanup ran and the router was verified afterwards:
 The script remains as the ready harness; it needs `sudo` on the host-side
 address/route commands and a corrected module staging path before a rerun.
 
+
+## Modern RFC 9252 reference (h9_06 status)
+
+The documented hierarchy is correct: `show bgp ipv6 vpn` works (it is not an
+unknown command), and the VPN address family is `address-family ipv6 vpn`
+(not `vpnv6 unicast`). The earlier "unknown command" result was a CLI-name
+error, not evidence that VPNv6 is unsupported. A session with
+`address-family ipv6 vpn` established.
+
+The per-VRF SRv6 configuration
+`router bgp <AS> vrf <VRF>` / `address-family ipv6 unicast` /
+`segment-routing srv6` / `locator <locator>` is accepted and stored, but in
+the minimal test no per-VRF SID was allocated (`show segment-routing srv6
+sid` empty, no kernel seg6local route), because the VRF BGP instance had no
+route-target import/export or explicit SID export and no VPNv6 route
+exchange. Bidirectional VPNv6 SRv6 service delivery is therefore still
+unproven. Evidence: `manifests/h7/evidence/h9-modern-vpn.log`.
+
 ## Remaining work (not executed in this session)
 
 - Physical Option A campaign (FRR activation, coexistence, dynamic locator,
