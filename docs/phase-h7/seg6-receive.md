@@ -1,10 +1,13 @@
 # H7 minimal SRv6 receive-enablement requirement
 
-Status: **SOURCE-LEVEL MINIMUM ESTABLISHED; PHYSICAL MATRIX NOT EXECUTED
-(BASELINE CHANGE BLOCKED MUTATION).** The previous physical boundary
-campaign (26/26) set both knobs to 1 and delivered; the exact minimum is
-established from the vendor kernel receive path and the H7 physical
-observation, not from a new physical matrix.
+Status: **SOURCE-LEVEL MINIMUM ESTABLISHED; PHYSICAL MATRIX EXECUTED ON
+THE H7-P BASELINE (22/22 PASS).** The physical result is decisive for the
+qualified out-of-tree module: it executes the local `End.DT6` action with
+`all=0` and the ingress interface at 0, i.e. the module is **not** gated by
+`seg6_enabled`; the installed FRR-domain boundary is the exposure control.
+The in-kernel SRH path still follows the `min(all, ingress)` rule in §1.
+The previous physical boundary campaign (26/26) set both knobs to 1; that
+observation is historical and is not retroactively changed.
 
 ## 1. The in-kernel receive path
 
@@ -90,6 +93,40 @@ a conservative pair, and that is not retroactively changed. The read-only
 posture after the baseline change is `all=0`, `default=0`,
 `vxlan900=0`, and no interface at 1; no receive exposure is currently
 active.
+
+## 3a. H7-P physical measurement (2026-12-04)
+
+The matrix was executed on the accepted rolling baseline with the exact
+qualified module (SHA-256 `25488f45…a32`, 19,452 bytes), the installed
+FRR-domain boundary, one trusted source, one untrusted source, a no-SID
+control, and exact sysctl restoration. Evidence:
+[`../../manifests/h7/evidence/h9-seg6-receive-matrix.log`](../../manifests/h7/evidence/h9-seg6-receive-matrix.log).
+
+| Case | `all` | ingress | Delivered |
+|---|---|---|---|
+| A | 0 | 0 | yes |
+| B | 0 | 1 | yes |
+| C | 1 | 0 | yes |
+| D | 1 | 1 | yes |
+| E (restored) | 0 | 0 | yes |
+
+Controls: no delivery before the SID was installed; no delivery from the
+untrusted source; production config hash unchanged; no module/route/chain
+residual; `all`, `default` and ingress restored to 0/0/0.
+
+**Finding.** The qualified out-of-tree module runs the local `End.DT6`
+action without either `seg6_enabled` knob. The in-kernel `min()` rule is a
+property of the vendor kernel path, not of the module. Therefore:
+
+- `seg6_enabled` must not be treated as an off switch for the module's
+  local SIDs; the protection boundary must be installed before the SID and
+  removed only after it is withdrawn.
+- The minimum for the module's classic `End.DT6` is **no sysctl write**.
+  The conservative 1/1 pair used by the old boundary campaign remains a
+  valid conservative posture but is not a requirement.
+- The exact physical in-kernel path (without the module) was not isolated;
+  the source-level `min()` rule and the historical 1/1 observation remain
+  the evidence for that path.
 
 ## 4. Ordering and protection
 

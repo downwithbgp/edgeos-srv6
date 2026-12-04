@@ -93,3 +93,14 @@ The harness builds a disposable Malta initramfs from the retained `.work`
 artifacts, boots QEMU with two tap interfaces, creates the two modern PE
 containers, runs the campaign and removes QEMU, containers, bridges, taps
 and veths on exit.
+
+
+## 7. Physical execution status (2026-12-04)
+
+**NOT EXECUTED on the ER-X.** The off-device 49/49 result remains accepted
+within its recorded scope. The targeted physical legacy transport
+(transparent transit, full-length End, End.X, dynamic locator, transport
+between modern PEs) was deferred: the session's physical capacity was
+consumed by the Option C peer data-plane blocker and the rolling-baseline
+changes. No physical legacy transport claim is made; the off-device
+evidence is unchanged and preserved.

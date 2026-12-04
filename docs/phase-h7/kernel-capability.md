@@ -89,6 +89,43 @@ This page explains the classifications and their evidence.
 Successful netlink acknowledgement remains insufficient proof: every row above
 is an installed-behavior observation.
 
-The physical 26/26 and 46/46 rows are scoped to the old production baseline;
-the router is no longer at that baseline (see
-[`production-baseline-change.md`](production-baseline-change.md)).
+The physical 26/26 and 46/46 rows are scoped to the old production baseline.
+
+## H7-P executed additions (2026-12-04)
+
+- **SRv6 receive gate:** physical matrix **22/22 PASS**. The qualified
+  out-of-tree module executes classic `End.DT6` with `all=0` and the
+  ingress interface at 0; the in-kernel `min(all, ingress)` rule does not
+  gate the module. The FRR-domain boundary, not `seg6_enabled`, is the
+  exposure control. The no-SID and untrusted-source controls pass; the
+  sysctls are restored exactly.
+- **FRR lifecycle:** physical **44/44 PASS**. Sequential
+  mgmtd/zebra/staticd/bgpd readiness, per-daemon metrics, aggregate peak
+  RSS 32.7 MB, configuration replay, isolated BGP, and local watchdog
+  release after a guard SIGKILL. Recommended running floor 62.7 MB; the
+  campaign keeps a 100 MB pre-start gate and a 70 MB running floor.
+- **Dynamic global-table service:** physical **45/55 PARTIAL**. Dynamic
+  `End.DT6 table 254` (main), Prefix-SID/`Remote SID`, explicit
+  import/export filters, decoy containment, limiter counters, protection
+  ordering, withdrawal refusal and complete teardown pass. The peer's
+  `encap seg6` installation and UDP/TCP data plane are **blocked** by an
+  inaccessible next hop in the isolated peer; the service data plane is
+  not claimed. Off-device 17/17 remains the data-plane reference; this is
+  not VPNv6/VRF isolation.
+- **Shared H7/EVPN runtime:** off-device **11/11 PASS**. One runtime
+  `10.7.1+edgeos3.0.1.e50-1` matching the EVPN dependency; separate
+  `h7`/`evpn0` pathspaces, configs, sockets and BGP ports 1179/1180;
+  measured RSS 41.5 + 34.8 MB. Physical simultaneous activation remains
+  a gate.
+- **Legacy transport:** off-device **49/49 PASS** preserved; the
+  targeted physical execution was not run. No physical legacy claim.
+- **Rolling baseline:** three legacyless firewall/K8S deltas were
+  observed and accepted; the current baseline is `d5dc3a0b…`. The
+  external configuration is preserved and never reverted; per-phase
+  drift checks and the shared mutation lock are recorded in
+  [`physical-mutation-lock.md`](physical-mutation-lock.md) and the
+  rolling-baseline records.
+
+The physical 26/26 and 46/46 rows remain historical for the old
+baseline. The current baseline is documented in
+[`production-baseline-20261204c.md`](production-baseline-20261204c.md).

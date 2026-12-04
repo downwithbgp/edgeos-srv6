@@ -97,3 +97,34 @@ classic End.DT6 table termination is separately qualified by H6-P3. A full
 Malta end-to-end Option C run was not executed in this session. No fake VRF,
 manual remote encapsulation route, cross-service fallback or proprietary BGP
 implementation is used.
+
+
+## 8. Physical execution on the ER-X (2026-12-04)
+
+Status: **EXECUTED — CONTROL PLANE AND CONTAINMENT PARTIAL; PEER DATA
+PLANE BLOCKED.** Baseline `d5dc3a0b…`; evidence
+[`../../manifests/h7/evidence/h7p-physical-option-c.log`](../../manifests/h7/evidence/h7p-physical-option-c.log);
+result **45 pass / 10 fail**. No full data-plane or VPN/VRF claim is made.
+
+Passed: the preflight/staging/guard; the dynamic global-table End.DT6 SID
+`2001:db8:9001:a00:1::`; the classic `End.DT6 table 254` (the main table
+by number); the locator-wide boundary before SID activation; the
+unregistered-SID block; the boundary refresh with the allocated SID; the
+Prefix-SID attribute and `Remote SID` at the isolated peer; the explicit
+import/export prefix filters; the unauthorized-prefix rejection; the
+inner decoy containment; the aggregate limiter counters; `withdraw`
+refusing while the SID is installed; the service withdrawal/non-delivery;
+the bgpd restart/SID reallocation; the complete withdrawal and boundary
+removal; the experiment-state removal; the unchanged production
+configuration; the vendor BGP and management listeners.
+
+Blocked: the peer's dynamic `encap seg6` installation. The peer bgpd
+reports the next hop `fd42:900::1` inaccessible even though its zebra
+has the connected route and a host `/128` route; consequently the peer
+route is not installed and UDP/TCP delivery, reverse import and
+restore/restart delivery are not proven. The positive boundary probe was
+accepted by the outer per-SID and inner chains (counters incremented),
+but the receiver-log check was an inode artifact; the service data plane
+is therefore not claimed. The off-device 17/17 remains the data-plane
+reference. The physical run proves the control plane, protection
+ordering and containment inputs; it does not prove end-to-end delivery.

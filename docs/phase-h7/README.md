@@ -1,10 +1,11 @@
 # H7 — Dynamic SRv6 control-plane integration
 
-Status: **PHYSICAL BOUNDARY 26/26 PASS; PHYSICAL OPTION A 46/46 PASS;
-MODERN RFC 9252 POSITIVE CONTROL 43/43 PASS (OFF-DEVICE); LEGACY TRANSPORT
-49/49 PASS (OFF-DEVICE); FRR STARTUP INCIDENT UNDETERMINED + LIFECYCLE
-23/23 PASS (OFF-DEVICE); RECEIVE MINIMUM SOURCE-LEVEL; PRODUCTION BASELINE
-CHANGED DURING THE SESSION (NOT BY THIS SESSION).**
+Status: **H7-P ROLLING BASELINE `d5dc3a0b…`; RECEIVE MATRIX 22/22
+PHYSICAL; FRR LIFECYCLE 44/44 PHYSICAL; OPTION C 45/55 PHYSICAL
+(CONTROL PLANE/CONTAINMENT PARTIAL; PEER DATA PLANE BLOCKED); LEGACY
+TRANSPORT 49/49 OFF-DEVICE (PHYSICAL NOT EXECUTED); SHARED-RUNTIME
+COEXISTENCE 11/11 OFF-DEVICE; PHYSICAL BOUNDARY 26/26 AND OPTION A 46/46
+ON THE OLD BASELINE; STARTUP INCIDENT UNDETERMINED.**
 
 H6-P and H5 remain PARTIAL. The frozen kernel and H6-P2 package baseline are
 retained. No production readiness or security waiver is claimed.
@@ -18,10 +19,12 @@ retained. No production readiness or security waiver is claimed.
 | Dynamic locator reachability (H7-C) | **PASS (physical, old baseline)** — learned proto-186 locator, delivery, withdrawal, recovery, bgpd restart |
 | BGP SRv6 service signaling (H7-D) | **MODERN REFERENCE PASS (off-device)** — two-PE RFC 9252 VPNv6 with per-VRF End.DT6 SIDs, dynamic import, two overlapping-prefix services, TCP/UDP, withdrawal/restore and restart; **physical per-VRF service SID remains blocked** by the frozen kernel's lack of VRF |
 | Multi-service isolation (H7-E) | **PASS off-device** — red/blue distinct RDs/RTs/SIDs, route-target isolation, independent withdrawal |
-| Failure/lifecycle (H7-F) | **PASS off-device** — guard/watchdog lab 23/23; physical startup remains gated by the resumption criteria |
-| Legacy transport | **PASS off-device** — Malta 4.14.54 transit, transparent SRv6, End, End.X, dynamic locator reachability and end-to-end VPNv6 through the legacy node |
-| Option C (legacy service provisioning) | **PASS 17/17 off-device (global-table feasibility)** — `End.DT6 table main`, no VRF, Prefix-SID advertisement, dynamic peer encapsulation, UDP delivery, withdrawal/restore and restart; not a VPNv6 multi-tenant service |
-| SRv6 receive minimum | **SOURCE-LEVEL ESTABLISHED** — the in-kernel SRH path requires `min(all.seg6_enabled, ingress.seg6_enabled) = 1`; the qualified out-of-tree module executes local End/End.X with only the ingress interface at 1 (Malta evidence); route-driven LWT and ordinary transit do not use the gate; the exact physical module minimum and the physical matrix remain blocked by the baseline change |
+| Failure/lifecycle (H7-F) | **PHYSICAL 44/44 PASS** — sequential mgmtd/zebra/staticd/bgpd readiness, per-daemon metrics (aggregate peak RSS 32.7 MB), config replay, isolated BGP, and local watchdog release after a guard SIGKILL; off-device lab 23/23 |
+| Legacy transport | **PASS 49/49 OFF-DEVICE** — Malta 4.14.54 transit, transparent SRv6, End, End.X, dynamic locator reachability and end-to-end VPNv6 through the legacy node; **physical targeted execution NOT RUN** |
+| Shared FRR runtime (H7/EVPN) | **11/11 OFF-DEVICE** — one runtime `10.7.1+edgeos3.0.1.e50-1` matching the EVPN dependency; separate `h7`/`evpn0` pathspaces, configs, sockets and BGP ports; measured RSS 41.5 + 34.8 MB; physical simultaneous activation remains a gate |
+| Rolling production baseline | **THREE LEGACYLESS DELTAS ACCEPTED** — current `d5dc3a0b…`; firewall/K8S-only changes; external configuration preserved, not reverted; per-phase drift checks added |
+| Option C (legacy service provisioning) | **17/17 OFF-DEVICE; 45/55 PHYSICAL (PARTIAL)** — dynamic global-table End.DT6 SID, `table 254` (main), boundary before activation, Prefix-SID/`Remote SID`, explicit import/export filters, decoy containment, limiter, withdrawal refusal and complete teardown PASS; the peer's `encap seg6` installation/data plane is BLOCKED by an inaccessible next hop in the isolated peer; UDP/TCP delivery is not claimed |
+| SRv6 receive minimum | **PHYSICAL MATRIX 22/22 PASS** — the in-kernel SRH path requires `min(all.seg6_enabled, ingress.seg6_enabled) = 1`; the physical out-of-tree module executes classic `End.DT6` with **both knobs at 0**, so the module is not gated by `seg6_enabled` and the boundary is the control; no-SID and untrusted-source controls pass; exact restoration verified |
 | Physical H7 | **EXECUTED FOR THE OLD BASELINE** — boundary and Option A PASS; router restored; no vendor replacement, startup save or reboot; the production config later changed by another actor |
 
 ## Deliverables
@@ -42,6 +45,11 @@ retained. No production readiness or security waiver is claimed.
 - [`seg6-receive.md`](seg6-receive.md) — minimal receive enablement.
 - [`shared-frr-runtime.md`](shared-frr-runtime.md) — H7/EVPN compatibility contract.
 - [`production-baseline-change.md`](production-baseline-change.md) — observed production config change.
+- [`production-baseline-20261204.md`](production-baseline-20261204.md) — accepted rolling baseline (historical).
+- [`production-baseline-20261204b.md`](production-baseline-20261204b.md) — second rolling baseline (historical).
+- [`production-baseline-20261204c.md`](production-baseline-20261204c.md) — current rolling baseline (third legacyless delta).
+- [`physical-mutation-lock.md`](physical-mutation-lock.md) — shared physical mutation lock contract.
+- [`release-scope-h7p.md`](release-scope-h7p.md) — H7-P candidate release scope.
 - [`physical-campaign.md`](physical-campaign.md) — bounded physical H7 package.
 - [`../../manifests/h7/kernel-capability.json`](../../manifests/h7/kernel-capability.json) — machine-readable matrix.
 
@@ -53,6 +61,10 @@ retained. No production readiness or security waiver is claimed.
 - Legacy transport 49/49: [`../../manifests/h7/evidence/h9-legacy-transport.log`](../../manifests/h7/evidence/h9-legacy-transport.log)
 - Lifecycle lab 23/23: [`../../manifests/h7/evidence/h9-frr-lifecycle-lab.log`](../../manifests/h7/evidence/h9-frr-lifecycle-lab.log)
 - Option C 17/17: [`../../manifests/h7/evidence/h9-option-c-global-table.log`](../../manifests/h7/evidence/h9-option-c-global-table.log)
+- Physical receive matrix 22/22: [`../../manifests/h7/evidence/h9-seg6-receive-matrix.log`](../../manifests/h7/evidence/h9-seg6-receive-matrix.log)
+- Physical lifecycle 44/44: [`../../manifests/h7/evidence/h7p-physical-lifecycle.log`](../../manifests/h7/evidence/h7p-physical-lifecycle.log)
+- Physical Option C 45/55 (partial): [`../../manifests/h7/evidence/h7p-physical-option-c.log`](../../manifests/h7/evidence/h7p-physical-option-c.log)
+- Off-device coexistence 11/11: [`../../manifests/h7/evidence/h7p-coexistence-lab.log`](../../manifests/h7/evidence/h7p-coexistence-lab.log)
 
 No production readiness, security waiver, VRF support on the frozen kernel or
 permanent deployment claim is made.

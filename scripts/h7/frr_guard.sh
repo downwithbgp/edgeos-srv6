@@ -78,11 +78,11 @@ management_ok() {
 		return $?
 	fi
 	for port in $H7_MGMT_PORTS; do
-		if command -v nc >/dev/null 2>&1; then
-			nc -z 127.0.0.1 "$port" >/dev/null 2>&1 || return 1
-		elif command -v ss >/dev/null 2>&1; then
+		if command -v ss >/dev/null 2>&1; then
 			ss -ltn 2>/dev/null | awk '{print $4}' | \
 				grep -q ":$port$" || return 1
+		elif command -v nc >/dev/null 2>&1; then
+			nc -z 127.0.0.1 "$port" >/dev/null 2>&1 || return 1
 		fi
 	done
 	return 0
@@ -99,6 +99,15 @@ resource_gate() {
 	awk -v m="$mem" -v lo="$load" -v t="$tmp" \
 		-v mm="$H7_MEM_MIN_KB" -v lm="$H7_LOAD_MAX" -v tm="$H7_TMP_MIN_KB" \
 		'BEGIN { exit !(m >= mm && lo <= lm && t >= tm) }'
+}
+
+probe_resources() {
+	tag=$1
+	mem=$(mem_available_kb)
+	load=$(load1)
+	tmp=$(tmp_avail_kb)
+	echo "$tag resources mem_available_kb=${mem:-0} load1=${load:-0} tmp_avail_kb=${tmp:-0}" \
+		>> "$H7_METRICS"
 }
 
 measure() {
@@ -139,8 +148,14 @@ start_one() {
 	rm -f "$pidfile"
 	args="-N h7 -d -i $pidfile -u root -g root --log file:$H7_LOG/$name.log --log-level info"
 	case "$name" in
-	zebra|staticd|bgpd)
+	zebra|bgpd)
 		args="$args -z $H7_RUN/zserv.api -f $H7_CONF/$name.conf"
+		;;
+	staticd)
+		# This staticd build rejects -f (the config-file option is not
+		# compiled in); it registers with mgmtd/zebra and needs no file
+		# for the lifecycle daemon set.  Option A started it the same way.
+		args="$args -z $H7_RUN/zserv.api"
 		;;
 	esac
 	if [ "$name" = bgpd ]; then
@@ -151,10 +166,34 @@ start_one() {
 		cmd="ip netns exec $H7_NETNS $cmd"
 	fi
 	log "starting $name: $cmd"
-	timeout "$H7_START_TIMEOUT" sh -c "$cmd </dev/null >>$H7_LOG/$name.out 2>&1"
-	rc=$?
+	if command -v timeout >/dev/null 2>&1; then
+		timeout "$H7_START_TIMEOUT" sh -c "$cmd </dev/null >>$H7_LOG/$name.out 2>&1"
+		rc=$?
+	else
+		# EdgeOS may not ship timeout(1); bound the start with a wait loop.
+		sh -c "$cmd </dev/null >>$H7_LOG/$name.out 2>&1" &
+		child=$!
+		i=0
+		while kill -0 "$child" 2>/dev/null && [ "$i" -lt "$H7_START_TIMEOUT" ]; do
+			sleep 1
+			i=$((i + 1))
+		done
+		if kill -0 "$child" 2>/dev/null; then
+			kill "$child" 2>/dev/null || true
+			rc=124
+		else
+			wait "$child"
+			rc=$?
+		fi
+	fi
 	if [ "$rc" -ne 0 ]; then
 		bad "$name start command rc=$rc"
+		for f in "$H7_LOG/$name.out" "$H7_LOG/$name.log"; do
+			if [ -f "$f" ]; then
+				echo "--- $f ---" >> "$H7_LOG/guard.log"
+				tail -20 "$f" >> "$H7_LOG/guard.log"
+			fi
+		done
 		return 1
 	fi
 	pid=$(pid_of "$name")
@@ -176,6 +215,7 @@ start_one() {
 	while [ "$i" -lt "$H7_READY_TIMEOUT" ]; do
 		if ready_check "$name"; then
 			measure "$name" "$pid" ready
+			probe_resources "post-ready-$name"
 			ok "$name ready (pid=$pid)"
 			return 0
 		fi
@@ -269,6 +309,7 @@ ok "management listeners reachable before startup"
 
 for name in $H7_DAEMONS; do
 	beat
+	probe_resources "pre-start-$name"
 	if ! start_one "$name"; then
 		rollback
 		echo "failed" > "$H7_STATE"
@@ -288,6 +329,7 @@ for name in $H7_DAEMONS; do
 done
 
 echo "running" > "$H7_STATE"
+probe_resources "all-ready"
 ok "all daemons ready"
 measure_all() {
 	for name in $H7_DAEMONS; do

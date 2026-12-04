@@ -42,7 +42,7 @@ UDP_X86 = REPO / ".work" / "h4" / "tools" / "udp6"
 MODULE_SHA = "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
 MODULE_SIZE = 19452
 BASELINE_CONFIG = (
-    "92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd")
+    "d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2")
 FRR_IMAGE = "evpn-frr-lab:10.7.1"
 NAME = "h7opt"
 

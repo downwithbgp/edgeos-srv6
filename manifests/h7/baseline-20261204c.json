@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0",
+  "kind": "h7p-production-baseline",
+  "captured_at": "2026-12-04T13:05:03Z",
+  "assignment": "H7-P physical dynamic service qualification and rolling production baseline",
+  "accepted": true,
+  "acceptance_basis": "The 2026-12-04 assignment is the standing physical-development authorization. This is a third legitimate legacyless production transaction observed during the Option C campaign; the external configuration is preserved and not reverted.",
+  "previous_baseline": {
+    "config_sha256": "1076f39d99dcee4185a903ae684e845435a12794e743ad77715ed666f9f27a28",
+    "backup_path": null,
+    "note": "the immediate predecessor was not backed up by the external actor; the last available backup pre-b2 is the older de58ca99 config",
+    "status": "historical; preserved unchanged"
+  },
+  "config": {
+    "path": "/config/config.boot",
+    "sha256": "d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2",
+    "size_bytes": 52110,
+    "mtime_utc": "2026-12-04T13:05:03Z",
+    "backup": {
+      "path": "/config/config.boot.pre-b2-20261204T122106Z",
+      "sha256": "de58ca9955423d733c7d5a84f8f80f1c73751e66191c6bab4947fc681089a2cc",
+      "size_bytes": 52097,
+      "note": "older than the immediate predecessor"
+    },
+    "legacyless_delta": {
+      "kind": "firewall-and-k8s-prefix-list",
+      "items": [
+        {
+          "location": "ipv6-name WANv6_LOCAL",
+          "change": "removed the old public-IPv6 HTTP/HTTPS rule 30",
+          "destination": "one WAN host address (withheld)"
+        },
+        {
+          "location": "ipv6-name WANv6_LOCAL, rule 31",
+          "change": "retained the dedicated-Gateway HTTP/HTTPS rule"
+        },
+        {
+          "location": "firewall prefix-list, rule 35",
+          "change": "retained the K8S public Legacyless VIP entry"
+        }
+      ],
+      "srv6_related": false,
+      "routing_related": false,
+      "underlay_related": false,
+      "compatible": true
+    }
+  },
+  "target": {
+    "model": "EdgeRouter X (ER-e50)",
+    "firmware": "EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407",
+    "kernel": "4.14.54-UBNT",
+    "boot_id": "d21c8d75-6051-44a9-b1fa-8ec92f25c802",
+    "uptime_seconds_at_capture": 34050,
+    "rebooted": false,
+    "management_reachable": true
+  },
+  "routing": {
+    "ipv4_default": "present via eth0",
+    "ipv6_default": "present via eth0",
+    "underlay": {
+      "name": "vxlan900",
+      "state": "UP",
+      "address": "fd42:900::1/64",
+      "peer_address": "fd42:900::2 (controller host)"
+    },
+    "seg6local_or_proto99_routes": 0,
+    "experimental_sessions_present": false
+  },
+  "bgp": {
+    "vendor_daemon": "vendor bgpd on port 179; untouched",
+    "neighbor_addresses": "withheld",
+    "experimental_sessions_present": false
+  },
+  "vxlan": {
+    "vxlan900": "UP (experimental underlay)",
+    "vxlan41913": "UP (Route64 IPv6 transit)",
+    "evpn_instance_state": "absent"
+  },
+  "sadr_policy": {
+    "policy_routing_rules": 0,
+    "table_41913_routes": 0,
+    "sadr_service_state": "absent"
+  },
+  "firewall": {
+    "h7_frr_chains": 0,
+    "legacyless_rules": "dedicated-Gateway WANv6_LOCAL rule 31 and K8S prefix-list rule 35; the old rule 30 was removed",
+    "production_chains": "unchanged apart from the legacyless entries"
+  },
+  "packages": [
+    {"name": "edgeos-srv6", "version": "0.1.8", "state": "rc"},
+    {"name": "edgeos-srv6-kmod", "version": "0.1.8", "state": "rc"},
+    {"name": "edgeos-vxlan", "version": "0.3.0+edgeos3.0.1.e50", "state": "ii"},
+    {"name": "edgeos-vxlan-kmod", "version": "0.3.0+edgeos3.0.1.e50", "state": "ii"}
+  ],
+  "frr_runtime": {
+    "installed_runtime_prefix": "absent",
+    "note": "no FRR runtime is installed between campaigns"
+  },
+  "resources": {
+    "mem_total_kb": 253192,
+    "mem_available_kb": 110092,
+    "swap_total_kb": 0,
+    "load1_at_capture": 1.75,
+    "load5_at_capture": 1.77,
+    "load15_at_capture": 1.84,
+    "root_filesystem_available_kb": 121836,
+    "admission_gate_for_campaign": {
+      "mem_available_min_kb": 100000,
+      "load1_max": 3.0,
+      "tmp_available_min_kb": 20000
+    }
+  },
+  "residual_experiment_state": {
+    "srv6_core_module": 0,
+    "seg6local_or_proto99_routes": 0,
+    "h7_frr_chains": 0,
+    "edgeos_frr_runtime": "absent",
+    "sr0_anchor": "absent",
+    "experiment_files": [],
+    "note": "the drift was detected during the Option C campaign; the harness withdrew all experiment-owned state and preserved the external configuration"
+  },
+  "compatibility_verdict": {
+    "verdict": "PASS",
+    "reasons": [
+      "the delta is a legacyless firewall/K8S prefix-list change; it does not touch SRv6, segment-routing, edgeos-frr, the underlay or routing",
+      "the experimental underlay vxlan900 is up with its expected fd42:900::/64 address",
+      "the vendor BGP daemon and production routing are running and were not modified",
+      "no srv6_core module, seg6local route, H7 chain, FRR runtime or sr0 anchor remains",
+      "memory (110 MB available) and load (1.75/1.77) satisfy the campaign gate"
+    ],
+    "conflicts": [],
+    "conclusion": "compatible; preserve the external configuration and resume physical work on this baseline"
+  },
+  "drift_record": {
+    "detected_at": "2026-12-04T13:05:03Z",
+    "during": "Option C campaign",
+    "handling": "experiment traffic stopped with the campaign; experiment-owned state removed; external configuration preserved; no obsolete configuration restored",
+    "new_gate": "per-phase drift checks and a stability window in the Option C harness"
+  },
+  "historical_evidence": {
+    "receive_matrix": "22/22 PASS on de58ca99",
+    "lifecycle": "44/44 PASS on de58ca99",
+    "option_c": "40/53 on the 1076f39d baseline, invalidated mid-run by this external drift; rerun on d5dc3a0b",
+    "old_physical_boundary": "26/26 PASS on 92aaf640",
+    "old_physical_option_a": "46/46 PASS on 92aaf640",
+    "policy": "historical evidence is preserved; no unrelated matrix is repeated"
+  }
+}

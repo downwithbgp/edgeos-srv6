@@ -1,0 +1,159 @@
+{
+  "schema_version": "1.0",
+  "kind": "h7p-production-baseline",
+  "captured_at": "2026-12-04T11:38:37Z",
+  "assignment": "H7-P physical dynamic service qualification and rolling production baseline",
+  "accepted": true,
+  "acceptance_basis": "The 2026-12-04 assignment is the standing physical-development authorization. Acceptance is a technical compatibility verdict, not a second approval gate.",
+  "previous_baseline": {
+    "config_sha256": "92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd",
+    "status": "historical; not reverted"
+  },
+  "config": {
+    "path": "/config/config.boot",
+    "sha256": "de58ca9955423d733c7d5a84f8f80f1c73751e66191c6bab4947fc681089a2cc",
+    "size_bytes": 52097,
+    "mtime_utc": "2026-12-04T04:47:00Z",
+    "backup": {
+      "path": "/config/config.boot.pre-legacyless-20261204T044522Z",
+      "sha256": "92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd",
+      "size_bytes": 51840
+    },
+    "legacyless_delta": {
+      "kind": "firewall-rule",
+      "location": "ipv6-name WANv6_LOCAL, rule 30",
+      "action": "accept",
+      "protocol": "tcp",
+      "ports": [80, 443],
+      "destination": "one WAN host address (withheld)",
+      "srv6_related": false,
+      "routing_related": false,
+      "compatible": true
+    }
+  },
+  "target": {
+    "model": "EdgeRouter X (ER-e50)",
+    "firmware": "EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407",
+    "kernel": "4.14.54-UBNT",
+    "kernel_build": "#1 SMP Wed Sep 24 14:13:28 UTC 2025 mips",
+    "debian": "9.13",
+    "boot_id": "d21c8d75-6051-44a9-b1fa-8ec92f25c802",
+    "uptime_seconds_at_capture": 29655,
+    "management_reachable": true,
+    "management_plane": "SSH and HTTP responsive; vendor routing processes untouched"
+  },
+  "interfaces": {
+    "wan": ["eth0"],
+    "lan": ["switch0", "switch0.8", "switch0.9", "switch0.15", "switch0.46", "switch0.65", "switch0.200", "switch0.405", "switch0.990"],
+    "tunnels": ["tun0"],
+    "experimental_underlay": {
+      "name": "vxlan900",
+      "state": "UP",
+      "address": "fd42:900::1/64",
+      "peer_address": "fd42:900::2 (controller host)",
+      "mtu": 1430
+    },
+    "route64_transit": {
+      "name": "vxlan41913",
+      "state": "UP",
+      "address": "provider IPv6 address (withheld)",
+      "mtu": 1450
+    },
+    "link_state": "eth2/eth3 no carrier; all production L2/L3 interfaces expected"
+  },
+  "routing": {
+    "ipv4_default": "present via eth0, proto zebra",
+    "ipv4_connected_count": 8,
+    "ipv6_default": "present via eth0, proto ra",
+    "ipv6_route_count_table_all": 110,
+    "ipv6_policy_rules": ["0: local", "32766: main"],
+    "seg6local_or_proto99_routes": 0,
+    "unreachable_production_route": "present (provider-assigned, expected)",
+    "experimental_locators_installed": false
+  },
+  "bgp": {
+    "local_as": 65000,
+    "neighbors": 2,
+    "established": 1,
+    "active": 1,
+    "vendor_daemon": "vendor bgpd on port 179; untouched",
+    "neighbor_addresses": "withheld",
+    "experimental_sessions_present": false
+  },
+  "vxlan": {
+    "vxlan900": "UP (experimental underlay)",
+    "vxlan41913": "UP (Route64 IPv6 transit)",
+    "fdb_entries": "only permanent/self entries; no learned EVPN tenant state",
+    "evpn_instance_state": "absent"
+  },
+  "sadr_policy": {
+    "policy_routing_rules": 0,
+    "table_41913_routes": 0,
+    "sadr_service_state": "absent",
+    "note": "no SADR or policy-routing state beyond the default local/main rules"
+  },
+  "dns": {
+    "resolvers_present": 2,
+    "search_domain_present": true,
+    "addresses": "withheld",
+    "note": "resolver configuration unchanged from the historical baseline"
+  },
+  "firewall": {
+    "ipv6_filter_chains": ["VYATTA_FW_*", "WANv6_*", "LANv6_IN", "MGMTv6_IN", "K8Sv6_*", "SERVERv6_IN", "USERv6_IN", "GUESTv6_IN", "IOTv6_IN", "HEv6_*"],
+    "h7_frr_chains": 0,
+    "ipv4_nat_and_forwarding": "present, production unchanged",
+    "legacyless_rule": "WANv6_LOCAL rule 30, TCP 80/443 to one WAN host"
+  },
+  "packages": [
+    {"name": "edgeos-srv6", "version": "0.1.8", "state": "rc", "note": "config files only; not installed"},
+    {"name": "edgeos-srv6-kmod", "version": "0.1.8", "state": "rc", "note": "config files only; not installed"},
+    {"name": "edgeos-vxlan", "version": "0.3.0+edgeos3.0.1.e50", "state": "ii"},
+    {"name": "edgeos-vxlan-kmod", "version": "0.3.0+edgeos3.0.1.e50", "state": "ii"}
+  ],
+  "frr_runtime": {
+    "installed_runtime_prefix": "absent",
+    "note": "/usr/lib/edgeos-frr is not present; the physical campaign stages the qualified 10.7.1 runtime under its own tree and removes it"
+  },
+  "resources": {
+    "mem_total_kb": 253192,
+    "mem_available_kb": 120408,
+    "swap_total_kb": 0,
+    "load1": 1.37,
+    "load5": 1.52,
+    "load15": 1.42,
+    "root_filesystem_available_kb": 121651,
+    "tmpfs_available_kb": 126054,
+    "admission_gate_for_campaign": {
+      "mem_available_min_kb": 100000,
+      "load1_max": 2.0,
+      "tmp_available_min_kb": 20000
+    }
+  },
+  "residual_experiment_state": {
+    "srv6_core_module": 0,
+    "seg6local_or_proto99_routes": 0,
+    "h7_frr_chains": 0,
+    "edgeos_frr_runtime": "absent",
+    "experiment_files": [],
+    "removed_under_lock": ["/tmp/h7opt-rx.py (previous H7 receiver script, experiment-owned)"],
+    "note": "no residual experimental state remains after the locked cleanup"
+  },
+  "historical_baselines": {
+    "old_config_sha256": "92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd",
+    "old_physical_boundary": "26/26 PASS (old baseline)",
+    "old_physical_option_a": "46/46 PASS (old baseline)",
+    "policy": "historical evidence is preserved and not retroactively changed"
+  },
+  "compatibility_verdict": {
+    "verdict": "PASS",
+    "reasons": [
+      "the legacyless delta is one WANv6_LOCAL firewall rule and does not touch SRv6, segment-routing, edgeos-frr, the underlay, or routing",
+      "the experimental underlay vxlan900 is up with its expected fd42:900::/64 address",
+      "the vendor BGP daemon and production routing are running and were not modified",
+      "no srv6_core module, seg6local route, H7 chain, or FRR runtime remains",
+      "memory (120 MB available), disk (118 MB free), and load (1.37) satisfy the campaign admission gate"
+    ],
+    "conflicts": [],
+    "conclusion": "compatible with safe execution; proceed under the assignment authorization"
+  }
+}

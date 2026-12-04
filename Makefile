@@ -30,6 +30,7 @@ check:
 	@python3 scripts/ci/check-sr-iv-b-manifests.py
 	@python3 scripts/ci/check-h3-manifests.py
 	@python3 scripts/ci/check-h4-manifests.py
+	@python3 scripts/ci/check-h7-manifests.py
 	@sh test/h4/test-h4-ping6.sh
 	@python3 scripts/h4/test_physical_session.py
 	@python3 scripts/h4/test_checkpoint_contract.py
@@ -40,6 +41,7 @@ check:
 	@python3 test/h6/test_h6.py
 	@python3 test/h6/test_package.py
 	@python3 test/h7/test_frr_boundary.py
+	@python3 test/h7/test_physical_lock.py
 	@python3 scripts/h3/test-compare-invariants.py
 	@python3 scripts/ci/check-publication.py
 	@python3 scripts/ci/check-licenses.py

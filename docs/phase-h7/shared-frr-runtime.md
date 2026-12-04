@@ -135,3 +135,24 @@ silently substitute a different dataplane.
 No simultaneous H7+EVPN physical coexistence run was executed in this
 session; RAM/CPU headroom for both instances on the ER-X remains a physical
 gate.
+
+
+## 10. Off-device coexistence execution (2026-12-04)
+
+`scripts/h7/coexistence_lab.py` executed the combined H7/EVPN preparation
+off-device: **11/11 PASS**. Evidence:
+[`../../manifests/h7/evidence/h7p-coexistence-lab.log`](../../manifests/h7/evidence/h7p-coexistence-lab.log).
+
+- The shared runtime manifest is
+  `package-version=10.7.1+edgeos3.0.1.e50-1`, `frr-version=10.7.1`,
+  target profile `er-x-edgeos3.0.1-4.14.54-UBNT-mipsel`; it matches the
+  EVPN package dependency exactly. The lifecycle hold tool is present
+  (SHA-256 `e1367e43…`).
+- The two pathspaces `h7` and `evpn0` have separate configs, run
+  directories, PID/VTY sockets and BGP listeners (1179 and 1180; no
+  vendor port 179). The configurations are distinct.
+- Measured RSS: h7 41,536 kB, evpn0 34,836 kB, combined 76,372 kB. The
+  combined plus a 30 MB margin (106,372 kB) fits inside the observed
+  110,092 kB available on the ER-X, but physical simultaneous activation
+  remains a gate, not an executed result. One runtime, two pathspaces;
+  no second FRR copy.

@@ -55,9 +55,13 @@ class PlanTests(unittest.TestCase):
     def test_inner_chain_accepts_registered_service_only(self):
         p = fb.plan(CFG)
         accepts = [r for r in p["inner"] if r[-1] == "ACCEPT"]
-        self.assertEqual(len(accepts), 1)
-        self.assertIn("2001:db8:bb::/64", " ".join(accepts[0]))
-        self.assertEqual(p["inner"][-1][-1], "DROP")
+        self.assertEqual(len(accepts), 2)  # underlay + trust interface
+        self.assertTrue(all("2001:db8:bb::/64" in " ".join(a)
+                            for a in accepts))
+        drops = [r for r in p["inner"] if r[-1] == "DROP"]
+        self.assertEqual(len(drops), 2)
+        self.assertTrue(any("-i eth0" in " ".join(d) for d in drops))
+        self.assertTrue(any("-i eth1" in " ".join(d) for d in drops))
 
     def test_every_rule_carries_the_ownership_marker(self):
         p = fb.plan(CFG)
@@ -169,6 +173,52 @@ class WithdrawTests(unittest.TestCase):
         res = fb.scan_conflicts(Scan(installed=False), CFG, None)
         self.assertFalse(res["ok"])
         self.assertEqual(res["findings"][0]["prefix"], "2001:db8:300::9/128")
+
+
+class RefreshTests(unittest.TestCase):
+    def test_refresh_requires_owned_state(self):
+        import tempfile
+        fake = WithdrawTests.Fake(installed=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            old = fb.STATE
+            fb.STATE = Path(tmp) / "state.json"
+            try:
+                res = fb.refresh(fake, CFG)
+            finally:
+                fb.STATE = old
+        self.assertFalse(res["ok"])
+        self.assertIn("no owned boundary state", res["error"])
+
+    def test_refresh_rejects_a_domain_change(self):
+        import tempfile
+        fake = WithdrawTests.Fake(installed=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            old = fb.STATE
+            fb.STATE = Path(tmp) / "state.json"
+            try:
+                fb.STATE.write_text(json.dumps({"key": {"domain": "other"}}))
+                res = fb.refresh(fake, CFG)
+            finally:
+                fb.STATE = old
+        self.assertFalse(res["ok"])
+        self.assertIn("change the boundary domain", res["error"])
+
+    def test_refresh_refuses_to_unregister_an_installed_sid(self):
+        import tempfile
+        fake = WithdrawTests.Fake(installed=True)
+        prior = dict(fb.state_key(CFG))
+        prior["sids"] = ["2001:db8:300::9"]
+        new_cfg = dict(CFG, sids=["2001:db8:300::1"])
+        with tempfile.TemporaryDirectory() as tmp:
+            old = fb.STATE
+            fb.STATE = Path(tmp) / "state.json"
+            try:
+                fb.STATE.write_text(json.dumps({"key": prior}))
+                res = fb.refresh(fake, new_cfg)
+            finally:
+                fb.STATE = old
+        self.assertFalse(res["ok"])
+        self.assertIn("cannot unregister installed SIDs", res["error"])
 
 
 if __name__ == "__main__":

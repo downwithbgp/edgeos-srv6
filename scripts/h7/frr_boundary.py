@@ -222,16 +222,18 @@ def plan(cfg: dict) -> dict:
     # Decapsulated service traffic is accepted only for registered prefixes;
     # the experimental underlay stays default-deny inside the FRR domain.
     devices = cfg.get("service_devices", {})
-    for svc in cfg.get("service_prefixes", []):
-        svc = str(_prefix(svc))
-        dev = devices.get(svc)
-        if dev:
-            out["inner"].append(rule(
-                "-A", I, "-i", ul, "-d", svc, "-o", dev, "-j", "ACCEPT"))
-        else:
-            out["inner"].append(rule(
-                "-A", I, "-i", ul, "-d", svc, "-j", "ACCEPT"))
-    out["inner"].append(rule("-A", I, "-i", ul, "-j", "DROP"))
+    for ing in ings:
+        for svc in cfg.get("service_prefixes", []):
+            svc = str(_prefix(svc))
+            dev = devices.get(svc)
+            if dev:
+                out["inner"].append(rule(
+                    "-A", I, "-i", ing, "-d", svc, "-o", dev,
+                    "-j", "ACCEPT"))
+            else:
+                out["inner"].append(rule(
+                    "-A", I, "-i", ing, "-d", svc, "-j", "ACCEPT"))
+        out["inner"].append(rule("-A", I, "-i", ing, "-j", "DROP"))
     out["jumps"] += [
         rule("-t", "mangle", "-I", "PREROUTING", "1", "-j", B),
         rule("-I", "FORWARD", "1", "-j", I),
@@ -313,6 +315,67 @@ def install(ex, cfg: dict) -> dict:
     STATE.write_text(json.dumps(
         {"key": state_key(cfg), "installed": time.time(),
          "verified": v["ok"]}, indent=2) + "\n")
+    return v
+
+
+def _domain_key(cfg: dict) -> dict:
+    return {k: cfg.get(k) for k in
+            ("domain", "underlay", "locator", "trust_sources",
+             "trust_interfaces", "service_prefixes", "rate_limit")}
+
+
+def refresh(ex, cfg: dict) -> dict:
+    """Register a new SID set without flushing the default-drop boundary.
+
+    The locator-wide DROP rules and the chain jumps stay in place.  New
+    per-SID LIMIT/ACCEPT rules are inserted at the top of the boundary
+    chain; old per-SID rules are removed only after the new ones are in
+    place.  A SID that is still installed in the kernel cannot be
+    unregistered, so the refresh fails closed.
+    """
+    if not STATE.exists():
+        return {"ok": False, "error": "no owned boundary state to refresh"}
+    try:
+        prior = json.loads(STATE.read_text()).get("key") or {}
+    except (ValueError, json.JSONDecodeError):
+        return {"ok": False, "error": "unreadable owned boundary state"}
+    if _domain_key(prior) != _domain_key(cfg):
+        return {"ok": False,
+                "error": "refresh would change the boundary domain"}
+    new_sids = [str(_prefix(s, host=True)) for s in cfg["sids"]]
+    old_sids = [str(_prefix(s, host=True)) for s in prior.get("sids", [])]
+    removed = [s for s in old_sids if s not in new_sids]
+    still = [s for s in removed if sid_installed(ex, s)]
+    if still:
+        return {"ok": False, "error": "cannot unregister installed SIDs",
+                "sids": still}
+    for table, chain in (("mangle", B), ("mangle", L), ("filter", I)):
+        if not chain_exists(ex, table, chain):
+            return {"ok": False, "error": f"missing chain {chain}"}
+    p = plan(cfg)
+    fresh = [s for s in new_sids if s not in old_sids]
+    new_rules = [spec for spec in p["boundary"]
+                 if "-s" in spec and any(s in spec for s in fresh)]
+    # Insert in reverse so the plan order (LIMIT then ACCEPT) is preserved
+    # at the top of the chain, ahead of the locator default-drop.
+    for spec in reversed(new_rules):
+        argv = ["-t", "mangle", "-I", B, "1"] + spec[4:]
+        rc, out = ex.run(["ip6tables"] + argv)
+        if rc != 0:
+            return {"ok": False, "error": f"refresh rule failed {argv}: {out}"}
+    if removed:
+        rc, out = ex.run(["ip6tables", "-t", "mangle", "-S", B])
+        for line in out.splitlines():
+            if not line.startswith("-A ") or MARK not in line:
+                continue
+            if any(s in line for s in removed):
+                spec = shlex.split(line)
+                spec[0] = "-D"
+                ex.run(["ip6tables", "-t", "mangle"] + spec)
+    v = verify(ex, cfg)
+    STATE.write_text(json.dumps(
+        {"key": state_key(cfg), "installed": time.time(),
+         "verified": v["ok"], "refresh": True}, indent=2) + "\n")
     return v
 
 
@@ -492,8 +555,8 @@ def native_status(ex) -> dict | None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["install", "verify", "withdraw",
-                                        "scan", "show"])
+    ap.add_argument("command", choices=["install", "refresh", "verify",
+                                        "withdraw", "scan", "show"])
     ap.add_argument("--config", required=True)
     ap.add_argument("--netns")
     ap.add_argument("--ssh")
@@ -507,6 +570,8 @@ def main() -> int:
     validate(cfg, native)
     if args.command == "install":
         res = install(ex, cfg)
+    elif args.command == "refresh":
+        res = refresh(ex, cfg)
     elif args.command == "verify":
         res = verify(ex, cfg)
     elif args.command == "withdraw":

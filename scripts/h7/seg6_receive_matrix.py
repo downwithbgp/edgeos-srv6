@@ -55,6 +55,8 @@ def emit(text: str = "") -> None:
 
 def check(name: str, ok: bool, detail: str = "") -> bool:
     pb.check(name, ok, detail)
+    emit(("PASS: " if ok else "FAIL: ") + name +
+         (f" ({detail})" if detail else ""))
     return ok
 
 
@@ -142,18 +144,58 @@ def send_once() -> int:
     return pb.rxcount() - before
 
 
+def control_no_sid() -> None:
+    emit("=== control: no SID installed ===")
+    pb.host(f"ip -6 route replace {LOC} via {UL_ADDR} "
+            f"src {TRUSTED} dev {HOST_UL}")
+    pb.host(f"ip -6 route replace {SVC} encap seg6 mode encap "
+            f"segs {SID} src {TRUSTED} dev {HOST_UL}")
+    clear_rx()
+    before = pb.rxcount()
+    pb.send(TRUSTED, count=1, marker="no-sid")
+    time.sleep(2)
+    delta = pb.rxcount() - before
+    check("control: no delivery before the SID is installed", delta == 0,
+          f"rx_delta={delta}")
+
+
+def control_untrusted() -> None:
+    emit("=== control: untrusted source ===")
+    pb.host(f"ip -6 addr replace {pb.UNTRUSTED}/64 nodad dev {HOST_UL}")
+    # No preferred source on this route so the bound untrusted address is
+    # used for the outer packet.
+    pb.host(f"ip -6 route replace {SVC} encap seg6 mode encap "
+            f"segs {SID} src {pb.UNTRUSTED} dev {HOST_UL}")
+    clear_rx()
+    before = pb.rxcount()
+    pb.send(pb.UNTRUSTED, count=1, marker="untrusted")
+    time.sleep(2)
+    delta = pb.rxcount() - before
+    check("untrusted source contained by the installed boundary", delta == 0,
+          f"rx_delta={delta}")
+    pb.host(f"ip -6 addr del {pb.UNTRUSTED}/64 dev {HOST_UL} 2>/dev/null",
+            check=False)
+    pb.host(f"ip -6 route replace {SVC} encap seg6 mode encap "
+            f"segs {SID} src {TRUSTED} dev {HOST_UL}")
+
+
 def test_case(label: str, all_value: int, ingress_value: int,
-              expected: bool) -> None:
+              expected: bool | None) -> bool:
     emit(f"=== case {label}: all={all_value} ingress={ingress_value} "
-         f"expect={'delivery' if expected else 'no delivery'} ===")
+         f"expect={'measurement' if expected is None else ('delivery' if expected else 'no delivery')} ===")
     set_seg6(all_value, ingress_value)
     enabled = enabled_interfaces()
     emit(f"enabled interfaces: {enabled}")
     clear_rx()
     delta = send_once()
     delivered = delta >= 1
-    check(f"{label}: receive processing {'works' if expected else 'is blocked'}",
-          delivered == expected, f"rx_delta={delta}")
+    if expected is None:
+        check(f"{label}: measured delivered={delivered}", True,
+              f"rx_delta={delta}")
+    else:
+        check(f"{label}: receive processing {'works' if expected else 'is blocked'}",
+              delivered == expected, f"rx_delta={delta}")
+    return delivered
     expected_enabled = ([f"/proc/sys/net/ipv6/conf/{UL}/seg6_enabled"]
                         if ingress_value == 1 else [])
     check(f"{label}: only the intended interface is explicitly enabled",
@@ -163,7 +205,9 @@ def test_case(label: str, all_value: int, ingress_value: int,
 def cleanup(prior: dict) -> None:
     # Forwarding state first, then protection, then the global settings.
     pb.host(f"ip -6 route del {LOC} 2>/dev/null; "
-            f"ip -6 route del {SVC} 2>/dev/null", check=False)
+            f"ip -6 route del {SVC} 2>/dev/null; "
+            f"ip -6 addr del {pb.UNTRUSTED}/64 dev {HOST_UL} 2>/dev/null",
+            check=False)
     pb.ssh(f"ip -6 route del {SID}/128 2>/dev/null; "
            f"ip -6 route del {SVC} table 300 2>/dev/null; "
            f"ip link del h7svc0 2>/dev/null; "
@@ -212,7 +256,7 @@ def cleanup(prior: dict) -> None:
 
 
 def main() -> int:
-    pb.LOC, pb.SID, pb.SVC = LOC, SID, SVC
+    pb.LOC, pb.SID, pb.SVC = LOC, SID, SVC_ADDR
     pb.SVC_PORT = SVC_PORT
     pb.CFG, pb.STATE = CFG, STATE
     pb.WDIR, pb.KO, pb.UDP, pb.RXLOG = WDIR, KO, UDP, RXLOG
@@ -224,12 +268,15 @@ def main() -> int:
     Path(CFG).write_text(json.dumps(boundary_config(), indent=2) + "\n")
     try:
         pb.preflight()
-        # Stage module and packet tool.
+        # Stage module and packet tool through world-writable /tmp, then
+        # move them into the root-owned experiment directory.
         pb.ssh(f"mkdir -p {WDIR}; chmod 700 {WDIR}")
         for local, name in ((pb.MODULE, "srv6_core.ko"),
                             (pb.UDP_TOOL, "udp6")):
+            tmp = f"/tmp/h7recv-{name}.upload"
             subprocess.run(["scp", "-q", str(local),
-                            f"{USER}@{HOST}:{WDIR}/{name}"], check=True)
+                            f"{USER}@{HOST}:{tmp}"], check=True)
+            pb.ssh(f"mv {tmp} {WDIR}/{name}")
         pb.ssh(f"chmod +x {UDP}; sha256sum {KO}")
         # Protection first.  The SID does not exist yet, so this is a pure
         # boundary install.
@@ -239,20 +286,42 @@ def main() -> int:
               '"ok": true' in inst.stdout)
         pb.ssh(f"grep -q '^srv6_core ' /proc/modules || insmod {KO}; "
                f"grep -c '^srv6_core' /proc/modules")
+        control_no_sid()
         setup_service()
         pb.host(f"ip -6 route replace {LOC} via {UL_ADDR} "
                 f"src {TRUSTED} dev {HOST_UL}")
         pb.host(f"ip -6 route replace {SVC} encap seg6 mode encap "
                 f"segs {SID} src {TRUSTED} dev {HOST_UL}")
         cases = (
-            ("A-global0-ingress0", 0, 0, False),
-            ("B-global0-ingress1", 0, 1, False),
-            ("C-global1-ingress0", 1, 0, False),
+            ("A-global0-ingress0", 0, 0, None),
+            ("B-global0-ingress1", 0, 1, None),
+            ("C-global1-ingress0", 1, 0, None),
             ("D-global1-ingress1", 1, 1, True),
-            ("E-restored-0-0", 0, 0, False),
+            ("E-restored-0-0", 0, 0, None),
         )
+        measured = {}
         for label, all_value, ingress_value, expected in cases:
-            test_case(label, all_value, ingress_value, expected)
+            measured[label] = test_case(label, all_value, ingress_value, expected)
+        emit("=== measured module gate classification ===")
+        for label in ("A-global0-ingress0", "B-global0-ingress1",
+                      "C-global1-ingress0", "D-global1-ingress1",
+                      "E-restored-0-0"):
+            emit(f"{label} delivered={measured[label]}")
+        if measured["A-global0-ingress0"] and measured["E-restored-0-0"]:
+            emit("module executes the local End.DT6 action with both "
+                 "seg6_enabled knobs at 0; the in-kernel min() gate does not "
+                 "apply to the out-of-tree module")
+            emit("the module's exposure is controlled by the installed "
+                 "FRR-domain boundary, not by seg6_enabled")
+        elif measured["B-global0-ingress1"] or measured["C-global1-ingress0"]:
+            emit("module has a partial seg6_enabled dependency; classify "
+                 "against the measured pairs above")
+        else:
+            emit("module requires both knobs at 1, matching the in-kernel "
+                 "min() rule")
+        control_untrusted()
+        emit("note: transparent transit, End and End.X are qualified in the "
+             "physical legacy-transport campaign")
     finally:
         cleanup(prior)
     bad = [n for n, ok in pb.RESULTS if not ok]

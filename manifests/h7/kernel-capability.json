@@ -152,6 +152,36 @@
       "frozen_kernel_status": "blocked",
       "evidence": "manifests/h7/evidence/h9-modern-rfc9252.log; H7-D investigation",
       "notes": "modern FRR per-VRF VPNv6 service SID path qualified off-device; frozen ER-X kernel lacks VRF/End.DT46, so the physical service plane remains global-table/native-static"
+    },
+    {
+      "id": "srv6-receive-gate",
+      "status": "physical-matrix-pass",
+      "evidence": "h9-seg6-receive-matrix.log",
+      "notes": "the out-of-tree module executes classic End.DT6 with all=0 and ingress=0; seg6_enabled does not gate the module; the boundary is the exposure control"
+    },
+    {
+      "id": "frr-lifecycle-physical",
+      "status": "pass",
+      "evidence": "h7p-physical-lifecycle.log",
+      "notes": "44/44; sequential readiness, per-daemon metrics, aggregate peak RSS 32.7 MB, watchdog release without SSH"
+    },
+    {
+      "id": "dynamic-global-table-service",
+      "status": "physical-control-plane-partial",
+      "evidence": "h7p-physical-option-c.log",
+      "notes": "dynamic SID, End.DT6 table 254 (main), Prefix-SID/Remote SID, filters and containment; peer encap/data plane blocked by an inaccessible next hop; no VPN/VRF claim"
+    },
+    {
+      "id": "shared-runtime-coexistence",
+      "status": "offdevice-pass",
+      "evidence": "h7p-coexistence-lab.log",
+      "notes": "one runtime 10.7.1+edgeos3.0.1.e50-1; separate h7/evpn0 pathspaces; 11/11"
+    },
+    {
+      "id": "physical-legacy-transport",
+      "status": "offdevice-only",
+      "evidence": "h9-legacy-transport.log",
+      "notes": "49/49 off-device; physical targeted run not executed"
     }
   ],
   "netlink_attributes": {
