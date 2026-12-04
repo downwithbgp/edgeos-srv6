@@ -33,6 +33,7 @@ check:
 	@python3 scripts/ci/check-h4-manifests.py
 	@python3 scripts/ci/check-h7-manifests.py
 	@python3 scripts/ci/check-h8-manifests.py
+	@python3 scripts/ci/check-h8-ii-manifests.py
 	@python3 scripts/ci/check-release-manifests.py
 	@sh test/h4/test-h4-ping6.sh
 	@python3 scripts/h4/test_physical_session.py

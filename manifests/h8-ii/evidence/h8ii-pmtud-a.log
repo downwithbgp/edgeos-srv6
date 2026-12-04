@@ -1,0 +1,75 @@
+H8-II PMTUD condition A (2026-12-04T17:31:35Z)
+host=jayne kernel=6.8.0-149-generic image=evpn-frr-lab:10.7.1
+D2_GUARD=BUSY: RECOVERY:D2-RECOVERY-REQUIRED
+=== ROUTE/MTU STATE ===
+GWA_SID
+2001:db8:a1:0:1:: from ::  encap seg6local action End.DT6 table 100 dev sr0 src 2001:db8:a1::1 metric 1024 pref medium
+GWA_SERVICE
+2001:db8:100::1 from :: via 2001:db8:dd::1 dev eth0 src 2001:db8:dd::11 metric 1024 pref medium
+GWB_SID
+2001:db8:a1:0:1:: from :: via 2001:db8:dd::11 dev eth0 src 2001:db8:dd::12 metric 1024 pref medium
+CLIENT_SERVICE
+2001:db8:100::1 from :: via 2001:db8:200::fe dev c0r src 2001:db8:200::1 metric 1024 pref medium
+CLIENT_MTU
+
+GWB_ENCAP
+2001:db8:100::/64  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:1:: ] via 2001:db8:dd::11 dev eth0 metric 1024 pref medium
+GWA_ENCAP
+2001:db8:200::/64  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via 2001:db8:dd::12 dev eth0 metric 1024 pref medium
+LINK_GWA
+2: eth0@if3958: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default
+    link/ether e2:fd:c5:c2:24:bd brd ff:ff:ff:ff:ff:ff link-netnsid 0 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+LINK_GWB
+2: eth0@if3959: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP mode DEFAULT group default
+    link/ether 7e:25:d4:2e:98:ac brd ff:ff:ff:ff:ff:ff link-netnsid 0 promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535
+    veth addrgenmode eui64 numtxqueues 20 numrxqueues 20 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536
+=== SIZES AND CAPTURES ===
+PING_1200
+PING 2001:db8:100::1 (2001:db8:100::1) 1200 data bytes
+1208 bytes from 2001:db8:100::1: icmp_seq=1 ttl=63 time=0.459 ms
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.459/0.459/0.459/0.000 ms
+PING_1400
+PING 2001:db8:100::1 (2001:db8:100::1) 1400 data bytes
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+CAPTURE_CLIENT
+17:31:42.332867 IP6 (hlim 1, next-header Options (0) payload length: 56) fe80::f0a6:2ff:fe7e:84d5 > ff02::16: HBH (rtalert: 0x0000) (padn) [icmp6 sum ok] ICMP6, multicast listener report v2, 2 group record(s) [gaddr ff02::1:ff00:1 to_ex, 0 source(s)] [gaddr ff02::1:ff7e:84d5 to_ex, 0 source(s)]
+17:31:42.453026 IP6 (hlim 1, next-header Options (0) payload length: 96) fe80::ac41:18ff:fe5e:f2d7 > ff02::16: HBH (rtalert: 0x0000) (padn) [icmp6 sum ok] ICMP6, multicast listener report v2, 4 group record(s) [gaddr ff02::1:ff5e:f2d7 to_ex, 0 source(s)] [gaddr ff02::1:ff00:0 to_ex, 0 source(s)] [gaddr ff02::1:ff00:fe to_ex, 0 source(s)] [gaddr ff02::2 to_ex, 0 source(s)]
+17:31:43.028869 IP6 (hlim 1, next-header Options (0) payload length: 96) fe80::ac41:18ff:fe5e:f2d7 > ff02::16: HBH (rtalert: 0x0000) (padn) [icmp6 sum ok] ICMP6, multicast listener report v2, 4 group record(s) [gaddr ff02::1:ff5e:f2d7 to_ex, 0 source(s)] [gaddr ff02::1:ff00:0 to_ex, 0 source(s)] [gaddr ff02::1:ff00:fe to_ex, 0 source(s)] [gaddr ff02::2 to_ex, 0 source(s)]
+17:31:46.228892 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::f0a6:2ff:fe7e:84d5 > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+	  source link-address option (1), length 8 (1): f2:a6:02:7e:84:d5
+17:31:50.647119 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:200::1 > ff02::1:ff00:fe: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:200::fe
+	  source link-address option (1), length 8 (1): f2:a6:02:7e:84:d5
+17:31:50.647180 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:200::fe > 2001:db8:200::1: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:200::fe, Flags [router, solicited, override]
+	  destination link-address option (2), length 8 (1): ae:41:18:5e:f2:d7
+17:31:50.647191 IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 106, seq 1
+17:31:50.647520 IP6 (flowlabel 0x96a03, hlim 63, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 106, seq 1
+17:31:50.763076 IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1408) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 114, seq 1
+CAPTURE_GWB
+17:31:45.638713 IP6 (flowlabel 0x85997, hlim 255, next-header UDP (17) payload length: 173) fe80::fc71:ceff:fed7:77b7.5353 > ff02::fb.5353: [bad udp cksum 0x413e -> 0xb53b!] 0*- [0q] 5/0/0 _services._dns-sd._udp.local. PTR _afpovertcp._tcp.local., _afpovertcp._tcp.local. PTR USBMIDI9 Dev._afpovertcp._tcp.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0, jayne.local. (Cache flush) AAAA fe80::fc71:ceff:fed7:77b7 (165)
+17:31:46.312560 IP6 (flowlabel 0x85997, hlim 255, next-header UDP (17) payload length: 208) fe80::fc71:ceff:fed7:77b7.5353 > ff02::fb.5353: [bad udp cksum 0x4161 -> 0x5de2!] 0*- [0q] 4/0/0 USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", jayne.local. (Cache flush) AAAA fe80::fc71:ceff:fed7:77b7, 7.b.7.7.7.d.e.f.f.f.e.c.1.7.c.f.0.0.0.0.0.0.0.0.0.0.0.0.0.8.e.f.ip6.arpa. (Cache flush) PTR jayne.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0 (200)
+17:31:50.647248 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::12 > ff02::1:ff00:11: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:dd::11
+	  source link-address option (1), length 8 (1): 7e:25:d4:2e:98:ac
+17:31:50.647370 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::11 > 2001:db8:dd::12: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:dd::11, Flags [router, solicited, override]
+	  destination link-address option (2), length 8 (1): e2:fd:c5:c2:24:bd
+17:31:50.647380 IP6 (flowlabel 0x00859, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 106, seq 1
+17:31:50.647510 IP6 (flowlabel 0x96a03, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0x96a03, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 106, seq 1
+CAPTURE_GWA
+17:31:50.647271 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::12 > ff02::1:ff00:11: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:dd::11
+	  source link-address option (1), length 8 (1): 7e:25:d4:2e:98:ac
+17:31:50.647364 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::11 > 2001:db8:dd::12: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:dd::11, Flags [router, solicited, override]
+	  destination link-address option (2), length 8 (1): e2:fd:c5:c2:24:bd
+17:31:50.647385 IP6 (flowlabel 0x00859, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 106, seq 1
+17:31:50.647505 IP6 (flowlabel 0x96a03, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0x96a03, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 106, seq 1
+=== CLASSIFICATION ===
+CLIENT_PTB=False GWB_PTB=False OUTER_1400=False
+PASS: the fitting 1200-byte DF probe delivers
+PASS: the oversized 1400-byte DF probe does not deliver
+PASS: the oversized outer packet is not emitted (headend drop)
+FAIL: an ICMPv6 PTB is observed at the client
+H8II_PMTUD_A_RESULT pass=3 fail=1

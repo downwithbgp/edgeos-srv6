@@ -43,7 +43,8 @@ TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
 TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
                       "manifests/h7/", "docs/phase-h7/", "scripts/h7/",
                       "manifests/h8/", "docs/phase-h8/", "spec/h8/",
-                      "scripts/h8/",
+                      "manifests/h8-ii/", "docs/phase-h8-ii/",
+                      "spec/h8-ii/", "scripts/h8/",
                       "scripts/ci/check-publication.py",
                       "spec/h6/", "docs/phase-h6/", "examples/h6/",
                       "src/h6/", "test/h6/", "scripts/h6/",
@@ -133,7 +134,9 @@ def classify(rule: str, match: str, path: str = "") -> bool:
             # H7 lab BGP router identifiers; not deployment addressing.
             return True
         if path.startswith(("manifests/h8/", "docs/phase-h8/",
-                            "spec/h8/", "scripts/h8/",
+                            "spec/h8/", "manifests/h8-ii/",
+                            "docs/phase-h8-ii/", "spec/h8-ii/",
+                            "scripts/h8/",
                             "scripts/ci/check-publication.py")) and str(addr) in {
                 "10.0.0.1", "10.0.0.2", "10.0.0.3", "10.0.0.4",
                 "10.0.0.5"}:

@@ -34,6 +34,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | H6-P3 | [`phase-h6-p3/`](phase-h6-p3/) — targeted native-product closure: direct multi-segment, bidirectional TCP, decoy non-delivery, service-table isolation, aggregate limiter and status/withdrawal **PASS**; H6-P remains PARTIAL; reboot/security residuals |
 | H7 | [`phase-h7/`](phase-h7/) — H7-P executed and published: receive matrix 22/22 physical, resource-aware lifecycle 44/44 physical, Option C 45/55 physical (allocation/advertisement/containment PASS; TCP/UDP forwarding and restart recovery FAIL), modern RFC 9252 43/43 off-device, legacy transport 49/49 off-device, shared-runtime ownership/lifecycle 26/26 off-device; see the [consolidated qualification report](phase-h7/qualification-report-h7p.md) |
 | H8 | [`phase-h8/`](phase-h8/) — first off-device IPv6-only two-site SRv6 service fabric: core fabric 53/54, real Cilium BGP advertisement/import PASS, full Cilium data path NOT_TESTED, MTU/PMTUD PARTIAL (PTB not observed), ER-X selective participation evaluated with provenance |
+| H8-II | [`phase-h8-ii/`](phase-h8-ii/) — real Cilium one-cluster application datapath **31/31 PASS** (TCP/UDP through site PE, VPNv6 and SRv6); PMTUD conditions A/B **FAIL** (missing ICMPv6 PTB at the sender; drop at the SRv6 headend egress); two-site/lifecycle/application-MTU **NOT_TESTED** |
 
 ## Release preparation
 
@@ -70,6 +71,7 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | H7 | [`../spec/h7/requirements.md`](../spec/h7/requirements.md) | [`../spec/h7/design.md`](../spec/h7/design.md) | [`../spec/h7/tasks.md`](../spec/h7/tasks.md) |
 | H7-P | — | — | [`../spec/h7-p/tasks.md`](../spec/h7-p/tasks.md) |
 | H8 | [`../spec/h8/requirements.md`](../spec/h8/requirements.md) | [`../spec/h8/design.md`](../spec/h8/design.md) | [`../spec/h8/tasks.md`](../spec/h8/tasks.md) |
+| H8-II | — | — | [`../spec/h8-ii/tasks.md`](../spec/h8-ii/tasks.md) |
 
 ## Manifests
 

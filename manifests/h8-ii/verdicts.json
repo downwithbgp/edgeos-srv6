@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "phase": "H8-II",
+  "status": "first-increment-executed-off-device",
+  "base_commit": "36b203332e6313e5256931589164aa9fc65d7951",
+  "date": "2026-12-04",
+  "datapath": {
+    "evidence": "manifests/h8-ii/evidence/h8ii-cilium-datapath.log",
+    "result_line": "H8II_CILIUM_DATAPATH_RESULT pass=31 fail=0",
+    "pass": 31,
+    "fail": 0,
+    "verdict": "PASS",
+    "vip": "2001:db8:500::/128",
+    "source_behavior": "backend sees a pod-network source; consumer sees the VIP; Cilium IPTables IPv6 masquerading + native routing",
+    "manual_remote_service_route": false
+  },
+  "pmtud": {
+    "evidence_a": "manifests/h8-ii/evidence/h8ii-pmtud-a.log",
+    "evidence_b": "manifests/h8-ii/evidence/h8ii-pmtud-b.log",
+    "result_a": "H8II_PMTUD_A_RESULT pass=3 fail=1",
+    "result_b": "H8II_PMTUD_B_RESULT pass=3 fail=1",
+    "verdict": "FAIL",
+    "conditions": {
+      "A": "headend egress MTU exceeded; 1400-byte DF probe dropped; no ICMPv6 PTB at the client",
+      "B": "not independently evaluable; the same headend drop occurs before the transit"
+    },
+    "first_failing_transition": "SRv6 headend encapsulation/egress: the 1512-byte outer packet is dropped before leaving the headend and no ICMPv6 PTB is generated for the original sender",
+    "capture_artifact": false,
+    "inner_1400_payload_bytes": 1408,
+    "outer_1200_payload_bytes": 1272,
+    "srv6_overhead_bytes": 64
+  },
+  "verdicts": {
+    "control_plane": "PASS",
+    "dataplane": "PASS",
+    "source_behavior": "PASS",
+    "application_recovery": "NOT_TESTED",
+    "pmtud": "FAIL",
+    "two_site": "NOT_TESTED",
+    "isolation": "NOT_TESTED",
+    "application_mtu": "NOT_TESTED"
+  },
+  "deferred": {
+    "two_site": "second IPv6 cluster/PE, bidirectional connectivity and PE-level isolation not executed in this increment",
+    "lifecycle": "service deletion/restoration, endpoint policy, Cilium/PE restart and locator withdrawal not executed",
+    "application_mtu": "TCP/UDP boundary and underlay MTU reduction not executed; blocked by the PMTUD defect",
+    "erx_optional_integration": "no physical mutation while D2 RECOVERY_REQUIRED"
+  },
+  "historical_h8": {
+    "preserved": true,
+    "fabric_result": "53/54 PASS",
+    "cilium_full_service_path": "NOT_TESTED"
+  },
+  "boundaries": {
+    "production_cluster_used": false,
+    "production_routing_used": false,
+    "public_service_exposed": false,
+    "physical_erx_contacted": false,
+    "ipv4_nat64_dns64_data_plane": false,
+    "management_plane_ipv4_used": true,
+    "d2_recovery_required": true,
+    "tag_release_merge": false,
+    "production_deployment": false,
+    "security_waiver": false
+  }
+}

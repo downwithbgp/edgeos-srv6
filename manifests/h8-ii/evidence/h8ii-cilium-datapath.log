@@ -1,0 +1,351 @@
+H8-II one-cluster real Cilium datapath (2026-12-04T17:07:40Z)
+host=jayne kernel=6.8.0-149-generic
+KUBECTL_CONTEXT_BEFORE=admin@homelab-k8s
+D2_GUARD=BUSY: RECOVERY:D2-RECOVERY-REQUIRED rc=3
+TOOLS kind=/tmp/reasonix-session-tmp-1543820046/kind kubectl=/usr/local/bin/kubectl cilium=/usr/local/bin/cilium docker=/usr/bin/docker
+KERNEL_CONFIG
+CONFIG_IPV6_SEG6_LWTUNNEL=y
+CONFIG_NET_VRF=m
+PASS: host has VRF and SRv6 LWTUNNEL
+PASS: FRR lab image present (evpn-frr-lab:10.7.1)
+PASS: Python app base image present (python:3.12-slim)
+PASS: site and underlay IPv6 Docker networks created
+KIND_CREATE
+Creating cluster "h8iia" ...
+ • Ensuring node image (kindest/node:v1.31.0) 🖼  ...
+WARNING: Overriding docker network due to KIND_EXPERIMENTAL_DOCKER_NETWORK
+WARNING: Here be dragons! This is not supported currently.
+ ✓ Ensuring node image (kindest/node:v1.31.0) 🖼
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Waiting ≤ 3m0s for control-plane = Ready ⏳  ...
+ ✗ Waiting ≤ 3m0s for control-plane = Ready ⏳
+ • WARNING: Timed out waiting for Ready ⚠️
+Set kubectl context to "kind-h8iia"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-h8iia
+
+Thanks for using kind! 😊
+KIND_NODE name=h8iia-control-plane ipv6=2001:db8:e7a1::2
+PASS: kind node has an IPv6 site address (2001:db8:e7a1::2)
+CILIUM_INSTALL
+🔮 Auto-detected Kubernetes kind: kind
+ℹ️  Using Cilium version 1.20.3
+🔮 Auto-detected cluster name: kind-h8iia
+🔮 Auto-detected kube-proxy has been installed
+PASS: Cilium install succeeded
+CILIUM_STATUS
+stermesh-apiserver
+                       hubble-relay
+Cluster Pods:          3/3 managed by Cilium
+Helm chart version:    1.20.3
+Image versions         cilium             quay.io/cilium/cilium:v1.20.3@sha256:95cfa5c2427cc6b452c00908778d0566311f572589284af949d06a013db1a849: 1
+                       cilium-envoy       quay.io/cilium/cilium-envoy:v1.38.6-1791537840-00e749f11f69334c625e53fc1ce2fc6c7f34a51f@sha256:d6c8c0c91954d1885026d82a31b341f37dcd34a4b127fdaf1587e43ddd224cef: 1
+                       cilium-operator    quay.io/cilium/operator-generic:v1.20.3@sha256:efdd8d89d6d8f63d21a065fa2f9e17614a2b3ac9371b221af9355f63829e2dbc: 1
+Warnings:              cilium             cilium-f4thh    5 endpoints are not ready
+[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[A[2K[33m    /¯¯\
+[36m /¯¯[33m\__/[32m¯¯\[0m    Cilium:             [32mOK[0m
+[36m \__[31m/¯¯\[32m__/[0m    Operator:           [32mOK[0m
+[32m /¯¯[31m\__/[35m¯¯\[0m    Envoy DaemonSet:    [32mOK[0m
+[32m \__[34m/¯¯\[35m__/[0m    Hubble Relay:       [36mdisabled[0m
+[34m[34m[34m    \__/[0m       ClusterMesh:        [36mdisabled[0m
+
+DaemonSet              cilium                   Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+DaemonSet              cilium-envoy             Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Deployment             cilium-operator          Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Containers:            cilium                   Running: [32m1[0m
+                       cilium-envoy             Running: [32m1[0m
+                       cilium-operator          Running: [32m1[0m
+                       clustermesh-apiserver
+                       hubble-relay
+Cluster Pods:          3/3 managed by Cilium
+Helm chart version:    1.20.3
+Image versions         cilium             quay.io/cilium/cilium:v1.20.3@sha256:95cfa5c2427cc6b452c00908778d0566311f572589284af949d06a013db1a849: 1
+                       cilium-envoy       quay.io/cilium/cilium-envoy:v1.38.6-1791537840-00e749f11f69334c625e53fc1ce2fc6c7f34a51f@sha256:d6c8c0c91954d1885026d82a31b341f37dcd34a4b127fdaf1587e43ddd224cef: 1
+                       cilium-operator    quay.io/cilium/operator-generic:v1.20.3@sha256:efdd8d89d6d8f63d21a065fa2f9e17614a2b3ac9371b221af9355f63829e2dbc: 1
+PASS: Cilium agent ready
+PASS: Kubernetes API ready endpoint
+PASS: kind node Ready (NAME                  STATUS   ROLES           AGE     VERSION
+h8iia-control-plane   Ready    control-plane   4m18s   v1.31.0)
+APP_BUILD
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 123B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 917B done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#5 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#5 DONE 0.1s
+
+#6 [2/2] COPY server.py /app/server.py
+#6 CACHED
+
+#7 exporting to image
+#7 exporting layers done
+#7 exporting manifest sha256:7c4a911cac192caa593751870cbfc546bf82a1417d44e43e2a96e8272ae784fd 0.0s done
+#7 exporting config sha256:e0221ae6482dddfde872c33db348e38e65b4cbcfac67db1c1644d06b60902ec0 done
+#7 exporting attestation manifest sha256:8f5af57d71166c5641383e5e88df8b14cdaf6b67fae52d2138450f0d91a56f3d
+#7 exporting attestation manifest sha256:8f5af57d71166c5641383e5e88df8b14cdaf6b67fae52d2138450f0d91a56f3d 0.1s done
+#7 exporting manifest list sha256:742b68da605226a0a92cc81c063a76fa8fa034ce1edab8143843fd7b6c34f0c4 0.0s done
+#7 naming to docker.io/library/h8-app:1 done
+#7 unpacking to docker.io/library/h8-app:1 0.0s done
+#7 DONE 0.3s
+PASS: application image built
+APP_LOAD
+Image: "h8-app:1" with ID "sha256:742b68da605226a0a92cc81c063a76fa8fa034ce1edab8143843fd7b6c34f0c4" not yet present on node "h8iia-control-plane", loading...
+PASS: application image loaded into kind
+K8S_APPLY
+deployment.apps/h8-app created
+service/h8-lb created
+ciliumloadbalancerippool.cilium.io/h8-pool created
+ciliumbgpadvertisement.cilium.io/h8-service created
+ciliumbgppeerconfig.cilium.io/h8-peer created
+ciliumbgpclusterconfig.cilium.io/h8-bgp created
+PASS: Kubernetes objects applied
+APP_ROLLOUT
+Waiting for deployment "h8-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "h8-app" successfully rolled out
+PASS: application deployment ready
+VIP 2001:db8:500::
+PASS: Cilium LB IPAM allocated an IPv6 VIP (2001:db8:500::)
+GWA_LINKS lo eth0@if3899 eth1@if3900
+GWB_LINKS lo eth0@if3901
+=== CONTROL PLANE ===
+GWA_CILIUM_BGP
+BGP router identifier 10.0.0.1, local AS number 65001 VRF vrf10 vrf-id 4
+BGP table version 2
+RIB entries 2, using 320 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor         V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:e7a1::2 4      65100         3         5        2    0    0 00:00:01            1        2 N/A
+
+Total number of neighbors 1
+PASS: GWA VRF red BGP session to Cilium established
+PASS: GWA/GWB VPNv6 session established (cvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::12 4      65002         6         6        1    0    0 00:01:32            1        2 N/A
+
+Total number of neighbors 1)
+PASS: GWB VPNv6 session established (cvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::11 4      65001         6         6        2    0    0 00:01:33            1        2 N/A
+
+Total number of neighbors 1)
+GWA_VRF_BGP_VIP
+BGP routing table entry for 2001:db8:500::/128, version 2
+Paths: (2 available, best #1, vrf vrf10)
+  Advertised to peers:
+  2001:db8:e7a1::2
+  65100
+    2001:db8:e7a1::2 from 2001:db8:e7a1::2 (224.149.64.86)
+      Origin IGP, valid, external, best (First path received)
+      Last update: Fri Dec  4 17:14:27 2026
+  Local
+    :: (inaccessible, import-check enabled) from :: (10.0.0.1)
+      Origin IGP, metric 0, weight 32768, invalid, sourced, local
+      Last update: Fri Dec  4 17:12:50 2026
+    Characteristics:
+      BGPID: 10.0.0.1
+PASS: GWA VRF red learns the Cilium VIP
+GWA_VPN_VIP
+BGP routing table entry for 65001:100:2001:db8:500::/128, version 1
+not allocated
+Paths: (2 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::12
+  65100
+    2001:db8:e7a1::2 from :: (10.0.0.1) vrf vrf10(4) announce-nh-self
+      Origin IGP, valid, sourced, local, best (First path received)
+      Extended Community: RT:65001:100
+      Originator: 10.0.0.1
+      Remote labels: 16
+      Remote SID: 2001:db8:a1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 17:14:28 2026
+  Local
+    :: (inaccessible, import-check enabled) from :: (10.0.0.1) vrf vrf10(4) announce-nh-self
+      Origin IGP, metric 0, weight 32768, invalid, sourced, local
+      Extended Community: RT:65001:100
+      Originator: 10.0.0.1
+      Remote labels: 16
+      Remote SID: 2001:db8:a1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 17:14:28 2026
+    Characteristics:
+      BGPID: 10.0.0.1
+PASS: GWA exports the VIP into VPNv6 with a SID
+GWB_VPN_VIP
+BGP routing table entry for 65001:100:2001:db8:500::/128, version 1
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::11
+  65001 65100
+    2001:db8:ff::11 (metric 1024) from 2001:db8:ff::11 (10.0.0.1)
+      Origin IGP, valid, external, best (First path received)
+      Extended Community: RT:65001:100
+      Remote labels: 16
+      Remote SID: 2001:db8:a1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 17:14:28 2026
+PASS: GWB imports the VIP VPNv6 route with a remote SID
+GWB_VIP_ENCAP
+2001:db8:500:: nhid 18  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:1:: ] via fe80::98b4:80ff:fef9:4c17 dev eth0 proto bgp metric 20 pref medium
+PASS: GWB installs a dynamic SRv6 encapsulation for the VIP
+GWA_CONSUMER_ROUTE
+2001:db8:200::/64 nhid 17  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via fe80::c014:37ff:fe35:507e dev eth1 proto bgp metric 20 pref medium
+PASS: GWA installs the return encapsulation for the consumer (2001:db8:200::/64 nhid 17  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via fe80::c014:37ff:fe35:507e dev eth1 proto bgp metric 20 pref medium)
+GWB_VPN_CONSUMER
+BGP routing table entry for 65002:100:2001:db8:200::/64, version 2
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::11
+  Local
+    :: from :: (10.0.0.2) vrf vrf10(3) announce-nh-self
+      Origin incomplete, metric 0, weight 32768, valid, sourced, local, best (First path received)
+      Extended Community: RT:65002:100
+      Originator: 10.0.0.2
+      Remote labels: 16
+      Remote SID: 2001:db8:b1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 17:12:56 2026
+PASS: GWB exports the consumer prefix into VPNv6
+GWA_VRF_CONSUMER
+BGP routing table entry for 2001:db8:200::/64, version 1
+Paths: (1 available, best #1, vrf vrf10)
+  Advertised to peers:
+  2001:db8:e7a1::2
+  Imported from 65002:100:2001:db8:200::/64
+  65002
+    2001:db8:ff::12 (metric 1024) from :: (10.0.0.1) vrf default(0) announce-nh-self
+      Origin incomplete, metric 0, valid, sourced, local, best (First path received)
+      Extended Community: RT:65002:100
+      Remote labels: 16
+      Remote SID: 2001:db8:b1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 17:12:57 2026
+PASS: GWA VRF red learns the consumer prefix
+NODE_CONSUMER_ROUTE
+2001:db8:200::/64 via 2001:db8:e7a1::100 dev eth0 metric 1024 pref medium
+PASS: kind node has the client-side return/steering route
+=== APPLICATION DATA PLANE ===
+UDP REPLY 2001:db8:500:: UDP-ACK:H8II-UDP:h8-app-789d98b699-hh9q7
+PASS: UDP delivery to the Kubernetes backend and return
+TCP REPLY TCP-ACK:H8II-TCP:h8-app-789d98b699-hh9q7
+PASS: TCP delivery to the Kubernetes backend and return
+APP_LOGS
+TCP 2001:db8:e7a2::e23b 33672
+TCP 2001:db8:e7a2::e23b 33680
+TCP 2001:db8:e7a2::e23b 33682
+TCP 2001:db8:e7a2::e23b 38094
+TCP 2001:db8:e7a2::e23b 38104
+TCP 2001:db8:e7a2::e23b 38110
+TCP 2001:db8:e7a2::e23b 38118
+TCP 2001:db8:e7a2::e23b 38124
+TCP 2001:db8:e7a2::e23b 48102
+TCP 2001:db8:e7a2::e23b 48114
+TCP 2001:db8:e7a2::e23b 48118
+TCP 2001:db8:e7a2::e23b 48126
+TCP 2001:db8:e7a2::e23b 48140
+TCP 2001:db8:e7a2::e23b 41510
+TCP 2001:db8:e7a2::e23b 41512
+TCP 2001:db8:e7a2::e23b 41518
+TCP 2001:db8:e7a2::e23b 41522
+TCP 2001:db8:e7a2::e23b 41528
+UDP 2001:db8:e7a2::e23b 47115 H8II-UDP
+TCP 2001:db8:e7a2::e23b 18933 H8II-TCP
+APP_PODS
+NAME                      READY   STATUS    RESTARTS   AGE    IP                    NODE                  NOMINATED NODE   READINESS GATES
+h8-app-789d98b699-hh9q7   1/1     Running   0          111s   2001:db8:e7a2::c335   h8iia-control-plane   <none>           <none>
+APP_ADDRS
+2001:db8:e7a2::c335
+PASS: backend logged the application markers
+PASS: backend source is translated (consumer source not visible)
+=== PACKET TRACES AND SOURCE BEHAVIOR ===
+TCPDUMP_GWB 124 tcpdump -i c0r -n -c 8 -U ip6
+132 tcpdump -i eth0 -n -c 8 -U -v ip6
+TCPDUMP_GWA 424 tcpdump -i eth1 -n -c 8 -U -v ip6
+432 tcpdump -i eth0 -n -c 8 -U -v ip6
+TCPDUMP_CONS 124 tcpdump -i c0r -n -c 8 -U ip6
+132 tcpdump -i eth0 -n -c 8 -U -v ip6
+TRACE_UDP REPLY 2001:db8:500:: UDP-ACK:TRACE-UDP:h8-app-789d98b699-hh9q7
+TRACE_CONSUMER
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on c0r, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+17:14:36.385829 IP6 2001:db8:200::1.41644 > 2001:db8:500::.8080: UDP, length 9
+17:14:36.386906 IP6 2001:db8:500::.8080 > 2001:db8:200::1.41644: UDP, length 41
+17:14:36.852878 IP6 fe80::1474:71ff:fe95:9045 > 2001:db8:200::1: ICMP6, neighbor solicitation, who has 2001:db8:200::1, length 32
+17:14:36.853002 IP6 2001:db8:200::1 > fe80::1474:71ff:fe95:9045: ICMP6, neighbor advertisement, tgt is 2001:db8:200::1, length 24
+17:14:36.852936 IP6 fe80::1474:71ff:fe95:9045 > fe80::bc9d:2bff:fe0d:a070: ICMP6, neighbor solicitation, who has fe80::bc9d:2bff:fe0d:a070, length 32
+17:14:36.853024 IP6 fe80::bc9d:2bff:fe0d:a070 > fe80::1474:71ff:fe95:9045: ICMP6, neighbor advertisement, tgt is fe80::bc9d:2bff:fe0d:a070, length 24
+
+6 packets captured
+6 packets received by filter
+0 packets dropped by kernel
+TRACE_GWB_UNDERLAY
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+17:14:36.385913 IP6 (flowlabel 0x49872, hlim 63, next-header Routing (43) payload length: 81) 2001:db8:ff::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x49872, hlim 64, next-header UDP (17) payload length: 17) 2001:db8:200::1.41644 > 2001:db8:500::.8080: [bad udp cksum 0x6295 -> 0x5b15!] UDP, length 9
+17:14:36.386881 IP6 (flowlabel 0xfb9a3, hlim 62, next-header Routing (43) payload length: 113) 2001:db8:ff::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0xfb9a3, hlim 63, next-header UDP (17) payload length: 49) 2001:db8:500::.8080 > 2001:db8:200::1.41644: [bad udp cksum 0x62b5 -> 0xd855!] UDP, length 41
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+TRACE_GWA_UNDERLAY
+tcpdump: listening on eth1, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+17:14:36.385935 IP6 (flowlabel 0x49872, hlim 63, next-header Routing (43) payload length: 81) 2001:db8:ff::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x49872, hlim 64, next-header UDP (17) payload length: 17) 2001:db8:200::1.41644 > 2001:db8:500::.8080: [bad udp cksum 0x6295 -> 0x5b15!] UDP, length 9
+17:14:36.386766 IP6 (flowlabel 0xfb9a3, hlim 62, next-header Routing (43) payload length: 113) 2001:db8:ff::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0xfb9a3, hlim 63, next-header UDP (17) payload length: 49) 2001:db8:500::.8080 > 2001:db8:200::1.41644: [bad udp cksum 0x62b5 -> 0xd855!] UDP, length 41
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+TRACE_GWA_SITE
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+17:14:36.385975 IP6 (flowlabel 0x49872, hlim 63, next-header UDP (17) payload length: 17) 2001:db8:200::1.41644 > 2001:db8:500::.8080: [bad udp cksum 0x6295 -> 0x5b15!] UDP, length 9
+17:14:36.386713 IP6 (flowlabel 0xfb9a3, hlim 63, next-header UDP (17) payload length: 49) 2001:db8:500::.8080 > 2001:db8:200::1.41644: [bad udp cksum 0x62b5 -> 0xd855!] UDP, length 41
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+TRACE_NODE
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+PASS: underlay capture carries the SRv6 service SID
+APP_SOURCE_LOGS
+TCP 2001:db8:e7a2::e23b 41522
+TCP 2001:db8:e7a2::e23b 41528
+UDP 2001:db8:e7a2::e23b 47115 H8II-UDP
+TCP 2001:db8:e7a2::e23b 18933 H8II-TCP
+TCP 2001:db8:e7a2::e23b 55864
+TCP 2001:db8:e7a2::e23b 55868
+UDP 2001:db8:e7a2::e23b 15149 TRACE-UDP
+TCP 2001:db8:e7a2::e23b 55878
+TCP 2001:db8:e7a2::e23b 55886
+TCP 2001:db8:e7a2::e23b 55888
+PASS: application logged a peer address for the traced request
+CILIUM_CONFIG
+
+CILIUM_STATUS
+IPAM:                   , IPv6: 6/18446744073709551614 allocated from 2001:db8:e7a2::/64
+IPv6 BIG TCP:           Disabled
+Routing:                Network: Native   Host: Legacy
+Masquerading:           IPTables [IPv4: Disabled, IPv6: Enabled]
+Clock Source for BPF:   ktime
+BPF Maps:   dynamic sizing: on (ratio: 0.002500)
+  IPv6 masquerading agent       16384
+  IPv6 service                  65536
+  IPv6 service backend          65536
+  IPv6 service reverse NAT      65536
+H8II_CILIUM_DATAPATH_RESULT pass=31 fail=0
