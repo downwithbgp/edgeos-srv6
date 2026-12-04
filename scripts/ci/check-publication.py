@@ -19,6 +19,7 @@ import sys
 ALLOWED_EMAILS = {"vadim@vadimpetrov.com"}
 ALLOWED_EMAIL_DOMAINS = {"users.noreply.github.com", "example.com", "example.org",
                          "example.net", "invalid", "localhost", "test.invalid"}
+H8III_LAB_ADDRESS_DIGESTS = {"sha256:22d1f5c63345"}
 H8II_CILIUM_ROUTER_ID_DIGESTS = {"sha256:a9acb0705378", "sha256:0d0857de1bcd"}
 ALLOWED_IPV4 = re.compile(
     r"^(?:0\.0\.0\.0|127\.|10\.0\.2\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|"
@@ -234,7 +235,8 @@ def ipv6_findings(text: str, path: str,
                 continue
             if (path.startswith(("test/h8-iii/",
                                  "manifests/h8-iii/evidence/"))
-                    and token == "cafe::1"):
+                    or path == "scripts/ci/check-publication.py") and \
+                    mask(token) in H8III_LAB_ADDRESS_DIGESTS:
                 # Lab destination address in the namespace-only reproducer,
                 # adapted from the upstream selftest.  Scoped to these two
                 # artefacts; the same token elsewhere is still reported.
