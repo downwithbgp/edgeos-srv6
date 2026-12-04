@@ -20,6 +20,7 @@ check:
 	@python3 -m py_compile scripts/h6p2/*.py
 	@python3 -m py_compile scripts/h6p3/*.py
 	@python3 -m py_compile scripts/h7/*.py
+	@python3 -m py_compile scripts/h7/helpers/*.py
 	@for f in scripts/h7/*.sh scripts/h7/scenarios/*.sh scripts/h7/helpers/*.sh; do bash -n "$$f"; done
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
@@ -44,7 +45,7 @@ check:
 	@python3 scripts/ci/check-licenses.py
 	@python3 scripts/ci/check-docs.py
 	@if command -v shellcheck >/dev/null 2>&1; then \
-		shellcheck -x scripts/research/*.sh research/probes/sr6-module/*.sh 2>/dev/null || true; \
+		shellcheck -x scripts/research/*.sh research/probes/sr6-module/*.sh scripts/h7/*.sh scripts/h7/scenarios/*.sh scripts/h7/helpers/*.sh 2>/dev/null || true; \
 	fi
 	@git diff --check
 	@git diff --cached --check

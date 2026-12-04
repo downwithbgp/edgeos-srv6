@@ -2,8 +2,11 @@
 
 Status: **PHYSICAL BOUNDARY PASS (26/26); PHYSICAL OPTION A PASS (46/46);
 H7-B EXECUTED (19/0/1); H7-C OFF-DEVICE restart FAIL SUPERSEDED BY THE
-PHYSICAL RESTART PASS; LEGACY TRANSPORT NOT RE-EXECUTED THIS SESSION;
-MODERN RFC 9252 SERVICE-SID PATH NOT DEMONSTRATED; ROUTER RESTORED.**
+PHYSICAL RESTART PASS; MODERN RFC 9252 43/43 OFF-DEVICE (CONTINUATION 2);
+LEGACY TRANSPORT 49/49 OFF-DEVICE (CONTINUATION 2); OPTION C 17/17
+OFF-DEVICE; LIFECYCLE 23/23 OFF-DEVICE; INCIDENT UNDETERMINED; PRODUCTION
+BASELINE CHANGED DURING THE SESSION; OLD PHYSICAL VERDICTS SCOPED TO THE OLD
+BASELINE.**
 
 This record continues [`results.md`](results.md) from published HEAD
 `adbc158`. H6-P3 and H7-A are accepted within their recorded scopes. H5 and
@@ -165,3 +168,58 @@ The off-device H7-C restart FAIL is superseded by the physical restart pass
 RFC 9252 VPNv6 service-SID positive control and the legacy transport
 qualification were not re-executed in this session and remain open; no result
 is claimed for them.
+
+## Continuation 2 — 2026-12-04 later session
+
+The following results were executed after the record above. They do not
+retroactively change the 26/26 boundary, 46/46 Option A, H5/H6-P PARTIAL or
+the earlier evidence.
+
+- **Modern RFC 9252 positive control: PASS 43/43 (off-device).** Two FRR
+  10.7.1 PEs on the host kernel exchanged VPNv6 with per-VRF `End.DT6`
+  service SIDs. Both services used the same customer prefixes; red/blue
+  route-target isolation, dynamic ingress encapsulation, bidirectional
+  TCP/UDP, withdrawal/non-delivery, restoration and bgpd restart all passed.
+  The wire capture contains the Prefix-SID attribute (type 40) with the
+  SRv6 L3 Service TLV (type 5) and End.DT6 behavior 18. See
+  [`modern-rfc9252.md`](modern-rfc9252.md) and
+  [`../../manifests/h7/evidence/h9-modern-rfc9252.log`](../../manifests/h7/evidence/h9-modern-rfc9252.log).
+- **Legacy transport: PASS 49/49 (off-device).** A Malta 4.14.54 guest
+  between the two modern PEs carried ordinary IPv6, transparent SRv6,
+  full-length End, End.X, dynamically learned locator reachability and the
+  end-to-end VPNv6 service; the legacy node used no VRF devices. See
+  [`legacy-transport.md`](legacy-transport.md).
+- **FRR startup incident: UNDETERMINED.** Pre-reboot router evidence was
+  unavailable. The measured pre-failure state (67,284 kB `MemAvailable`,
+  load 1.49) and the later clean-boot success (132,316 kB, load 1.77) are
+  recorded without assigning a root cause. See
+  [`frr-startup-incident.md`](frr-startup-incident.md).
+- **Resource-aware lifecycle: PASS 23/23 (off-device).** The guard and local
+  watchdog were exercised with stub daemons: healthy startup, readiness
+  timeout, startup failure, resource refusal, management loss and watchdog
+  containment. See [`lifecycle.md`](lifecycle.md).
+- **Option C: global-table SRv6 service feasibility, PASS 17/17.** FRR 10.7.1 allocated
+  an `End.DT6 table main` SID with `sid export auto`, advertised it in IPv6
+  unicast with `neighbor ... encapsulation-srv6`, and the peer installed the
+  ingress encapsulation dynamically. This is a single global service plane,
+  not VPNv6/VRF isolation. See [`option-c.md`](option-c.md).
+- **SRv6 receive minimum:** the in-kernel `ipv6_srh_rcv()` uses
+  `min(all.seg6_enabled, ingress.seg6_enabled)`, so the in-kernel path needs
+  both values 1. The qualified out-of-tree module executed local End/End.X
+  in the Malta legacy run with only the ingress interfaces at 1 and `all` at
+  its default 0; the exact physical module minimum was not isolated.
+  Route-driven LWT and ordinary transit do not use the gate. The physical
+  receive matrix was blocked by the production baseline change below. See
+  [`seg6-receive.md`](seg6-receive.md).
+- **Shared FRR runtime:** a compatibility contract with `edgeos-evpn` is
+  recorded in [`shared-frr-runtime.md`](shared-frr-runtime.md): one runtime
+  package, separate pathspaces, shared manifest/lifecycle lock/capability
+  probe, separate supervisors.
+- **Production baseline change:** at 2026-12-04 04:47:30 UTC
+  `/config/config.boot` changed from `92aaf640…` to
+  `de58ca99…` with a `pre-legacyless` backup. This was not performed by the
+  H7 session; physical mutation stopped. See
+  [`production-baseline-change.md`](production-baseline-change.md).
+
+The router is not at the old H7 baseline now. Any further physical work must
+re-baseline with the owner.

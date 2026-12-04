@@ -148,9 +148,10 @@
     },
     {
       "id": "bgp-srv6-service",
-      "status": "blocked",
-      "evidence": "H7-D investigation; FRR 10.7.1 bgpd VRF-centric SRv6 service code",
-      "notes": "kernel has no VRF/End.DT46; classic table End.DT6 can be static, not RFC 9252 dynamic service"
+      "status": "supported-off-device",
+      "frozen_kernel_status": "blocked",
+      "evidence": "manifests/h7/evidence/h9-modern-rfc9252.log; H7-D investigation",
+      "notes": "modern FRR per-VRF VPNv6 service SID path qualified off-device; frozen ER-X kernel lacks VRF/End.DT46, so the physical service plane remains global-table/native-static"
     }
   ],
   "netlink_attributes": {
@@ -172,8 +173,8 @@
     "FRR End.X OIF attribute: accepted, not used by 4.14.54 End.X"
   ],
   "blocked": [
-    "RFC 9252 BGP SRv6 service SID signaling with FRR 10.7.1 on a kernel without VRF/End.DT46",
-    "Full VRF/tenant multi-service isolation"
+    "RFC 9252 per-VRF BGP SRv6 service SID on the frozen kernel without VRF/End.DT46",
+    "Full VRF/tenant multi-service isolation on the frozen kernel"
   ],
   "h7_continuation_observations": {
     "modern_kernel_vrf_end_dt46": {
@@ -182,9 +183,9 @@
       "notes": "End.DT46 vrftable 300 dev vrf300 decapsulated and delivered"
     },
     "modern_kernel_table_end_dt6_without_vrf": {
-      "status": "unsupported",
-      "evidence": "disposable container probe; SRH packet arrived, no decapsulation",
-      "notes": "table-based End.DT6 without a VRF is not delivered on kernel 6.8"
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-modern-rfc9252.log; manifests/h7/evidence/h9-option-c-global-table.log",
+      "notes": "table main without a VRF is demonstrated by Option C; table 100/200 with a VRF is demonstrated by the modern reference; the earlier probe lacked the receive gate/routes"
     },
     "legacy_frr_installed_classic_end_dt6": {
       "status": "supported",
@@ -192,14 +193,14 @@
       "notes": "uDT6 flavor installed as classic End.DT6, proto 196, dev sr0"
     },
     "frr_vpnv6_service_sid_control_plane": {
-      "status": "blocked",
-      "evidence": "H7 continuation modern-reference probe",
-      "notes": "correct hierarchy is address-family ipv6 vpn / show bgp ipv6 vpn; the minimal per-VRF config lacked route-target/SID export and VPNv6 exchange; no service SID was allocated; not re-executed this session"
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-modern-rfc9252.log",
+      "notes": "per-VRF sid vpn export auto + export vpn + RD/RT; address-family ipv6 vpn; dynamic import and End.DT6 table 100/200; two overlapping-prefix services; restart"
     },
     "legacy_transport_without_vrf": {
-      "status": "not-tested",
-      "evidence": "H7 transport scenario; plain transit failed first",
-      "notes": "not re-executed this session; the prior failure was in the disposable veth/netns topology before SRv6 processing"
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-legacy-transport.log",
+      "notes": "Malta 4.14.54 transit; transparent SRv6, End, End.X, dynamic locator reachability and end-to-end VPNv6; no VRF devices"
     },
     "legacy_frr_static_end_dt6_physical": {
       "status": "supported",
@@ -215,6 +216,26 @@
       "status": "supported",
       "evidence": "manifests/h7/evidence/h9-physical-boundary.log",
       "notes": "26/26 PASS; trusted delivery, untrusted containment, aggregate limit, fail-closed withdraw, conflict scan, restoration"
+    },
+    "legacy_frr_global_table_service_sid": {
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-option-c-global-table.log",
+      "notes": "sid export auto in global IPv6 unicast; End.DT6 table main; neighbor encapsulation-srv6; dynamic peer ingress encapsulation; single global service namespace, not VPNv6"
+    },
+    "seg6_local_receive_minimum": {
+      "status": "source-level-established",
+      "evidence": "vendor net/ipv6/exthdrs.c ipv6_srh_rcv; H7 physical boundary 26/26",
+      "notes": "in-kernel ipv6_srh_rcv uses min(all.seg6_enabled, ingress.seg6_enabled); the qualified out-of-tree module executes local End/End.X in the Malta run with only the ingress interfaces at 1 and all at its default 0; exact physical module minimum not isolated; route-driven LWT and ordinary transit do not use the gate"
+    },
+    "frr_startup_lifecycle": {
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-frr-lifecycle-lab.log",
+      "notes": "resource gate, sequential readiness, per-daemon measurement, management checks, rollback and local watchdog; 23/23 PASS"
+    },
+    "production_baseline_change": {
+      "status": "observed-not-by-this-session",
+      "evidence": "docs/phase-h7/production-baseline-change.md",
+      "notes": "config hash changed from 92aaf640... to de58ca99... at 2026-12-04T04:47:30Z; physical mutation stopped; old physical verdicts remain scoped to the old baseline"
     }
   }
 }

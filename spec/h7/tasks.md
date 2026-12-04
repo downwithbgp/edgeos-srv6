@@ -1,8 +1,10 @@
 # H7 tasks — off-device integration progression
 
-Status: **H7-A REPRODUCED; H7-B/C EXECUTED (physical Option A 46/46 PASS,
-boundary 26/26 PASS); H7-D BLOCKED; H7-E/F PARTIAL; ROUTER RESTORED; NO
-REBOOT.**
+Status: **H7-A REPRODUCED; H7-B/C PHYSICAL PASS (46/46 Option A, 26/26
+boundary, old baseline); MODERN RFC 9252 43/43 OFF-DEVICE; LEGACY TRANSPORT
+49/49 OFF-DEVICE; OPTION C 17/17 OFF-DEVICE; LIFECYCLE 23/23 OFF-DEVICE;
+PHYSICAL PER-VRF SERVICE SID REMAINS BLOCKED; PRODUCTION BASELINE CHANGED
+DURING THE SESSION; NO NEW PHYSICAL STARTUP OR REBOOT.**
 
 ## Baseline and invariants
 
@@ -99,3 +101,80 @@ REBOOT.**
 - [ ] Option C legacy-compatible service architecture (not executed this
       session).
 - [ ] Reboot campaign (no save/reboot performed).
+
+## Continuation 2 — dynamic service plane and hardening
+
+### FRR startup incident and lifecycle
+
+- [x] Recover and record the available pre-incident evidence.
+- [x] Classify the incident as **UNDETERMINED** (no pre-reboot router logs).
+- [x] Implement a resource gate, sequential start, readiness checks,
+      per-daemon measurements, bounded timeouts, management checks and
+      automatic rollback (`scripts/h7/frr_guard.sh`).
+- [x] Implement an independent local watchdog
+      (`scripts/h7/frr_watchdog.sh`).
+- [x] Test failure handling off-device: 23/23 PASS
+      (`manifests/h7/evidence/h9-frr-lifecycle-lab.log`).
+- [ ] Resume bounded physical multi-daemon startup after re-baselining with
+      the owner and meeting the resumption criteria.
+
+### Modern RFC 9252 positive control
+
+- [x] Build a two-PE IPv6-only topology with FRR 10.7.1.
+- [x] Allocate per-VRF `End.DT6` service SIDs.
+- [x] Exchange VPNv6 UPDATEs with SRv6 L3 Service information.
+- [x] Import remote VPN routes and install ingress encapsulation dynamically.
+- [x] Demonstrate two overlapping-prefix services with RT isolation.
+- [x] Demonstrate bidirectional TCP/UDP, withdrawal/non-delivery, restoration
+      and bgpd restart.
+- [x] Evidence: 43/43 PASS (`manifests/h7/evidence/h9-modern-rfc9252.log`).
+- [ ] Physical per-VRF service SID: still blocked by the frozen kernel's
+      lack of VRF/End.DT46.
+
+### Legacy transport
+
+- [x] Insert the Malta 4.14.54 reference node between the modern PEs.
+- [x] Demonstrate ordinary IPv6 transit and dynamically learned locator
+      reachability.
+- [x] Demonstrate transparent SRv6 forwarding.
+- [x] Demonstrate full-length End and End.X processing.
+- [x] Demonstrate end-to-end VPNv6 service delivery through the legacy node.
+- [x] Verify the legacy node uses no VRF devices.
+- [x] Evidence: 49/49 PASS (`manifests/h7/evidence/h9-legacy-transport.log`).
+
+### Option C feasibility
+
+- [x] Trace the global-table `sid export` path and the `End.DT6 table main`
+      endpoint.
+- [x] Prototype a VRF-less global-table service: SID allocation,
+      Prefix-SID advertisement, dynamic peer encapsulation and UDP delivery.
+- [x] Record the limitation: single global service namespace, no VPNv6/VRF
+      isolation; multi-tenant VPN remains blocked.
+- [ ] Narrow FRR table-mapping change for per-VRF service on a VRF-less
+      kernel: not implemented (feasibility only).
+
+### SRv6 receive exposure
+
+- [x] Inspect the vendor `ipv6_srh_rcv()` receive path.
+- [x] Establish `min(all.seg6_enabled, ingress.seg6_enabled) = 1` as the
+      in-kernel SRH receive minimum; record that the qualified out-of-tree
+      module executes local End/End.X with only the ingress interface at 1.
+- [x] Reconcile the H4 route-driven/reference result with the physical H7
+      result.
+- [x] Record the protection-before-enable ordering and exact restoration.
+- [ ] Physical receive matrix: **NOT EXECUTED** — production baseline changed
+      during the session.
+
+### Shared runtime
+
+- [x] Record the H7/EVPN compatibility contract: one runtime package,
+      separate pathspaces, shared manifest/lock/capability probe, separate
+      supervisors.
+- [ ] Simultaneous H7+EVPN physical coexistence: not executed.
+
+### Publication
+
+- [x] Update the H7 documentation, capability matrix and qualification
+      records.
+- [ ] Run `make check`, package validation, publication audit and applicable
+      CI; commit and push without force to draft PR #1.

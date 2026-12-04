@@ -16,6 +16,15 @@ This page explains the classifications and their evidence.
 - **unqualified** — not yet executed in H7; no claim.
 - **blocked** — the available FRR path requires a kernel capability that the
   frozen target does not have.
+- **supported-off-device** — the behavior was demonstrated in a disposable
+  environment (host kernel and/or Malta reference), not on the physical
+  ER-X.
+- **source-level-established** — the behavior follows from the inspected
+  vendor kernel source and the measured physical 1/1 case; not a new
+  physical matrix.
+- **observed-not-by-this-session** — an operational event recorded by this
+  session but not caused by it.
+- **not-tested** — no executed result; no claim.
 
 ## Matrix summary
 
@@ -35,8 +44,13 @@ This page explains the classifications and their evidence.
 | FRR uDT4/uDT46 | unsupported | FRR interop matrix |
 | FRR uDX6/uDX4/uDX2/uB6ENCAPS | supported | FRR interop matrix |
 | FRR uN/uA | supported | FRR interop matrix |
-| BGP locator reachability | unqualified | FRR `bgpd` present; H7-C planned |
-| BGP SRv6 service SID | blocked | FRR VRF-centric; no VRF/End.DT46 |
+| BGP locator reachability | supported (physical, old baseline) | H7-C physical; Option A 46/46 |
+| BGP SRv6 service SID | supported-off-device; blocked on the frozen kernel | `h9-modern-rfc9252.log`; no VRF/End.DT46 on the ER-X |
+| IPv6 VPNv6 per-VRF service SID | supported-off-device | `h9-modern-rfc9252.log` (43/43) |
+| Global-table SRv6 service SID | supported-off-device | `h9-option-c-global-table.log` (17/17): `End.DT6 table main`, no VRF |
+| SRv6 receive minimum | source-level-established | vendor `ipv6_srh_rcv`; physical boundary 26/26; Malta module evidence |
+| FRR startup lifecycle | supported-off-device | `h9-frr-lifecycle-lab.log` (23/23) |
+| Production baseline | observed-not-by-this-session | config changed from `92aaf640…` to `de58ca99…` during the session |
 
 ## Truth rules
 
@@ -58,9 +72,11 @@ This page explains the classifications and their evidence.
   installed as `End.DT46 vrftable 300 dev vrf300` decapsulates and delivers
   to a VRF-bound receiver (`SO_BINDTODEVICE`). This is the working modern
   egress behavior.
-- **Modern kernel, table End.DT6 without VRF:** the SID is accepted and the
-  encapsulated packet arrives, but no decapsulation/delivery occurs. Do not
-  claim table-based End.DT6 on the modern kernel without a VRF.
+- **Modern kernel, table End.DT6 without VRF:** `End.DT6 table main dev sr0`
+  decapsulates and delivers when the receive gate and the target-table route
+  are present; the Option C prototype demonstrates end-to-end UDP delivery.
+  The earlier probe that saw no decapsulation lacked those prerequisites.
+  Table `100`/`200` with a VRF is demonstrated by the modern reference.
 - **Legacy kernel, table End.DT6:** works (H6-P2/H6-P3/H7-A), including the
   FRR-installed classic End.DT6 SID.
 - **uDT6 flavor:** accepted, silently installed as classic End.DT6; no
@@ -72,3 +88,7 @@ This page explains the classifications and their evidence.
 
 Successful netlink acknowledgement remains insufficient proof: every row above
 is an installed-behavior observation.
+
+The physical 26/26 and 46/46 rows are scoped to the old production baseline;
+the router is no longer at that baseline (see
+[`production-baseline-change.md`](production-baseline-change.md)).

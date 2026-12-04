@@ -1,10 +1,13 @@
 # H7 standing-authorization status
 
 Status: **PHYSICAL BOUNDARY QUALIFICATION PASS (26/26); PHYSICAL OPTION A
-PASS (46/46); ROUTER RESTORED TO THE PRODUCTION BASELINE.** One owner-executed
-recovery power cycle was required after a retry left the management plane
-unresponsive; no campaign reboot, startup save, production routing replacement
-or security waiver occurred.
+PASS (46/46); ROUTER RESTORED TO THE OLD PRODUCTION BASELINE.** The
+production configuration later changed during the continuation session (not
+performed by this session); see
+[`production-baseline-change.md`](production-baseline-change.md). One
+owner-executed recovery power cycle was required after a retry left the
+management plane unresponsive; no campaign reboot, startup save, production
+routing replacement or security waiver occurred.
 
 This record covers the work done under the standing physical authorization.
 It does not change the H6-P/H5 PARTIAL verdicts.
@@ -136,14 +139,39 @@ route-target import/export or explicit SID export and no VPNv6 route
 exchange. Bidirectional VPNv6 SRv6 service delivery is therefore still
 unproven. Evidence: `manifests/h7/evidence/h9-modern-vpn.log`.
 
-## Remaining work (not executed in this session)
+## Remaining work (status updated by Continuation 2)
 
-- Physical Option A campaign (FRR activation, coexistence, dynamic locator,
-  delivery, restart, restoration).
-- bgpd restart reconvergence root cause (the H7-C open FAIL).
-- Modern RFC 9252 reference with the correct `show bgp ipv6 vpn` hierarchy.
-- Legacy transport qualification and Option C evaluation.
+- Physical Option A campaign — **executed** (46/46) on the old baseline.
+- bgpd restart reconvergence — **executed** physically and off-device.
+- Modern RFC 9252 reference — **executed off-device** (43/43); physical
+  per-VRF service SID remains blocked by the frozen kernel.
+- Legacy transport — **executed off-device** (49/49); Option C feasibility —
+  **executed off-device** (17/17).
 - Reboot campaign remains gated on explicit approval for the save/reboot.
 
-The production router is at the verified baseline; standing authorization
-remains available for the physical campaign once the harness fixes are made.
+The production router was at the verified old baseline at the end of the
+physical campaign. The baseline changed during the continuation session
+(not by this session); any further physical work must re-baseline with the
+owner. See [`production-baseline-change.md`](production-baseline-change.md).
+
+## Continuation 2 — off-device execution and baseline change
+
+The modern RFC 9252 positive control (43/43), legacy transport (49/49),
+resource-aware lifecycle lab (23/23) and Option C global-table feasibility
+were executed off-device. The physical receive matrix was not executed
+because the production configuration changed during the session:
+
+- new `/config/config.boot` SHA-256
+  `de58ca9955423d733c7d5a84f8f80f1c73751e66191c6bab4947fc681089a2cc`
+  at 2026-12-04 04:47:30 UTC;
+- backup `/config/config.boot.pre-legacyless-20261204T044522Z`;
+- the change was not performed by the H7 harness and contains no
+  `srv6`/`segment-routing`/`edgeos-frr` keyword;
+- no physical mutation was performed after the change; the read-only state
+  is `all=0`, `default=0`, underlay `seg6_enabled=0`, no module, no
+  `seg6local` route and no H7 chain.
+
+The old 26/26 and 46/46 records remain valid for the old baseline. The
+router is no longer at that baseline; physical work must re-baseline with
+the owner. See
+[`production-baseline-change.md`](production-baseline-change.md).

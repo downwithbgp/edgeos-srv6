@@ -1,0 +1,85 @@
+H7 FRR startup guard begin
+PASS: local watchdog started (pid=59)
+resource gate: mem_available_kb=36874664 load1=4.60 tmp_avail_kb=94208076
+PASS: resource gate accepted
+PASS: management listeners reachable before startup
+starting mgmtd: /tmp/h7life/bin/mgmtd -N h7 -d -i /tmp/h7life/run/mgmtd.pid -u root -g root --log file:/tmp/h7life/log/mgmtd.log --log-level info
+PASS: mgmtd ready (pid=90)
+PASS: management listeners remain reachable after mgmtd
+starting zebra: /tmp/h7life/bin/zebra -N h7 -d -i /tmp/h7life/run/zebra.pid -u root -g root --log file:/tmp/h7life/log/zebra.log --log-level info -z /tmp/h7life/run/zserv.api -f /tmp/h7life/conf/zebra.conf
+PASS: zebra ready (pid=117)
+PASS: management listeners remain reachable after zebra
+starting staticd: /tmp/h7life/bin/staticd -N h7 -d -i /tmp/h7life/run/staticd.pid -u root -g root --log file:/tmp/h7life/log/staticd.log --log-level info -z /tmp/h7life/run/zserv.api -f /tmp/h7life/conf/staticd.conf
+PASS: staticd ready (pid=144)
+PASS: management listeners remain reachable after staticd
+starting bgpd: /tmp/h7life/bin/bgpd -N h7 -d -i /tmp/h7life/run/bgpd.pid -u root -g root --log file:/tmp/h7life/log/bgpd.log --log-level info -z /tmp/h7life/run/zserv.api -f /tmp/h7life/conf/bgpd.conf -p 1179
+PASS: bgpd ready (pid=171)
+PASS: management listeners remain reachable after bgpd
+PASS: all daemons ready
+rolling back: mgmtd zebra staticd bgpd
+stopped bgpd
+stopped staticd
+stopped zebra
+stopped mgmtd
+PASS: guard stopped the daemon set after verification
+H7_GUARD_RESULT pass=13 fail=0
+PASS: healthy startup passes
+PASS: per-daemon start measurement recorded
+PASS: final per-daemon measurement recorded
+PASS: healthy guard leaves no daemon processes
+H7 FRR startup guard begin
+PASS: local watchdog started (pid=354)
+resource gate: mem_available_kb=36905364 load1=4.31 tmp_avail_kb=94201184
+PASS: resource gate accepted
+PASS: management listeners reachable before startup
+starting mgmtd: /tmp/h7life/bin/mgmtd -N h7 -d -i /tmp/h7life/run/mgmtd.pid -u root -g root --log file:/tmp/h7life/log/mgmtd.log --log-level info
+PASS: mgmtd ready (pid=385)
+PASS: management listeners remain reachable after mgmtd
+starting zebra: /tmp/h7life/bin/zebra -N h7 -d -i /tmp/h7life/run/zebra.pid -u root -g root --log file:/tmp/h7life/log/zebra.log --log-level info -z /tmp/h7life/run/zserv.api -f /tmp/h7life/conf/zebra.conf
+FAIL: zebra readiness timeout
+rolling back: mgmtd zebra
+stopped zebra
+stopped mgmtd
+H7_GUARD_RESULT pass=5 fail=1
+PASS: readiness timeout is detected
+PASS: hung daemon fails the guard
+PASS: rollback stops the already-started daemons
+H7 FRR startup guard begin
+PASS: local watchdog started (pid=519)
+resource gate: mem_available_kb=36882756 load1=4.51 tmp_avail_kb=94201408
+PASS: resource gate accepted
+PASS: management listeners reachable before startup
+starting mgmtd: /tmp/h7life/bin/mgmtd -N h7 -d -i /tmp/h7life/run/mgmtd.pid -u root -g root --log file:/tmp/h7life/log/mgmtd.log --log-level info
+PASS: mgmtd ready (pid=550)
+PASS: management listeners remain reachable after mgmtd
+starting zebra: /tmp/h7life/bin/zebra -N h7 -d -i /tmp/h7life/run/zebra.pid -u root -g root --log file:/tmp/h7life/log/zebra.log --log-level info -z /tmp/h7life/run/zserv.api -f /tmp/h7life/conf/zebra.conf
+PASS: zebra ready (pid=577)
+PASS: management listeners remain reachable after zebra
+starting staticd: /tmp/h7life/bin/staticd -N h7 -d -i /tmp/h7life/run/staticd.pid -u root -g root --log file:/tmp/h7life/log/staticd.log --log-level info -z /tmp/h7life/run/zserv.api -f /tmp/h7life/conf/staticd.conf
+FAIL: staticd start command rc=1
+rolling back: mgmtd zebra
+stopped zebra
+stopped mgmtd
+H7_GUARD_RESULT pass=7 fail=1
+PASS: daemon startup failure is detected
+PASS: crashed daemon fails the guard
+PASS: rollback after a crash leaves no daemons
+H7 FRR startup guard begin
+PASS: local watchdog started (pid=695)
+resource gate: mem_available_kb=36900076 load1=4.42 tmp_avail_kb=94194504
+FAIL: resource gate refused startup
+H7_GUARD_RESULT pass=1 fail=1
+PASS: resource gate refuses low memory
+PASS: resource refusal fails the guard
+PASS: resource refusal starts no daemons
+PASS: guard reaches running state
+PASS: watchdog triggers on management loss
+PASS: watchdog completes containment
+PASS: watchdog removes the daemon set
+PASS: watchdog does not kill the guard
+PASS: identity mismatch skips a stranger pid
+PASS: incomplete containment is reported
+PASS: stranger process survives the watchdog
+PASS: matching comm process is killed
+PASS: stale pidfiles are removed
+H7LIFECYCLE_RESULT pass=23 fail=0

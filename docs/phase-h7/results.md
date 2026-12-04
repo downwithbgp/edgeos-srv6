@@ -4,8 +4,11 @@ Continuation (H7-B/C/transport/modern reference): [`continuation.md`](continuati
 
 Status: **H7-A REPRODUCED (PASS); H7-B EXECUTED (19/0/1); H7-C EXECUTED
 (dynamic locator PASS; off-device restart FAIL superseded by the physical
-restart PASS); PHYSICAL BOUNDARY 26/26 PASS; PHYSICAL OPTION A 46/46 PASS;
-H7-D BLOCKED; H7-E/F PARTIAL; ROUTER RESTORED; NO REBOOT.**
+restart PASS); PHYSICAL BOUNDARY 26/26 PASS; PHYSICAL OPTION A 46/46 PASS
+(OLD BASELINE); MODERN RFC 9252 43/43 OFF-DEVICE; LEGACY TRANSPORT 49/49
+OFF-DEVICE; OPTION C 17/17 OFF-DEVICE; LIFECYCLE 23/23 OFF-DEVICE; PHYSICAL
+PER-VRF SERVICE SID BLOCKED; PRODUCTION BASELINE CHANGED LATER; NO NEW
+PHYSICAL STARTUP OR REBOOT.**
 
 ## H7-A — FRR management and static SID (PASS)
 
@@ -82,3 +85,13 @@ reconciliation across controllers is only partially covered.
 Physical FRR activation was executed under the standing authorization with
 the isolated runtime and restored afterwards. No vendor-routing replacement,
 startup save or reboot was performed.
+
+## Continuation 2 pointer
+
+The later off-device results (modern RFC 9252 43/43, legacy transport 49/49,
+lifecycle 23/23, Option C global-table feasibility, receive-minimum source
+analysis) are recorded in [`continuation.md`](continuation.md) and the
+dedicated records linked from [`README.md`](README.md). The physical 26/26
+boundary and 46/46 Option A results above remain scoped to the old
+production baseline; the baseline changed during the continuation session
+(see [`production-baseline-change.md`](production-baseline-change.md)).

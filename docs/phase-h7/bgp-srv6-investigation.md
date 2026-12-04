@@ -62,3 +62,18 @@ The limitation is not inferred from the presence of VRF-oriented code alone:
 the working VRF data plane and the absent service-SID control path were both
 observed directly. The next step is a source-level check of the FRR build
 options and the exact per-VRF SID command path, not a workaround.
+
+## Continuation 2 update
+
+The earlier "per-VRF service SID not allocated" observation was a
+configuration gap, not a build limitation. The modern positive control
+showed that the per-VRF path works when the VRF address-family has
+`export vpn`, RD/RT import/export, and `sid vpn export auto`, and when the
+eBGP peer has `disable-connected-check` so the SID next-hop can resolve
+through the locator. See [`modern-rfc9252.md`](modern-rfc9252.md) and
+[`../../manifests/h7/evidence/h9-modern-rfc9252.log`](../../manifests/h7/evidence/h9-modern-rfc9252.log).
+
+The frozen ER-X kernel still has no VRF/End.DT46, so the physical per-VRF
+service SID remains blocked. The viable stock-kernel service paths are the
+qualified Option A dynamic-locator/native-static-SID path and the new
+global-table Option C feasibility path (see [`option-c.md`](option-c.md)).

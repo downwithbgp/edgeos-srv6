@@ -1,0 +1,57 @@
+H7 Option C global-table feasibility (2026-12-04T05:43:43Z)
+host_kernel=6.8.0-149-generic
+image=evpn-frr-lab:10.7.1
+=== OPTION C GLOBAL-TABLE CONTROL PLANE ===
+PASS: BGP IPv6 unicast session established
+--- PE SRv6 SIDs ---
+SID                Behavior    Context          Daemon/Instance    Locator    AllocationType  
+ -----------------------------  ---------------  -----------------  ---------  ----------------
+ 2001:db8:c1:0:1::  End.DT6     VRF 'default'    bgp(0)             LOC        dynamic
+PASS: global-table End.DT6 service SID allocated (2001:db8:c1:0:1::)
+PASS: local End.DT6 table-main endpoint installed (2001:db8:c1:0:1:: nhid 8  encap seg6local action End.DT6 table main dev sr0 proto bgp metric 20 pref medium)
+--- local service route ---
+BGP routing table entry for 2001:db8:c100::/64, version 1
+Local SID: 2001:db8:c1:0:1::
+Paths: (1 available, best #1, table default)
+  Advertised to peers:
+  2001:db8:cc::2
+  Local
+    :: from :: (10.0.0.1)
+      Origin IGP, metric 0, weight 32768, valid, sourced, local, best (First path received)
+      Last update: Fri Dec  4 05:43:49 2026
+    Characteristics:
+      BGPID: 10.0.0.1
+PASS: local service route carries the SID
+PASS: peer installs the remote encapsulation dynamically (2001:db8:c100::/64 nhid 8  encap seg6 mode encap segs 1 [ 2001:db8:c1:0:1:: ] via fe80::4cfa:f3ff:fe94:b67c dev ul0 proto bgp metric 20 pref medium)
+--- peer service route ---
+BGP routing table entry for 2001:db8:c100::/64, version 2
+Paths: (1 available, best #1, table default)
+  Advertised to peers:
+  2001:db8:cc::1
+  65001
+    2001:db8:cc::1 (metric 1024) from 2001:db8:cc::1 (10.0.0.1)
+    (fe80::4cfa:f3ff:fe94:b67c) (used)
+      Origin IGP, metric 0, valid, external, best (First path received)
+      Remote SID: 2001:db8:c1:0:1::, sid structure=[40 24 16 0 0 0]
+      Last update: Fri Dec  4 05:43:58 2026
+PASS: peer received the SRv6 service SID
+PASS: the peer route is not a manually installed encap route
+=== OPTION C GLOBAL-TABLE DATA PLANE ===
+PASS: data plane uses the dynamic SRv6 encapsulation (2001:db8:c100::/64 nhid 8  encap seg6 mode encap segs 1 [ 2001:db8:c1:0:1:: ] via fe80::4cfa:f3ff:fe94:b67c dev ul0 proto bgp metric 20 pref medium)
+PASS: UDP delivered through the global-table End.DT6 SID (| RX 5 from 2001:db8:cc::2: OC-D1)
+=== OPTION C WITHDRAWAL AND RESTORATION ===
+PASS: service withdrawal removes the peer encapsulation
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+OSError: [Errno 101] Network is unreachable
+PASS: non-delivery after withdrawal (Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+OSError: [Errno 101] Network is unreachable |)
+PASS: service restoration reinstalls the peer encapsulation (2001:db8:c100::/64 nhid 8  encap seg6 mode encap segs 1 [ 2001:db8:c1:0:1:: ] via fe80::4cfa:f3ff:fe94:b67c dev ul0 proto bgp metric 20 pref medium)
+PASS: delivery recovers after restoration (| RX 5 from 2001:db8:cc::2: OC-D2)
+=== OPTION C bgpd RESTART ===
+PASS: bgpd restart re-establishes the BGP session
+PASS: service SID is reallocated and installed after restart (2001:db8:c1:0:1::)
+PASS: peer encapsulation returns after restart (2001:db8:c100::/64 nhid 8  encap seg6 mode encap segs 1 [ 2001:db8:c1:0:1:: ] via fe80::4cfa:f3ff:fe94:b67c dev ul0 proto bgp metric 20 pref medium)
+PASS: delivery after restart (| RX 5 from 2001:db8:cc::2: OC-D3)
+H7OPTIONC_RESULT pass=17 fail=0

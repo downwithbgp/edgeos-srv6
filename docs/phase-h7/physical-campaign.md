@@ -1,9 +1,11 @@
 # H7 physical qualification package
 
-Status: **EXECUTED — BOUNDARY 26/26 PASS; OPTION A 46/46 PASS; ROUTER
-RESTORED.** No vendor routing process was replaced, no session with a
-production BGP peer was established, and no startup save or reboot was
-performed.
+Status: **EXECUTED FOR THE OLD BASELINE — BOUNDARY 26/26 PASS; OPTION A
+46/46 PASS; ROUTER RESTORED.** No vendor routing process was replaced, no
+session with a production BGP peer was established, and no startup save or
+reboot was performed. The production configuration later changed during the
+continuation session (not by this campaign); see
+[`production-baseline-change.md`](production-baseline-change.md).
 
 Evidence:
 [`../../manifests/h7/evidence/h9-physical-boundary.log`](../../manifests/h7/evidence/h9-physical-boundary.log)

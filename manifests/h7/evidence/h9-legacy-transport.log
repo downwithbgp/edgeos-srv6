@@ -1,0 +1,452 @@
+H7 legacy transport qualification (2026-12-04T05:40:06Z)
+host_kernel=6.8.0-149-generic
+legacy initrd: /home/vadim/edgeos-srv6/.work/h7/legacy-transport-runtime.cpio.gz (19362022 bytes)
+Linux version 4.14.54 (root@a12833949d85) (gcc version 6.3.0 20170516 (Debian 6.3.0-18)) #1 SMP Mon Nov 30 20:59:54 UTC 2026
+earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+bootconsole [uart8250] enabled
+CPU0 revision is: 00019500 (MIPS 34Kc)
+FPU revision is: 00739500
+MIPS: machine is mti,malta
+Software DMA cache coherency enabled
+Determined physical RAM map:
+ memory: 10000000 @ 00000000 (usable)
+ memory: 10000000 @ 90000000 (usable)
+Initial ramdisk at: 0x8ed70000 (19362022 bytes)
+Detected 0 available secondary CPU(s)
+Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+Zone ranges:
+  DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+  Normal   [mem 0x0000000001000000-0x000000000fffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000000000-0x000000000fffffff]
+Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffffff]
+percpu: Embedded 4 pages/cpu @8108c000 s33104 r8192 d24240 u65536
+Built 1 zonelists, mobility grouping on.  Total pages: 16352
+Kernel command line: rd_start=0xffffffff8ed70000 rd_size=19362022 console=ttyS0 panic=-1 loglevel=7
+PID hash table entries: 1024 (order: -2, 4096 bytes)
+Dentry cache hash table entries: 32768 (order: 3, 131072 bytes)
+Inode-cache hash table entries: 16384 (order: 2, 65536 bytes)
+Writing ErrCtl register=00000000
+Readback ErrCtl register=00000000
+Memory: 234224K/262144K available (5245K kernel code, 286K rwdata, 1020K rodata, 352K init, 190K bss, 27920K reserved, 0K cma-reserved)
+Hierarchical RCU implementation.
+	RCU event tracing is enabled.
+	RCU restricting CPUs from NR_CPUS=8 to nr_cpu_ids=1.
+RCU: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+NR_IRQS: 256
+CPU frequency 320.00 MHz
+clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11945444613 ns
+sched_clock: 32 bits at 159MHz, resolution 6ns, wraps every 13421847548ns
+Console: colour dummy device 80x25
+Calibrating delay loop... 540.26 BogoMIPS (lpj=2701312)
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 4096 (order: 0, 16384 bytes)
+Mountpoint-cache hash table entries: 4096 (order: 0, 16384 bytes)
+Hierarchical SRCU implementation.
+smp: Bringing up secondary CPUs ...
+smp: Brought up 1 node, 1 CPU
+devtmpfs: initialized
+random: get_random_u32 called from bucket_table_alloc+0x118/0x290 with crng_init=0
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+futex hash table entries: 256 (order: 0, 16384 bytes)
+NET: Registered protocol family 16
+clocksource: pit: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1601818034827 ns
+vgaarb: loaded
+SCSI subsystem initialized
+PCI host bridge to bus 0000:00
+pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+pci 0000:00:00.0: [Firmware Bug]: reg 0x14: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x18: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x1c: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x20: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x24: invalid BAR (can't size)
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+pci 0000:00:12.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+pci 0000:00:12.0: BAR 0: assigned [mem 0x10000000-0x11ffffff pref]
+pci 0000:00:13.0: BAR 6: assigned [mem 0x12000000-0x1207ffff pref]
+pci 0000:00:14.0: BAR 6: assigned [mem 0x12080000-0x120fffff pref]
+pci 0000:00:13.0: BAR 0: assigned [mem 0x12100000-0x1211ffff]
+pci 0000:00:14.0: BAR 0: assigned [mem 0x12120000-0x1213ffff]
+pci 0000:00:12.0: BAR 6: assigned [mem 0x12140000-0x1214ffff pref]
+pci 0000:00:12.0: BAR 1: assigned [mem 0x12150000-0x12150fff]
+pci 0000:00:13.0: BAR 1: assigned [io  0x1040-0x107f]
+pci 0000:00:14.0: BAR 1: assigned [io  0x1080-0x10bf]
+pci 0000:00:0a.2: BAR 4: assigned [io  0x10c0-0x10df]
+pci 0000:00:0a.1: BAR 4: assigned [io  0x10e0-0x10ef]
+clocksource: Switched to clocksource MIPS
+VFS: Disk quotas dquot_6.6.0
+VFS: Dquot-cache hash table entries: 4096 (order 0, 16384 bytes)
+NET: Registered protocol family 2
+TCP established hash table entries: 4096 (order: 0, 16384 bytes)
+TCP bind hash table entries: 4096 (order: 1, 32768 bytes)
+TCP: Hash tables configured (established 4096 bind 4096)
+UDP hash table entries: 512 (order: 0, 16384 bytes)
+UDP-Lite hash table entries: 512 (order: 0, 16384 bytes)
+NET: Registered protocol family 1
+RPC: Registered named UNIX socket transport module.
+RPC: Registered udp transport module.
+RPC: Registered tcp transport module.
+RPC: Registered tcp NFSv4.1 backchannel transport module.
+PCI: Enabling device 0000:00:0a.2 (0000 -> 0001)
+Trying to unpack rootfs image as initramfs...
+random: fast init done
+Freeing initrd memory: 18896K
+workingset: timestamp_bits=30 max_order=14 bucket_order=0
+Installing knfsd (copyright (C) 1996 okir@monad.swb.de).
+Block layer SCSI generic (bsg) driver version 0.4 loaded (major 253)
+io scheduler noop registered
+io scheduler deadline registered
+io scheduler cfq registered (default)
+io scheduler mq-deadline registered
+io scheduler kyber registered
+PCI: Enabling device 0000:00:12.0 (0000 -> 0002)
+cirrusfb 0000:00:12.0: Cirrus Logic chipset on PCI bus, RAM (4096 kB) at 0x10000000
+Console: switching to colour frame buffer device 80x30
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+console [ttyS0] disabled
+serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+console [ttyS0] enabled
+console [ttyS0] enabled
+bootconsole [uart8250] disabled
+bootconsole [uart8250] disabled
+serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+cacheinfo: Failed to find cpu0 device node
+cacheinfo: Unable to detect cache hierarchy for CPU 0
+brd: module loaded
+PCI: Enabling device 0000:00:0a.1 (0000 -> 0001)
+scsi host0: ata_piix
+scsi host1: ata_piix
+ata1: PATA max UDMA/33 cmd 0x1f0 ctl 0x3f6 bmdma 0x10e0 irq 14
+ata2: PATA max UDMA/33 cmd 0x170 ctl 0x376 bmdma 0x10e8 irq 15
+1e000000.flash: Found 1 x32 devices at 0x0 in 32-bit bank. Manufacturer ID 0x000000 Chip ID 0x000000
+Intel/Sharp Extended Query Table at 0x0031
+Using buffer write method
+3 ofpart partitions found on MTD device 1e000000.flash
+Creating 3 MTD partitions on "1e000000.flash":
+0x000000000000-0x000000100000 : "YAMON"
+0x000000100000-0x0000003e0000 : "User FS"
+0x0000003e0000-0x000000400000 : "Board Config"
+pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+e1000: Intel(R) PRO/1000 Network Driver - version 7.3.21-k8-NAPI
+e1000: Copyright (c) 1999-2006 Intel Corporation.
+PCI: Enabling device 0000:00:13.0 (0000 -> 0003)
+ata2.00: ATAPI: QEMU DVD-ROM, 2.5+, max UDMA/100
+ata2.00: configured for UDMA/33
+scsi 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+cdrom: Uniform CD-ROM driver Revision: 3.20
+e1000 0000:00:13.0 eth0: (PCI:33MHz:32-bit) 52:54:00:12:34:56
+e1000 0000:00:13.0 eth0: Intel(R) PRO/1000 Network Connection
+PCI: Enabling device 0000:00:14.0 (0000 -> 0003)
+e1000 0000:00:14.0 eth1: (PCI:33MHz:32-bit) 52:54:00:12:34:57
+e1000 0000:00:14.0 eth1: Intel(R) PRO/1000 Network Connection
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-12-04 05:40:53 UTC (1796362853)
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+MALTA_H7_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+NET: Registered protocol family 10
+Segment Routing with IPv6
+ip6_tables: (C) 2000-2006 Netfilter Core Team
+srv6_core: loading out-of-tree module taints kernel.
+IPv6: ADDRCONF(NETDEV_UP): eth0: link is not ready
+e1000: eth0 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+random: perl: uninitialized urandom read (4 bytes read)
+MALTA_H7_SETUP mod_loaded=1 perl=1
+MALTA_H7_SCENARIO_BEGIN
+=== H7 legacy transport reference ===
+IPv6: ADDRCONF(NETDEV_UP): eth1: link is not ready
+e1000: eth1 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+IPv6: ADDRCONF(NETDEV_CHANGE): eth1: link becomes ready
+PASS: End SID installed
+PASS: End.X SID installed
+LEGACY_END_ROUTE 2001:db8:55::1  encap seg6local action End dev eth0 metric 1024 pref medium
+LEGACY_ENDX_ROUTE 2001:db8:55::2  encap seg6local action End.X nh6 2001:db8:23::2 dev eth0 metric 1024 pref medium
+LEGACY_ALL_FORWARDING 1
+LEGACY_ALL_SEG6 0
+LEGACY_DEFAULT_SEG6 0
+LEGACY_ETH0_SEG6 1
+LEGACY_ETH1_SEG6 1
+LEGACY_VRF_COUNT=0
+PASS: no Linux VRF devices
+LEGACY_RESULT pass=3 fail=0
+LEGACY_READY
+=== UNDERLAY AND LOCATOR REACHABILITY ===
+PING 2001:db8:23::2 (2001:db8:23::2) 56 data bytes
+64 bytes from 2001:db8:23::2: icmp_seq=1 ttl=63 time=1578 ms
+64 bytes from 2001:db8:23::2: icmp_seq=2 ttl=63 time=556 ms
+
+--- 2001:db8:23::2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1023ms
+rtt min/avg/max/mdev = 556.012/1067.105/1578.199/511.093 ms, pipe 2
+PASS: IPv6 underlay reachability PE1 to PE2
+PASS: BGP IPv6 unicast session established
+PASS: PE1 installs the PE2 locator dynamically (2001:db8:2:2::/64 nhid 8 via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium)
+PASS: PE2 installs the PE1 locator dynamically (2001:db8:1:1::/64 nhid 8 via 2001:db8:23::1 dev ul0 proto bgp metric 20 pref medium)
+PASS: zebra SRv6 locators are present
+=== SERVICE SID ALLOCATION AND LOCAL ENDPOINT INSTALLATION ===
+PASS: h7lt-pe1 allocates one service SID per VRF ({'vrf10': '2001:db8:1:1:1::', 'vrf20': '2001:db8:1:1:2::'})
+PASS: h7lt-pe2 allocates one service SID per VRF ({'vrf10': '2001:db8:2:2:1::', 'vrf20': '2001:db8:2:2:2::'})
+PASS: h7lt-pe1 installs 2001:db8:1:1:1:: as End.DT6 table 100 (2001:db8:1:1:1:: nhid 11  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium)
+PASS: h7lt-pe1 installs 2001:db8:1:1:2:: as End.DT6 table 200 (2001:db8:1:1:2:: nhid 12  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium)
+PASS: h7lt-pe2 installs 2001:db8:2:2:1:: as End.DT6 table 100 (2001:db8:2:2:1:: nhid 11  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium)
+PASS: h7lt-pe2 installs 2001:db8:2:2:2:: as End.DT6 table 200 (2001:db8:2:2:2:: nhid 12  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium)
+PASS: the two services use distinct local SIDs on each PE
+=== VPNv6 UPDATE AND DYNAMIC REMOTE IMPORT ===
+PASS: VPNv6 session established (BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 640 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:23::2  4      65002        10        10        2    0    0 00:00:04            2        4 N/A
+
+Total number of neighbors 1
+)
+--- PE1 VPNv6 RIB ---
+BGP table version is 2, local router ID is 10.0.0.1, vrf id 0
+Default local pref 100, local AS 65001
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Nexthop codes: @NNN nexthop's vrf id, < announce-nh-self
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 65001:100
+ *>  2001:db8:1000::/64
+                    ::@2<                    0         32768 ?
+    UN=:: EC{65001:100} label=16 sid=2001:db8:1:1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+Route Distinguisher: 65001:200
+ *>  2001:db8:1000::/64
+                    ::@3<                    0         32768 ?
+    UN=:: EC{65001:200} label=32 sid=2001:db8:1:1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+Route Distinguisher: 65002:100
+ *>  2001:db8:2000::/64
+                    2001:db8:23::2           0             0 65002 ?
+    UN=2001:db8:23::2 EC{65002:100} label=16 sid=2001:db8:2:2:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+Route Distinguisher: 65002:200
+ *>  2001:db8:2000::/64
+                    2001:db8:23::2           0             0 65002 ?
+    UN=2001:db8:23::2 EC{65002:200} label=32 sid=2001:db8:2:2:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+
+Displayed 4 routes and 4 total paths
+--- PE1 VPNv6 route detail ---
+BGP routing table entry for 65002:100:2001:db8:2000::/64, version 1
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:23::2
+  65002
+    2001:db8:23::2 from 2001:db8:23::2 (10.0.0.2)
+      Origin incomplete, metric 0, valid, external, best (First path received)
+      Extended Community: RT:65002:100
+      Remote labels: 16
+      Remote SID: 2001:db8:2:2::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 05:41:12 2026
+BGP routing table entry for 65002:200:2001:db8:2000::/64, version 1
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:23::2
+  65002
+    2001:db8:23::2 from 2001:db8:23::2 (10.0.0.2)
+      Origin incomplete, metric 0, valid, external, best (First path received)
+      Extended Community: RT:65002:200
+      Remote labels: 32
+      Remote SID: 2001:db8:2:2::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 05:41:12 2026
+PASS: PE1 receives both remote VPNv6 routes
+PASS: received VPNv6 routes carry SRv6 service information
+PASS: h7lt-pe1 vrf10 installs the remote service prefix dynamically (2001:db8:2000::/64 nhid 18  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium)
+PASS: h7lt-pe1 vrf20 installs the remote service prefix dynamically (2001:db8:2000::/64 nhid 20  encap seg6 mode encap segs 1 [ 2001:db8:2:2:2:: ] via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium)
+PASS: h7lt-pe2 vrf10 installs the remote service prefix dynamically (2001:db8:1000::/64 nhid 18  encap seg6 mode encap segs 1 [ 2001:db8:1:1:1:: ] via 2001:db8:23::1 dev ul0 proto bgp metric 20 pref medium)
+PASS: h7lt-pe2 vrf20 installs the remote service prefix dynamically (2001:db8:1000::/64 nhid 20  encap seg6 mode encap segs 1 [ 2001:db8:1:1:2:: ] via 2001:db8:23::1 dev ul0 proto bgp metric 20 pref medium)
+PASS: vrf10 encapsulation selects only its own remote SID (2001:db8:2000::/64 nhid 18  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium)
+PASS: vrf20 encapsulation selects only its own remote SID (2001:db8:2000::/64 nhid 20  encap seg6 mode encap segs 1 [ 2001:db8:2:2:2:: ] via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium)
+=== VPNv6 UPDATE WIRE CAPTURE (PREFIX-SID / SRv6 L3 SERVICE) ===
+-rw-r--r-- 1 tcpdump tcpdump 7298 Dec  4 05:41 /tmp/h7mv-bgp.pcap
+captured packets=24 updates=8 srv6_tlv=32
+  pe1->pe2: updates=4
+  pe2->pe1: updates=4
+  captured SID union=['2001:db8:1:1::', '2001:db8:2:2::'] behaviors=[18]
+PASS: VPNv6 UPDATEs were transmitted and received on the wire
+PASS: SRv6 L3 Service TLV is present in the UPDATEs
+PASS: the advertised locators match the configured SRv6 locators (['2001:db8:1:1::', '2001:db8:2:2::'])
+PASS: the advertised endpoint behavior is End.DT6 (18) ([18])
+=== BIDIRECTIONAL TCP/UDP THROUGH BOTH SERVICES ===
+FWD-R TCP_ACK UDP_ACK
+PASS: PE2 vrf10 to PE1 vrf10 TCP and UDP delivery (FWD-R TCP_ACK UDP_ACK | R TCP FWD-R-TCP from 2001:db8:2000::1 | R UDP FWD-R-UDP from 2001:db8:2000::1)
+FWD-B TCP_ACK UDP_ACK
+PASS: PE2 vrf20 to PE1 vrf20 TCP and UDP delivery (FWD-B TCP_ACK UDP_ACK | B TCP FWD-B-TCP from 2001:db8:2000::1 | B UDP FWD-B-UDP from 2001:db8:2000::1)
+REV-R TCP_ACK UDP_ACK
+PASS: PE1 vrf10 to PE2 vrf10 TCP and UDP delivery (REV-R TCP_ACK UDP_ACK | R TCP REV-R-TCP from 2001:db8:1000::1 | R UDP REV-R-UDP from 2001:db8:1000::1)
+REV-B TCP_ACK UDP_ACK
+PASS: PE1 vrf20 to PE2 vrf20 TCP and UDP delivery (REV-B TCP_ACK UDP_ACK | B TCP REV-B-TCP from 2001:db8:1000::1 | B UDP REV-B-UDP from 2001:db8:1000::1)
+=== SERVICE WITHDRAWAL, NON-DELIVERY AND RESTORATION ===
+PASS: red withdrawal removes the remote route from PE1
+Traceback (most recent call last):
+  File "/tmp/h7mv-cli.py", line 3, in <module>
+    s = socket.create_connection((addr, tport), timeout=10)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/socket.py", line 852, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.12/socket.py", line 837, in create_connection
+    sock.connect(sa)
+TimeoutError: timed out
+PASS: red service is not delivered after withdrawal (Traceback (most recent call last):
+  File "/tmp/h7mv-cli.py", line 3, in <module>
+    s = socket.create_connection((addr, tport), timeout=10)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/socket.py", line 852, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.12/socket.py", line 837, in create_connection
+    sock.connect(sa)
+TimeoutError: timed out)
+BLUE-STILL-UP TCP_ACK UDP_ACK
+PASS: blue service remains isolated and delivered after red withdrawal (BLUE-STILL-UP TCP_ACK UDP_ACK | B TCP BLUE-STILL-UP-TCP from 2001:db8:2000::1 | B UDP BLUE-STILL-UP-UDP from 2001:db8:2000::1)
+PASS: red restoration reinstalls the dynamic encapsulation (2001:db8:2000::/64 nhid 18  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium)
+RESTORED-RED TCP_ACK UDP_ACK
+PASS: red service delivery recovers after restoration (RESTORED-RED TCP_ACK UDP_ACK | R TCP RESTORED-RED-TCP from 2001:db8:2000::1 | R UDP RESTORED-RED-UDP from 2001:db8:2000::1)
+=== FRR bgpd RESTART AND SERVICE RECONVERGENCE ===
+PASS: PE2 bgpd restart re-establishes the BGP session
+PASS: dynamic remote encapsulation returns after PE2 bgpd restart
+PASS: service SIDs are reallocated and installed after PE2 restart ({'vrf10': '2001:db8:2:2:1::', 'vrf20': '2001:db8:2:2:2::'})
+RESTART-R TCP_ACK UDP_ACK
+PASS: vrf10 TCP and UDP delivery after PE2 restart (RESTART-R TCP_ACK UDP_ACK | R TCP RESTART-R-TCP from 2001:db8:2000::1 | R UDP RESTART-R-UDP from 2001:db8:2000::1)
+RESTART-B TCP_ACK UDP_ACK
+PASS: vrf20 TCP and UDP delivery after PE2 restart (RESTART-B TCP_ACK UDP_ACK | B TCP RESTART-B-TCP from 2001:db8:2000::1 | B UDP RESTART-B-UDP from 2001:db8:2000::1)
+PASS: PE1 bgpd restart re-establishes the BGP session
+RESTART-REV-R TCP_ACK UDP_ACK
+PASS: vrf10 reverse TCP and UDP delivery after PE1 restart (RESTART-REV-R TCP_ACK UDP_ACK | R TCP RESTART-REV-R-TCP from 2001:db8:1000::1 | R UDP RESTART-REV-R-UDP from 2001:db8:1000::1)
+RESTART-REV-B TCP_ACK UDP_ACK
+PASS: vrf20 reverse TCP and UDP delivery after PE1 restart (RESTART-REV-B TCP_ACK UDP_ACK | B TCP RESTART-REV-B-TCP from 2001:db8:1000::1 | B UDP RESTART-REV-B-UDP from 2001:db8:1000::1)
+PASS: legacy guest loads the frozen SRv6 dataplane
+PASS: legacy node uses no Linux VRF devices
+PASS: legacy End and End.X SIDs are installed
+=== LEGACY TRANSPORT-SPECIFIC SID PATHS ===
+receiver h7lt-pe2/cr 2001:db8:beef::1:9200: UNCONN 0      0      [2001:db8:beef::1]:9200         [::]:*    users:(("python3",pid=587,fd=3))
+route get 2001:db8:beef::1: 2001:db8:beef::1 from ::  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] dev ul0 src 2001:db8:12::1 metric 1024 pref medium
+PASS: transparent SRv6 path delivers through the legacy node (RX 16 bytes from 2001:db8:12::1: H7LT-TRANSPARENT)
+receiver h7lt-pe2/cr 2001:db8:beef:1::1:9201: UNCONN 0      0      [2001:db8:beef:1::1]:9201         [::]:*    users:(("python3",pid=610,fd=3))
+route get 2001:db8:beef:1::1: 2001:db8:beef:1::1 from ::  encap seg6 mode encap segs 2 [ 2001:db8:55::1 2001:db8:2:2:1:: ] dev ul0 src 2001:db8:12::1 metric 1024 pref medium
+PASS: end SRv6 path delivers through the legacy node (RX 8 bytes from 2001:db8:12::1: H7LT-END)
+receiver h7lt-pe2/cr 2001:db8:beef:2::1:9202: UNCONN 0      0      [2001:db8:beef:2::1]:9202         [::]:*    users:(("python3",pid=634,fd=3))
+route get 2001:db8:beef:2::1: 2001:db8:beef:2::1 from ::  encap seg6 mode encap segs 2 [ 2001:db8:55::2 2001:db8:2:2:1:: ] dev ul0 src 2001:db8:12::1 metric 1024 pref medium
+PASS: endx SRv6 path delivers through the legacy node (RX 9 bytes from 2001:db8:12::1: H7LT-ENDX)
+PASS: transparent packet uses a remote SID (no local legacy SID)
+=== FINAL CONTROL-PLANE AND DATAPLANE SNAPSHOT ===
+--- h7lt-pe1 daemons ---
+zebra bgpd
+--- h7lt-pe1 SRv6 SIDs ---
+SID               Behavior    Context        Daemon/Instance    Locator    AllocationType  
+ ----------------------------  -------------  -----------------  ---------  ----------------
+ 2001:db8:1:1:1::  End.DT6     VRF 'vrf10'    bgp(0)             LOC        dynamic         
+ 2001:db8:1:1:2::  End.DT6     VRF 'vrf20'    bgp(0)             LOC        dynamic
+--- h7lt-pe1 SRv6 locator ---
+Locator:
+Name                 ID      Prefix                   Status
+-------------------- ------- ------------------------ -------
+LOC                        1 2001:db8:1:1::/64        Up
+--- h7lt-pe1 seg6local routes ---
+2001:db8:1:1:1:: nhid 11  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium
+2001:db8:1:1:2:: nhid 12  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium
+--- h7lt-pe1 table 100 ---
+anycast 2001:db8:1000:: dev v1r proto kernel metric 0 pref medium
+local 2001:db8:1000::fe dev v1r proto kernel metric 0 pref medium
+2001:db8:1000::/64 dev v1r proto kernel metric 256 pref medium
+2001:db8:2000::/64 nhid 18  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium
+anycast fe80:: dev v1r proto kernel metric 0 pref medium
+local fe80::5c2c:46ff:fec4:d870 dev v1r proto kernel metric 0 pref medium
+fe80::/64 dev v1r proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1r proto kernel metric 256 pref medium
+--- h7lt-pe1 table 200 ---
+anycast 2001:db8:1000:: dev v1b proto kernel metric 0 pref medium
+local 2001:db8:1000::fe dev v1b proto kernel metric 0 pref medium
+2001:db8:1000::/64 dev v1b proto kernel metric 256 pref medium
+2001:db8:2000::/64 nhid 20  encap seg6 mode encap segs 1 [ 2001:db8:2:2:2:: ] via 2001:db8:12::2 dev ul0 proto bgp metric 20 pref medium
+anycast fe80:: dev v1b proto kernel metric 0 pref medium
+local fe80::acfb:30ff:fe7f:d35e dev v1b proto kernel metric 0 pref medium
+fe80::/64 dev v1b proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1b proto kernel metric 256 pref medium
+--- h7lt-pe1 VPNv6 summary ---
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 640 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:23::2  4      65002        10        10        2    0    0 00:00:20            2        4 N/A
+
+Total number of neighbors 1
+--- h7lt-pe2 daemons ---
+zebra bgpd
+--- h7lt-pe2 SRv6 SIDs ---
+SID               Behavior    Context        Daemon/Instance    Locator    AllocationType  
+ ----------------------------  -------------  -----------------  ---------  ----------------
+ 2001:db8:2:2:1::  End.DT6     VRF 'vrf10'    bgp(0)             LOC        dynamic         
+ 2001:db8:2:2:2::  End.DT6     VRF 'vrf20'    bgp(0)             LOC        dynamic
+--- h7lt-pe2 SRv6 locator ---
+Locator:
+Name                 ID      Prefix                   Status
+-------------------- ------- ------------------------ -------
+LOC                        1 2001:db8:2:2::/64        Up
+--- h7lt-pe2 seg6local routes ---
+2001:db8:2:2:1:: nhid 11  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium
+2001:db8:2:2:2:: nhid 12  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium
+--- h7lt-pe2 table 100 ---
+2001:db8:1000::/64 nhid 18  encap seg6 mode encap segs 1 [ 2001:db8:1:1:1:: ] via 2001:db8:23::1 dev ul0 proto bgp metric 20 pref medium
+anycast 2001:db8:2000:: dev v1r proto kernel metric 0 pref medium
+local 2001:db8:2000::fe dev v1r proto kernel metric 0 pref medium
+2001:db8:2000::/64 dev v1r proto kernel metric 256 pref medium
+2001:db8:beef::/64 dev v1r metric 1024 pref medium
+2001:db8:beef:1::/64 dev v1r metric 1024 pref medium
+2001:db8:beef:2::/64 dev v1r metric 1024 pref medium
+anycast fe80:: dev v1r proto kernel metric 0 pref medium
+local fe80::413:c8ff:fe52:63a9 dev v1r proto kernel metric 0 pref medium
+fe80::/64 dev v1r proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1r proto kernel metric 256 pref medium
+--- h7lt-pe2 table 200 ---
+2001:db8:1000::/64 nhid 20  encap seg6 mode encap segs 1 [ 2001:db8:1:1:2:: ] via 2001:db8:23::1 dev ul0 proto bgp metric 20 pref medium
+anycast 2001:db8:2000:: dev v1b proto kernel metric 0 pref medium
+local 2001:db8:2000::fe dev v1b proto kernel metric 0 pref medium
+2001:db8:2000::/64 dev v1b proto kernel metric 256 pref medium
+anycast fe80:: dev v1b proto kernel metric 0 pref medium
+local fe80::649d:40ff:fe4a:ce83 dev v1b proto kernel metric 0 pref medium
+fe80::/64 dev v1b proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1b proto kernel metric 256 pref medium
+--- h7lt-pe2 VPNv6 summary ---
+BGP router identifier 10.0.0.2, local AS number 65002 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 640 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:12::1  4      65001        20        20        3    0    0 00:00:21            2        4 N/A
+
+Total number of neighbors 1
+H7LEGACY_RESULT pass=49 fail=0
