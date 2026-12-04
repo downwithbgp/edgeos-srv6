@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: MIT
 """Validate the H8-II verdict manifest and its evidence anchors.
 
-The H8-II first increment is deliberately partial: the real Cilium
-one-cluster datapath and the independent PMTUD reproduction are
-executed; two-site Kubernetes, lifecycle/convergence and application
-MTU qualification are NOT_TESTED.  This checker fails closed on an
-overclaim, a missing evidence anchor, a changed PMTUD verdict, or a
-release/physical/production boundary that was accidentally enabled.
+Two increments are executed: the real Cilium one-cluster datapath and
+the independent PMTUD reproduction, then the two-site Kubernetes
+fabric, service lifecycle/convergence and application-MTU
+qualification.  The PMTUD root cause, the standalone reproducer and
+independent condition B remain NOT_TESTED.  This checker fails closed
+on an overclaim, a missing evidence anchor, a changed PMTUD verdict, or
+a release/physical/production boundary that was accidentally enabled.
 """
 from __future__ import annotations
 
@@ -20,6 +21,9 @@ MANIFEST = ROOT / "manifests" / "h8-ii" / "verdicts.json"
 DATAPATH = ROOT / "manifests" / "h8-ii" / "evidence" / "h8ii-cilium-datapath.log"
 PMTUD_A = ROOT / "manifests" / "h8-ii" / "evidence" / "h8ii-pmtud-a.log"
 PMTUD_B = ROOT / "manifests" / "h8-ii" / "evidence" / "h8ii-pmtud-b.log"
+TWOSITE = ROOT / "manifests" / "h8-ii" / "evidence" / "h8ii-twosite.log"
+LIFECYCLE = ROOT / "manifests" / "h8-ii" / "evidence" / "h8ii-lifecycle.log"
+MTU = ROOT / "manifests" / "h8-ii" / "evidence" / "h8ii-mtu.log"
 H8 = ROOT / "manifests" / "h8" / "verdicts.json"
 ALLOWED = {"PASS", "FAIL", "PARTIAL", "BLOCKED", "NOT_TESTED", "EVALUATED"}
 
@@ -42,7 +46,7 @@ def main() -> int:
         bad += fail("schema_version is not 1.0")
     if data.get("phase") != "H8-II":
         bad += fail("phase is not H8-II")
-    if data.get("status") != "first-increment-executed-off-device":
+    if data.get("status") != "two-increments-executed-off-device":
         bad += fail("unexpected H8-II status")
 
     dp = data.get("datapath") or {}
@@ -60,6 +64,82 @@ def main() -> int:
         bad += fail("manual remote service route is not false")
     if "vip" not in dp or "source_behavior" not in dp:
         bad += fail("datapath VIP/source behavior is missing")
+
+    ts = data.get("two_site_core") or {}
+    if not TWOSITE.is_file():
+        bad += fail("missing two-site evidence")
+    else:
+        ttext = TWOSITE.read_text(errors="replace")
+        if ts.get("result_line", "") not in ttext:
+            bad += fail("two-site evidence lacks the recorded result line")
+    if ts.get("verdict") != "PASS":
+        bad += fail("two-site core verdict is not PASS")
+    if ts.get("pass") != 88 or ts.get("fail") != 0:
+        bad += fail("two-site core counts are not 88/0")
+    if ts.get("manual_remote_service_route") is not False:
+        bad += fail("two-site manual remote service route is not false")
+    if "two independent IPv6-only kind clusters" not in ts.get("scope", ""):
+        bad += fail("two-site scope is incomplete")
+    if "decoy rejection" not in ts.get("scope", ""):
+        bad += fail("two-site scope omits the isolation/decoy checks")
+
+    iso = data.get("isolation") or {}
+    if iso.get("verdict") != "PASS":
+        bad += fail("isolation verdict is not PASS")
+    if not iso.get("boundary"):
+        bad += fail("isolation boundary is not recorded")
+    if "none" not in (iso.get("global_table_fallback") or ""):
+        bad += fail("isolation global-table fallback is not absent")
+
+    lc = data.get("lifecycle") or {}
+    if not LIFECYCLE.is_file():
+        bad += fail("missing lifecycle evidence")
+    else:
+        ltext = LIFECYCLE.read_text(errors="replace")
+        if lc.get("result_line", "") not in ltext:
+            bad += fail("lifecycle evidence lacks the recorded result line")
+        for anchor in ("CONVERGENCE service-deletion-to-vpn-withdrawal",
+                       "CONVERGENCE service-deletion-to-encap-withdrawal",
+                       "CONVERGENCE cilium-agent-restart-to-delivery",
+                       "CONVERGENCE pe-bgpd-restart-to-delivery",
+                       "CONVERGENCE locator-withdrawal-to-nondelivery",
+                       "LC_ENDPOINT_DRIVEN_WITHDRAWAL=retained",
+                       "LC_FIB_STATE_DURING_LOCATOR_WITHDRAWAL=withdrawn-unresolved-locator"):
+            if anchor not in ltext:
+                bad += fail(f"lifecycle evidence lacks {anchor}")
+    if lc.get("verdict") != "PASS":
+        bad += fail("lifecycle verdict is not PASS")
+    if lc.get("pass") != 17 or lc.get("fail") != 0:
+        bad += fail("lifecycle counts are not 17/0")
+    if len(lc.get("convergence_seconds") or {}) < 10:
+        bad += fail("lifecycle convergence intervals are incomplete")
+    if lc.get("external_traffic_policy") != "Cluster":
+        bad += fail("lifecycle externalTrafficPolicy is not recorded")
+
+    mt = data.get("application_mtu") or {}
+    if not MTU.is_file():
+        bad += fail("missing application-MTU evidence")
+    else:
+        mtext = MTU.read_text(errors="replace")
+        if mt.get("result_line", "") not in mtext:
+            bad += fail("MTU evidence lacks the recorded result line")
+        if "MTU_UNDERLAY=1500 INNER=1436" not in mtext:
+            bad += fail("MTU evidence lacks the packet-length accounting")
+        if "MTU_BULK" not in mtext or "ok 20" not in mtext:
+            bad += fail("MTU evidence lacks the sustained transfer")
+        if "MTU_AFTER_REDUCTION below-boundary 1000" not in mtext:
+            bad += fail("MTU evidence lacks the underlay-reduction recovery")
+    if mt.get("verdict") != "PASS":
+        bad += fail("application-MTU verdict is not PASS")
+    if mt.get("pass") != 10 or mt.get("fail") != 0:
+        bad += fail("application-MTU counts are not 10/0")
+    measured = mt.get("measured") or {}
+    if measured.get("srv6_overhead_bytes") != 64:
+        bad += fail("MTU SRv6 overhead is not 64 bytes")
+    if measured.get("effective_inner_mtu") != 1436:
+        bad += fail("MTU effective inner MTU is not 1436")
+    if not mt.get("deployment_constraint"):
+        bad += fail("MTU deployment constraint is not recorded")
 
     pm = data.get("pmtud") or {}
     for path, label in ((PMTUD_A, "A"), (PMTUD_B, "B")):
@@ -95,11 +175,12 @@ def main() -> int:
         "control_plane": "PASS",
         "dataplane": "PASS",
         "source_behavior": "PASS",
-        "application_recovery": "NOT_TESTED",
+        "two_site_core": "PASS",
+        "two_site": "PASS",
+        "isolation": "PASS",
+        "application_recovery": "PASS",
+        "application_mtu": "PASS",
         "pmtud": "FAIL",
-        "two_site": "NOT_TESTED",
-        "isolation": "NOT_TESTED",
-        "application_mtu": "NOT_TESTED",
     }
     for key, value in expected.items():
         if verdicts.get(key) != value:
@@ -109,7 +190,7 @@ def main() -> int:
             bad += fail(f"unsupported verdict {key}={value}")
 
     deferred = data.get("deferred") or {}
-    for key in ("two_site", "lifecycle", "application_mtu",
+    for key in ("pmtud_root_cause", "upstream_relevance",
                 "erx_optional_integration"):
         if not deferred.get(key):
             bad += fail(f"deferred note missing: {key}")

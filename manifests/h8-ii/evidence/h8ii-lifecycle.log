@@ -1,0 +1,51 @@
+H8-II service lifecycle (2026-12-04T19:19:24Z)
+=== SERVICE LIFECYCLE AND CONVERGENCE ===
+SERVICE_EXTERNAL_TRAFFIC_POLICY=Cluster
+PASS: lifecycle baseline delivery
+PASS: endpoints are removed after scaling the backend to zero
+LC_ENDPOINTS_AFTER_SCALE=0
+CONVERGENCE endpoint-removal-to-nondelivery seconds=29.8 ok=True
+PASS: delivery stops once the endpoint-less service has fully converged
+LC_ADVERTISEMENT_WITHOUT_ENDPOINTS endpoints_gone=True
+2001:db8:501:: nhid 25  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via fe80::104a:d7ff:fe4f:e2f1 dev eth1 proto bgp metric 20 pref medium
+LC_ENDPOINT_DRIVEN_WITHDRAWAL=retained
+PASS: a replacement backend becomes an endpoint
+CONVERGENCE backend-replacement-to-delivery seconds=0.4 ok=True
+PASS: delivery resumes after backend replacement
+CONVERGENCE service-deletion-to-vpn-withdrawal seconds=1.3 ok=True
+PASS: service deletion withdraws the remote VPN route
+CONVERGENCE service-deletion-to-encap-withdrawal seconds=0.1 ok=True
+PASS: service deletion withdraws the remote encapsulation
+CONVERGENCE service-deletion-to-nondelivery seconds=1.4 ok=True
+PASS: the deleted service is not delivered
+PASS: the withdrawn service leaves no global-table fallback
+PASS: service restoration applies
+PASS: the restored service is re-allocated the same VIP
+CONVERGENCE service-restoration-to-delivery seconds=0.3 ok=True
+PASS: delivery resumes after service restoration
+CONVERGENCE cilium-agent-restart-to-delivery seconds=12.2 ok=True
+PASS: delivery resumes after the Cilium agent restarts
+CONVERGENCE pe-bgpd-restart-to-delivery seconds=3.7 ok=True
+PASS: delivery resumes after the PE bgpd restarts
+CONVERGENCE locator-withdrawal-to-nondelivery seconds=1.4 ok=True
+PASS: locator withdrawal stops delivery
+LC_SERVICE_BGP_DURING_LOCATOR_WITHDRAWAL
+BGP routing table entry for 65002:100:2001:db8:501::/128, version 18
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::12
+  65002 65100
+    2001:db8:ff::12 from 2001:db8:ff::12 (10.0.0.2)
+      Origin IGP, valid, external, best (First path received)
+      Extended Community: RT:65002:100
+      Remote labels: 16
+      Remote SID: 2001:db8:b1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 19:20:26 2026
+LC_SERVICE_FIB_DURING_LOCATOR_WITHDRAWAL
+
+PASS: the service VPN route stays during locator withdrawal (locator loss is independent of service withdrawal)
+LC_FIB_STATE_DURING_LOCATOR_WITHDRAWAL=withdrawn-unresolved-locator
+CONVERGENCE locator-recovery-to-delivery seconds=0.3 ok=True
+PASS: delivery resumes after locator recovery
+H8II_LIFECYCLE_RESULT pass=17 fail=0

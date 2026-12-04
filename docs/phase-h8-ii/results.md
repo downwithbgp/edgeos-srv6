@@ -1,10 +1,15 @@
 # H8-II results — real Cilium datapath and PMTUD root cause
 
-Status: **FIRST INCREMENT EXECUTED OFF-DEVICE.** One-cluster real Cilium
-service datapath **31/31 PASS**; PMTUD conditions A and B **FAIL** with
-the first failing transition at the SRv6 headend egress; two-site,
-lifecycle/convergence and application-level MTU qualification are
-**NOT_TESTED** in this increment. Historical H8 53/54 is preserved.
+Status: **TWO INCREMENTS EXECUTED OFF-DEVICE.** One-cluster real Cilium
+service datapath **31/31 PASS**; two-site Kubernetes core **88/88 PASS**
+(including red/blue service-domain separation and decoy rejection);
+service lifecycle/convergence **17/17 PASS**; application-MTU
+qualification **10/10 PASS**. PMTUD conditions A and B remain **FAIL**
+with the first failing transition at the SRv6 headend egress. The
+root-cause analysis is **PARTIAL**: the kernel path is identified from
+the 6.8 source and the error-reporting controls are reproduced, but the
+reduced reproducer did not reproduce the headend drop. Historical H8
+53/54 is preserved.
 
 ## 1. Independent verdicts
 
@@ -14,9 +19,10 @@ lifecycle/convergence and application-level MTU qualification are
 | Data-plane delivery | **PASS** | Real TCP and UDP to the Kubernetes backend and back through the fabric |
 | Source behavior | **PASS (recorded)** | Backend sees a pod-network source; consumer sees the VIP; Cilium IPTables IPv6 masquerading + native routing |
 | PMTUD | **FAIL** | 1400-byte DF probe dropped; no ICMPv6 PTB at the sender; conditions A and B |
-| Application recovery / lifecycle | **NOT_TESTED** | Service deletion/restoration, endpoint policy, Cilium/PE restart, locator withdrawal |
-| Two-site Kubernetes connectivity/isolation | **NOT_TESTED** | Second cluster/PE and cross-domain policy |
-| Application-level MTU qualification | **NOT_TESTED** | TCP/UDP boundary, underlay MTU reduction; blocked by the PMTUD defect |
+| Application recovery / lifecycle | **PASS (17/17)** | Endpoint removal/replacement, service deletion/restoration, Cilium agent and PE bgpd restarts, independent locator withdrawal; intervals measured |
+| Two-site Kubernetes core (workload + external TCP/UDP, return path) | **PASS (88/88)** | Two independent IPv6 kind clusters, Cilium BGP, FRR PEs, VPNv6/SRv6; `h8ii-twosite.log` |
+| Two-site service-domain isolation/decoy | **PASS** | Red/blue VRF separation, real unadvertised decoy VIP unreachable cross-site, no global-table fallback |
+| Application-level MTU qualification | **PASS (10/10)** | Boundary UDP/TCP, sustained TCP, underlay MTU reduction and recovery; `h8ii-mtu.log` |
 
 ## 2. Real Cilium datapath — 31/31
 
@@ -54,6 +60,91 @@ the consumer received replies from `2001:db8:500::`. Cilium reported
 `Masquerading: IPTables [IPv6: Enabled]` and `Routing: Native`. The
 consumer source is therefore not preserved at the backend; Cilium
 masquerades the external LB flow and reverse-NATs the reply to the VIP.
+
+## 2a. Two-site Kubernetes core — 88/88 PASS
+
+- Two independent IPv6-only kind clusters (`h8iia2`, `h8iib2`) with
+  Cilium 1.20.3 BGP control plane and real LoadBalancer services and
+  application backends at both sites.
+- VIPs `2001:db8:500::` and `2001:db8:501::`; site PEs `h8ii2-gwa`/
+  `h8ii2-gwb` with VRF red, VPNv6, dynamic service SIDs and dynamic
+  remote SRv6 encapsulation.
+- Each PE learned the local service VIP and pod CIDR from Cilium and
+  imported the remote VIP, pod CIDR, site prefix and external-consumer
+  prefix via VPNv6. No manual remote PE service route was installed.
+- Workload pods and external namespaces at both sites exchanged TCP and
+  UDP with the remote application. The return path used the node's
+  steering/return routes to the local PE and the remote PE's VPNv6
+  encapsulation.
+- Source behavior: Cilium reports IPv6 IPTables masquerading and native
+  routing; the backend sees a translated/pod-network source and the
+  consumer sees the VIP.
+- Service-domain isolation: the red VRF imports only the remote red
+  service and the blue VRF only the remote blue prefix; each site also
+  runs a second, real LoadBalancer service (`2001:db8:5f1::` /
+  `2001:db8:5f2::`) that serves locally but is not selected by the BGP
+  advertisement. Both the remote workload pod and the remote external
+  namespace fail to reach it (UDP timeout, TCP timeout/ENETUNREACH),
+  while the same decoy is a working local service — so non-delivery
+  discriminates domain isolation rather than a generic outage.
+- No unintended global-table fallback: no remote service-domain prefix
+  (VIP, pod CIDR, blue prefix, site or external prefix) appears in
+  either PE's main table.
+- Evidence: `manifests/h8-ii/evidence/h8ii-twosite.log`
+  (`H8II_TWOSITE_RESULT pass=88 fail=0`).
+
+## 2b. Service lifecycle and convergence — 17/17 PASS
+
+`externalTrafficPolicy=Cluster`. Measured intervals (worst observed):
+
+| Transition | Seconds |
+|---|---|
+| Endpoint removal to non-delivery | 29.8 |
+| Backend replacement to delivery | 0.4 |
+| Service deletion to VPN withdrawal | 1.3 |
+| Service deletion to encapsulation withdrawal | 0.1 |
+| Service deletion to non-delivery | 1.4 |
+| Service restoration to delivery | 0.3 |
+| Cilium agent restart to delivery | 12.2 |
+| PE `bgpd` restart to delivery | 3.7 |
+| Locator withdrawal to non-delivery | 1.4 |
+| Locator recovery to delivery | 0.3 |
+
+- Endpoint-driven behaviour is reported, not assumed: with the backend
+  scaled to zero the endpoint set empties but the PE keeps the
+  service prefix advertised (`LC_ENDPOINT_DRIVEN_WITHDRAWAL=retained`),
+  so service deletion — not endpoint loss — is the deterministic
+  withdrawal control.
+- Locator withdrawal is independent of service withdrawal: the VPNv6
+  service route stays (`Remote SID` still present) while the FIB
+  encapsulation is withdrawn because the locator is unresolved.
+- No stale forwarding was observed after withdrawal beyond the measured
+  intervals.
+
+## 2c. Application MTU — 10/10 PASS
+
+Inner/outer accounting with a 1500-byte underlay and the measured
+64-byte SRv6 overhead (40-byte outer IPv6 header + 24-byte SRH):
+inner MTU 1436, UDP payload ceiling 1388, TCP segment ceiling 1376.
+
+| Probe | Result |
+|---|---|
+| UDP 1200 | delivers |
+| UDP 1288 | delivers |
+| UDP 1388 | no delivery (timeout) |
+| UDP 1488 / 2000 | no delivery |
+| TCP 1200 | delivers |
+| TCP 1376 / 1476 / 2000 / 4000 | connection reset, partial 1056 bytes |
+| Sustained TCP, 20 connections × 1200 bytes | 20/20, 24640 bytes |
+| Underlay MTU 1400: above-boundary | no delivery |
+| Underlay MTU 1400: below-boundary 1000 | delivers |
+| Underlay MTU restored | delivery resumes in 0.3 s |
+
+The failures above are the application-visible consequence of the PMTUD
+defect, not an independent fault. A conservative 1200-byte application
+payload is the demonstrated working constraint; it is a deployment
+limit, not a PMTUD fix. The precise root cause, the standalone
+reproducer and independent condition B remain **NOT_TESTED**.
 
 ## 3. PMTUD root cause — conditions A and B
 
@@ -115,3 +206,46 @@ The D2 state remains `RECOVERY_REQUIRED`. No physical ER-X mutation was
 performed. No IPv4/NAT64/DNS64 is used in the fabric data plane;
 management-plane IPv4 was used for image pulls and is recorded. No
 release, tag, merge, production deployment or security waiver is made.
+
+## 5. PMTUD root cause — PARTIAL
+
+**Kernel path (Linux 6.8, `net/ipv6/`).** `seg6_output_core()`
+(`seg6_iptunnel.c`) expands the packet *before* it calls `dst_output()`.
+The egress MTU check therefore runs in `__ip6_finish_output()` /
+`ip6_fragment()` on the already-encapsulated skb, and the
+`fail_toobig` branch calls `icmp6_send()` on that **outer** header. The
+resulting PTB is addressed to the outer source — the headend itself —
+not to the original inner sender. Ordinary forwarding raises the PTB in
+`ip6_forward()` (`ip6_pkt_too_big()`) and an `ip6ip6` tunnel raises it
+in `ip6_tnl_xmit()` before the outer header exists, so both notify the
+sender; `ip6_tnl_err()` additionally relays a downstream PTB inwards.
+
+**Packet-length accounting.** `ping6 -s 1400` produces a 1408-byte
+ICMPv6 payload length (1400 data + 8 ICMPv6 header), a 1448-byte inner
+IPv6 packet, and — with the 64-byte SRv6 overhead (40-byte outer IPv6
+header + 24-byte SRH for one segment) — a 1512-byte outer packet whose
+IPv6 payload length field reads 1472. With a 1500-byte egress MTU the
+inner packet fits and only the encapsulated packet overflows, which is
+why the failure is bound to encapsulation and not to the probe size.
+
+**Reproducer** (`scripts/h8/pmtud_rootcause.py`, one container, netns
+and veth only, no Kubernetes and no FRR) compares plain forwarding, an
+`ip6ip6` tunnel, and LWT seg6 encap in the main table, in a VRF, and
+with FRR's route attributes. Recorded outcome:
+`H8II_PMTUD_ROOTCAUSE_A_RESULT pass=8 fail=1`
+(`h8ii-pmtud-rootcause-a.log`).
+
+| Run (egress MTU) | Delivered | PTB at sender |
+|---|---|---|
+| forward (1500) | yes | n/a |
+| ip6ip6 (1500) | yes | n/a |
+| srv6 novrf/vrf/frr (1500) | yes | no |
+| forward (1400) | no | **yes** |
+| ip6ip6 (1400) | no | **yes** |
+
+The controls confirm the kernel reports an oversized **inner** packet to
+the sender in both plain and tunnel forwarding. The reduced topology did
+**not** reproduce the headend drop seen in `h8ii-pmtud-a.log`: the SRv6
+runs delivered the probe. The kernel-level confirmation of the
+miss-addressed PTB therefore remains **open**, and the real-lab result
+stays **FAIL**. Condition B was not independently exercised.
