@@ -1,9 +1,19 @@
 # H7 physical qualification package
 
-Status: **PREPARED — NOT EXECUTED.** Physical FRR activation requires one
-campaign-level owner authorization. No vendor routing process was replaced,
-no session with a production BGP peer was established, and no startup save or
-reboot was performed.
+Status: **EXECUTED — BOUNDARY 26/26 PASS; OPTION A 46/46 PASS; ROUTER
+RESTORED.** No vendor routing process was replaced, no session with a
+production BGP peer was established, and no startup save or reboot was
+performed.
+
+Evidence:
+[`../../manifests/h7/evidence/h9-physical-boundary.log`](../../manifests/h7/evidence/h9-physical-boundary.log)
+and
+[`../../manifests/h7/evidence/h9-physical-option-a.log`](../../manifests/h7/evidence/h9-physical-option-a.log).
+Executed by `scripts/h7/physical_boundary.py` and
+`scripts/h7/physical_option_a.py`. The campaign used pathspace `h7`, bgpd on
+port 1179, an isolated host peer on port 1790 and the vendor bgpd on 179 was
+left running throughout. The exact results and the restoration audit are in
+[`standing-auth-status.md`](standing-auth-status.md).
 
 This package is subordinate to
 [`continuation.md`](continuation.md); it does not change any verdict.
@@ -69,3 +79,21 @@ One owner authorization covers the whole campaign (FRR activation, isolated
 sessions, tests and restoration). It does not cover kernel replacement,
 persistent production deployment, security waivers, startup saves or reboots
 — those remain separate, explicit decisions.
+
+## Executed ten-item result
+
+1. Isolated FRR activation — PASS.
+2. Native proto-99 and FRR proto-196 coexistence — PASS.
+3. Dynamic locator advertisement/reception — PASS.
+4. Kernel FIB installation (`proto 186`) — PASS.
+5. SRv6 delivery over the learned locator — PASS (3/3).
+6. Withdrawal and non-delivery — PASS (0/5).
+7. Restoration and recovery — PASS (3/3).
+8. bgpd restart from the persisted pathspace config — PASS (~7 s, FIB and
+   3/3 delivery).
+9. FRR boundary and aggregate limiter — PASS (trusted delivered, untrusted
+   contained, 32/40 dropped, fail-closed withdraw).
+10. Withdrawal, package/runtime removal and production restoration — PASS.
+
+The modern RFC 9252 positive control and the legacy transport stage were not
+executed this session; they remain open and are not claimed here.

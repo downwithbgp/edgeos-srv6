@@ -91,6 +91,18 @@ def validate(cfg: dict, native: dict | None = None) -> None:
             for x in nsid:
                 if sid == x:
                     raise SystemExit(f"h7-frr: SID {sid} collides with native")
+                if sid.subnet_of(x) or x.subnet_of(sid):
+                    raise SystemExit(
+                        f"h7-frr: SID {sid} overlaps native {x}")
+        for sid in sids:
+            for x in nloc:
+                if sid.subnet_of(x):
+                    raise SystemExit(
+                        f"h7-frr: SID {sid} falls inside native locator {x}")
+        for x in nsid:
+            if x.subnet_of(loc):
+                raise SystemExit(
+                    f"h7-frr: native SID {x} falls inside the FRR locator")
         for svc in cfg.get("service_prefixes", []):
             for nx in native.get("service_prefixes", []):
                 if _prefix(svc).overlaps(_prefix(nx)):
@@ -119,6 +131,18 @@ class LocalExecutor:
         return r.returncode, r.stdout + r.stderr
 
 
+def _strip_banner(text: str) -> str:
+    """Drop the EdgeOS login banner (both streams carry it)."""
+    if "__H7_BEGIN__" in text:
+        text = text.split("__H7_BEGIN__", 1)[1]
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("http://") and "agree to be bound" in line:
+            lines = lines[i + 1:]
+            break
+    return "\n".join(lines).strip("\n")
+
+
 class SSHExecutor:
     """Run on the physical router via sudo -n (private values from env)."""
 
@@ -126,12 +150,24 @@ class SSHExecutor:
         self.host, self.user = host, user
 
     def run(self, argv: list[str], stdin: str | None = None):
-        remote = "sudo -n " + " ".join(shlex.quote(a) for a in argv)
+        inner = "sudo -n " + " ".join(shlex.quote(a) for a in argv)
+        # EdgeOS prints a login banner on stdout; bound the command output so
+        # the banner cannot be mistaken for command output (or for state).
+        remote = f"echo __H7_BEGIN__; {inner}; echo __H7_RC__=$?"
         r = subprocess.run(
             ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
+             "-o", "ControlMaster=no", "-o", "ControlPath=none",
              f"{self.user}@{self.host}", remote],
             input=stdin, text=True, capture_output=True)
-        return r.returncode, r.stdout + r.stderr
+        rc = r.returncode
+        out = r.stdout
+        if "__H7_RC__=" in out:
+            out, _, tail = out.rpartition("__H7_RC__=")
+            try:
+                rc = int(tail.strip().splitlines()[0])
+            except (ValueError, IndexError):
+                rc = r.returncode
+        return rc, _strip_banner(out) + _strip_banner(r.stderr)
 
 
 # ---------------------------------------------------------------------------
@@ -243,6 +279,17 @@ def remove_jumps(ex) -> None:
 
 
 def install(ex, cfg: dict) -> dict:
+    # Refuse to overwrite owned state that belongs to a different
+    # configuration; a second controller must not silently replace the first.
+    if STATE.exists():
+        try:
+            prior = json.loads(STATE.read_text()).get("key")
+        except (ValueError, json.JSONDecodeError):
+            prior = None
+        if prior and prior != state_key(cfg):
+            return {"ok": False,
+                    "error": "owned boundary state belongs to a different "
+                             "configuration"}
     p = plan(cfg)
     remove_jumps(ex)
     for table, chain in (("mangle", L), ("mangle", B), ("filter", I)):
@@ -349,15 +396,20 @@ def scan_conflicts(ex, cfg: dict, native: dict | None) -> dict:
     loc = _prefix(cfg["locator"])
     rc, out = ex.run(["ip", "-6", "route", "show"])
     for line in (out or "").splitlines():
-        token = line.split()[0] if line.split() else ""
-        if not token:
-            continue
-        try:
-            prefix = ipaddress.ip_network(
-                token if "/" in token else token + "/128", strict=False)
-        except ValueError:
-            continue
-        if prefix.version != 6:
+        # Route types (unreachable/blackhole/prohibit/throw) precede the
+        # prefix on the dump line; find the first token that parses as an
+        # IPv6 prefix instead of assuming it is first.
+        prefix = None
+        for token in line.split():
+            try:
+                candidate = ipaddress.ip_network(
+                    token if "/" in token else token + "/128", strict=False)
+            except ValueError:
+                continue
+            if candidate.version == 6:
+                prefix = candidate
+                break
+        if prefix is None:
             continue
         if prefix.subnet_of(loc):
             sid = str(prefix)
@@ -373,17 +425,54 @@ def scan_conflicts(ex, cfg: dict, native: dict | None) -> dict:
     return {"ok": not findings, "findings": findings}
 
 
+def _kernel_native_state(ex) -> dict:
+    """Derive native ownership from actual proto-99 kernel state."""
+    rc, out = ex.run(["ip", "-6", "route", "show", "proto", "99"])
+    sids, locators, services = [], [], []
+    for line in (out or "").splitlines():
+        tokens = line.split()
+        prefix = None
+        for token in tokens:
+            try:
+                candidate = ipaddress.ip_network(
+                    token if "/" in token else token + "/128", strict=False)
+            except ValueError:
+                continue
+            if candidate.version == 6:
+                prefix = candidate
+                break
+        if prefix is None:
+            continue
+        if "seg6local" in line:
+            sids.append(str(prefix))
+            # Without the reconciler configuration, the installed SID is the
+            # narrowest locator identity we can prove from the kernel.
+            locators.append(str(prefix))
+        elif "seg6" in line and "encap" in line:
+            services.append(str(prefix))
+    return {"locators": sorted(set(locators)),
+            "sids": sorted(set(sids)),
+            "service_prefixes": sorted(set(services))}
+
+
 def native_status(ex) -> dict | None:
-    """Read the native reconciler's configuration when it is installed."""
+    """Read native ownership from the reconciler or the kernel.
+
+    The reconciler's configuration is authoritative when installed.  The
+    kernel fallback keeps overlap validation effective for native state that
+    was installed directly (the physical campaign does this with the package
+    module before the package itself is applied).
+    """
+    native = _kernel_native_state(ex)
     rc, out = ex.run(["vyatta-srv6", "config", "--json"])
     if rc != 0 or not out.strip():
-        return None
+        return native if (native["locators"] or native["sids"]) else None
     try:
         data = json.loads(out[out.index("{"):])
     except (ValueError, json.JSONDecodeError):
-        return None
+        return native if (native["locators"] or native["sids"]) else None
     cfg = data.get("config") or {}
-    return {
+    configured = {
         "locators": [v for v in (cfg.get("locators") or {}).values() if v],
         "sids": [s.get("sid") for s in (cfg.get("local_sids") or [])
                  if s.get("sid")],
@@ -392,6 +481,9 @@ def native_status(ex) -> dict | None:
                              (cfg.get("service_tables") or {}).items()
                              for r in routes if r.get("prefix")],
     }
+    # Union the configured and observed identities.
+    return {k: sorted(set(configured.get(k, [])) | set(native.get(k, [])))
+            for k in ("locators", "sids", "service_prefixes")}
 
 
 # ---------------------------------------------------------------------------

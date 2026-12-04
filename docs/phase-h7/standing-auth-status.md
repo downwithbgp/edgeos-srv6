@@ -1,9 +1,8 @@
 # H7 standing-authorization status
 
-Status: **FOREIGN-SID PROTECTION MODEL IMPLEMENTED AND VALIDATED OFF-DEVICE;
-PHYSICAL EXECUTION ATTEMPTED AND BLOCKED BY HARNESS ENVIRONMENT ISSUES;
-ROUTER RESTORED TO THE PRODUCTION BASELINE.** No production disruption, no
-kernel change, no security waiver.
+Status: **PHYSICAL BOUNDARY QUALIFICATION PASS (26/26); PHYSICAL OPTION A
+PASS (46/46); ROUTER RESTORED TO THE PRODUCTION BASELINE.** No production
+disruption, no production routing replacement, no security waiver.
 
 This record covers the work done under the standing physical authorization.
 It does not change the H6-P/H5 PARTIAL verdicts.
@@ -43,25 +42,79 @@ ownership boundary, separate from the native edgeos-srv6 boundary:
   installed, unregistered-state detection, ordered withdrawal, chain removal.
   Evidence: [`../../manifests/h7/evidence/h9-boundary-lab.log`](../../manifests/h7/evidence/h9-boundary-lab.log).
 
-## Physical attempt
+## Physical boundary qualification (EXECUTED, 26/26 PASS)
 
-`scripts/h7/physical_boundary.py` prepares a bounded ER-X experiment: a
-temporary SID on the experimental `vxlan900` underlay, the boundary installed
-through SSH, trusted/untrusted senders from the host, limiter, withdraw
-refusal, conflict scan, and full cleanup.
+`scripts/h7/physical_boundary.py` was corrected and executed on the ER-X.
 
-The attempt did not reach execution: the host-side source-address add ran
-without root (`Operation not permitted`) and the router-side `srv6_core` load
-reported 0. The `finally` cleanup ran and the router was verified afterwards:
+Root causes of the earlier blocked attempt:
 
-- `/config/config.boot` = `92aaf640…74cd` (baseline unchanged),
-- `srv6_core` module count 0,
-- `H7-FRR` chain count 0,
-- `seg6local` route count 0,
-- experiment files removed.
+- the SSH helper prefixed only the first simple command with `sudo -n`; the
+  module `insmod` and the route commands after `;` ran unprivileged, so the
+  module count was legitimately 0 and the load error was discarded by
+  `|| true`;
+- the host address/route commands were not privileged;
+- the staged module was not hash/size verified before the load;
+- the inner receiver used port 4789, which the VXLAN underlay owns, and a
+  route through `lo` is rejected by the legacy dataplane; the working anchor
+  is a veth pair with the service address on the peer;
+- SRv6 input requires `all.seg6_enabled=1` and `vxlan900.seg6_enabled=1`.
 
-The script remains as the ready harness; it needs `sudo` on the host-side
-address/route commands and a corrected module staging path before a rerun.
+Executed evidence: [`../../manifests/h7/evidence/h9-physical-boundary.log`](../../manifests/h7/evidence/h9-physical-boundary.log).
+
+| Case | Result |
+|---|---|
+| Protection installed and verified before the SID exists | PASS |
+| Qualified module identity (SHA-256 `25488f45…a32`, 19,452 bytes) staged and verified | PASS |
+| `insmod` exit status 0 and `/proc/modules` presence verified independently | PASS |
+| Trusted source delivery on hardware | PASS (`rx=1`) |
+| Untrusted source containment | PASS (no new delivery; locator DROP counted) |
+| Aggregate limiter (40-packet burst) | PASS (9 returned, 32 dropped) |
+| Withdraw refused while the SID is installed | PASS |
+| Conflict scan reports unregistered hardware state | PASS |
+| Production config hash unchanged; module/routes/chains/files removed | PASS |
+
+## Physical Option A (EXECUTED, 46/46 PASS)
+
+`scripts/h7/physical_option_a.py` executed the ten-item campaign on the ER-X
+with the exact module, the qualified FRR 10.7.1 runtime under pathspace `h7`,
+an isolated BGP peer (host FRR 10.7.1, port 1790) and bgpd on router port 1179.
+The vendor bgpd on 179 was never restarted or replaced.
+
+Executed evidence: [`../../manifests/h7/evidence/h9-physical-option-a.log`](../../manifests/h7/evidence/h9-physical-option-a.log).
+
+| Objective | Result |
+|---|---|
+| 1. Isolated FRR daemon activation | PASS — pathspace `h7`, private config/run dirs, port 1179 |
+| 2. Native (proto 99) and FRR (proto 196) coexistence | PASS — distinct SIDs and locator domains |
+| 3. Dynamic locator advertisement/reception | PASS — IPv6 BGP session up in 4 s |
+| 4. Actual kernel FIB installation | PASS — `2001:db8:9001:400::/64 … proto 186` |
+| 5. SRv6 delivery over the learned locator | PASS — 3/3 datagrams through native End.DT6 → BGP locator → host End.DT6 |
+| 6. Withdrawal and non-delivery | PASS — FIB route withdrawn, 0/5 delivered |
+| 7. Restoration and recovery | PASS — route and 3/3 delivery return |
+| 8. bgpd restart from persisted config | PASS — 7 s reconvergence, FIB and 3/3 delivery; `write memory` written only to the pathspace |
+| 9. FRR boundary and aggregate limiter | PASS — protection installed before the FRR SID; trusted delivered, untrusted contained, 32/40 dropped, fail-closed withdraw, conflict scan |
+| 10. Withdrawal, removal and restoration | PASS — production hash unchanged, module/routes/chains/packages/runtime removed |
+
+Ownership conflict prevention: an overlapping FRR locator
+(`2001:db8:9001:300::/64`) is refused before mutation because the controller
+now derives native ownership from the actual proto-99 kernel state; the
+existing boundary remains intact.
+
+Recovery note: one retry left the management plane unresponsive while the
+isolated FRR set was starting (ICMP answered; SSH and HTTP did not). The owner
+power-cycled the router. The post-boot audit showed the production
+configuration hash unchanged, no module/routes/chains, a dangling runtime
+symlink under `/usr/lib` (removed), and packages in the baseline `rc` state.
+The final 46/46 campaign was then executed from that clean boot. The harness
+now gates on `MemAvailable >= 100 MB` and load <= 2.0 before mutation and
+uses bounded logging.
+
+Restoration audit after the campaign:
+
+- `/config/config.boot` = `92aaf640…74cd`;
+- `srv6_core` module count 0; `seg6local`/proto-99 route count 0;
+- `H7-FRR` chain count 0; no `/usr/lib/edgeos-frr` symlink or `/tmp/h7opt`;
+- native packages back to `rc` (files removed); vendor bgpd still on 179.
 
 
 ## Modern RFC 9252 reference (h9_06 status)

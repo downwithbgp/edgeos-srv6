@@ -100,6 +100,10 @@ class ValidateTests(unittest.TestCase):
             fb.validate(CFG, {"locators": [], "sids": [],
                               "service_prefixes": ["2001:db8:bb::/80"]})
 
+    def test_rejects_native_sid_inside_the_frr_locator(self):
+        with self.assertRaises(SystemExit):
+            fb.validate(CFG, {"locators": [], "sids": ["2001:db8:300::9"]})
+
 
 class WithdrawTests(unittest.TestCase):
     class Fake:
@@ -138,6 +142,33 @@ class WithdrawTests(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(res["findings"][0]["kind"],
                          "unregistered-frr-state")
+
+    def test_install_refuses_a_different_configuration(self):
+        import tempfile
+        fake = WithdrawTests.Fake(installed=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            old = fb.STATE
+            fb.STATE = Path(tmp) / "state.json"
+            try:
+                fb.STATE.write_text(json.dumps({"key": {"domain": "other"}}))
+                res = fb.install(fake, CFG)
+            finally:
+                fb.STATE = old
+        self.assertFalse(res["ok"])
+        self.assertIn("different configuration", res["error"])
+        self.assertEqual(fake.deleted, [])
+
+    def test_scan_handles_a_typed_unreachable_route_line(self):
+        class Scan(WithdrawTests.Fake):
+            def run(self, argv, stdin=None):
+                if argv[:2] == ["ip", "-6"]:
+                    return 0, ("unreachable 2001:db8:300::9 "
+                               "encap seg6local action End.DT6 "
+                               "table 300 dev lo error -128\n")
+                return 0, ""
+        res = fb.scan_conflicts(Scan(installed=False), CFG, None)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["findings"][0]["prefix"], "2001:db8:300::9/128")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,103 @@
+=== PREFLIGHT (read-only adapters) ===
+PASS: local module identity (sha256=25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32 size=19452)
+PASS: local UDP tool is a MIPS executable (.work/h4/tools/udp6)
+PASS: host mutations run as root (0)
+PASS: host underlay interface present (vxlan900c)
+PASS: router root shell available (uid=0(root) gid=0(root) groups=0(root) | 4.14.54-UBNT | 0)
+PASS: router kernel matches the frozen 4.14.54-UBNT
+PASS: module loading is not disabled (['0'])
+PASS: production configuration at the expected baseline (92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd  /config/config.boot)
+PASS: no experiment state before mutation (['0', '0', '0', '0', '0'])
+PASS: boundary plan validates against router state ({
+  "ok": true,
+  "findings": []
+})
+PASS: staged module identity (25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32  /tmp/h7/srv6_core.ko
+19452)
+PASS: insmod exit status (rc=0 )
+MODULE_DIAG:
+srv6_core 11387 0 - Live 0x84ce8000 (O)
+[619176.991860] IPv6: ADDRCONF(NETDEV_UP): h7svc1: link is not ready
+[619176.991954] IPv6: ADDRCONF(NETDEV_CHANGE): h7svc1: link becomes ready
+[619176.992801] IPv6: ADDRCONF(NETDEV_CHANGE): h7svc0: link becomes ready
+PASS: qualified module present in /proc/modules (srv6_core 11387 0 - Live 0x84ce8000 (O))
+INSTALL: {
+  "ok": true,
+  "findings": []
+} 
+PASS: physical boundary installs and verifies
+PASS: protection exists before the SID is installed
+PASS: SID installed with the expected action (2001:db8:9001:300::1  encap seg6local action End.DT6 table 300 dev h7svc0 metric 1024 pref medium)
+DIAG[trusted]:
+SOCK
+RX
+RECEIVED 9 bytes from fd42:900::2 port 41232: trusted-0
+MANGLE
+Chain PREROUTING (policy ACCEPT 734 packets, 173K bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  735  173K H7-FRR-BOUNDARY  all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+    0     0 ACCEPT     all      *      *       ::/0                 2001:db8:5001::10    /* h7c3 */
+   63  7690 ACCEPT     all      *      *       ::/0                 2001:db8:9001:300::1  /* h7c1 */
+  22M   10G VYATTA_FW_IN_HOOK  all      *      *       ::/0                 ::/0                
+BOUNDARY
+Chain H7-FRR-BOUNDARY (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    1   121 H7-FRR-LIMIT  all      vxlan900 *       fd42:900::2          2001:db8:9001:300::1  /* h7-frr-owned */
+    1   121 ACCEPT     all      vxlan900 *       fd42:900::2          2001:db8:9001:300::1  /* h7-frr-owned */
+    0     0 DROP       all      vxlan900 *       ::/0                 2001:db8:9001:300::/64  /* h7-frr-owned */
+    0     0 DROP       all      !vxlan900 *       ::/0                 2001:db8:9001:300::/64  /* h7-frr-owned */
+LIMIT
+Chain H7-FRR-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    1   121 RETURN     all      *      *       ::/0                 ::/0                 limit: avg 20/sec burst 8 /* h7-frr-owned */
+    0     0 DROP       all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+FILTER
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  604  156K H7-FRR-INNER  all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+  18M 7212M VYATTA_FW_IN_HOOK  all      *      *       ::/0                 ::/0                
+  18M 7201M VYATTA_FW_OUT_HOOK  all      *      *       ::/0                 ::/0                
+  18M 7201M VYATTA_POST_FW_FWD_HOOK  all      *      *       ::/0                 ::/0                
+    0     0 HEv6_IN    all      tun0   *       ::/0                 ::/0                
+PASS: trusted source delivered on hardware (rx=1)
+PASS: untrusted source contained on hardware (rx=1)
+DIAG[burst]:
+SOCK
+RX
+RECEIVED 9 bytes from fd42:900::2 port 41232: trusted-0
+MANGLE
+Chain PREROUTING (policy ACCEPT 1477 packets, 406K bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+ 1519  411K H7-FRR-BOUNDARY  all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+    0     0 ACCEPT     all      *      *       ::/0                 2001:db8:5001::10    /* h7c3 */
+   63  7690 ACCEPT     all      *      *       ::/0                 2001:db8:9001:300::1  /* h7c1 */
+  22M   10G VYATTA_FW_IN_HOOK  all      *      *       ::/0                 ::/0                
+BOUNDARY
+Chain H7-FRR-BOUNDARY (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+   41  4911 H7-FRR-LIMIT  all      vxlan900 *       fd42:900::2          2001:db8:9001:300::1  /* h7-frr-owned */
+    9  1073 ACCEPT     all      vxlan900 *       fd42:900::2          2001:db8:9001:300::1  /* h7-frr-owned */
+    1   123 DROP       all      vxlan900 *       ::/0                 2001:db8:9001:300::/64  /* h7-frr-owned */
+    0     0 DROP       all      !vxlan900 *       ::/0                 2001:db8:9001:300::/64  /* h7-frr-owned */
+LIMIT
+Chain H7-FRR-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    9  1073 RETURN     all      *      *       ::/0                 ::/0                 limit: avg 20/sec burst 8 /* h7-frr-owned */
+   32  3838 DROP       all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+FILTER
+Chain FORWARD (policy ACCEPT 0 packets, 0 bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+ 1248  373K H7-FRR-INNER  all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+  18M 7213M VYATTA_FW_IN_HOOK  all      *      *       ::/0                 ::/0                
+  18M 7201M VYATTA_FW_OUT_HOOK  all      *      *       ::/0                 ::/0                
+  18M 7201M VYATTA_POST_FW_FWD_HOOK  all      *      *       ::/0                 ::/0                
+    0     0 HEv6_IN    all      tun0   *       ::/0                 ::/0                
+PASS: aggregate limiter enforced on hardware (rx_delta=0)
+PASS: withdraw refused while SID installed
+PASS: conflict scan reports unregistered hardware state
+PASS: production config hash unchanged (92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd  /config/config.boot)
+PASS: no experimental forwarding remains (0)
+PASS: no experiment chains remain (0,0)
+PASS: qualified module unloaded (0)
+PASS: experiment files removed
+H9PHYS_RESULT pass=26 fail=0

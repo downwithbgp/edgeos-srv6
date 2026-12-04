@@ -1,7 +1,7 @@
 # H7 — Dynamic SRv6 control-plane integration
 
-Status: **OFF-DEVICE DEVELOPMENT; H7-A REPRODUCED; H7-B/C NOT EXECUTED;
-H7-D BLOCKED; H7-E/F NOT EXECUTED; NO PHYSICAL FRR ACTIVATION OR REBOOT.**
+Status: **PHYSICAL BOUNDARY 26/26 PASS; PHYSICAL OPTION A 46/46 PASS;
+H7-D BLOCKED; H7-E/F PARTIAL; ROUTER RESTORED; NO REBOOT.**
 
 H6-P and H5 remain PARTIAL. The frozen kernel and H6-P2 package baseline are
 retained.
@@ -11,12 +11,12 @@ retained.
 | Area | Verdict |
 |---|---|
 | FRR 10.7.1 management/static SID compatibility (H7-A) | **PASS** — mgmtd/zebra/staticd/vtysh, ordinary static route, classic table-based End.DT6 SID, real forwarding and withdrawal |
-| Native CLI/FRR coexistence (H7-B) | **NOT_TESTED** — ownership design prepared; physical native-CLI/FRR activation is not authorized |
-| Dynamic locator reachability (H7-C) | **NOT_TESTED** — FRR `bgpd` is available; the isolated BGP locator harness is planned |
+| Native CLI/FRR coexistence (H7-B) | **PASS (physical)** — proto-99 and proto-196 SIDs coexist; boundary 26/26; Option A 46/46 |
+| Dynamic locator reachability (H7-C) | **PASS (physical)** — learned proto-186 locator, delivery, withdrawal, recovery, bgpd restart |
 | BGP SRv6 service signaling (H7-D) | **BLOCKED** — FRR 10.7.1's BGP SRv6 L3-service/VPN SID path is VRF-centric; the frozen kernel has no VRF/End.DT46 |
 | Multi-service isolation (H7-E) | **NOT_TESTED** — table separation only; full VRF/tenant isolation not claimed |
 | Failure/lifecycle (H7-F) | **NOT_TESTED** — plan recorded; no stale-state or restart result claimed |
-| Physical H7 | **NOT_AUTHORIZED** — no physical FRR activation, vendor routing replacement, startup save or reboot |
+| Physical H7 | **EXECUTED** — boundary and Option A PASS; router restored; no vendor replacement, startup save or reboot |
 
 ## Deliverables
 

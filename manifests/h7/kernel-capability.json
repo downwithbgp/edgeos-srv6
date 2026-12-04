@@ -142,9 +142,9 @@
     },
     {
       "id": "bgp-locator-reachability",
-      "status": "unqualified",
-      "evidence": "FRR bgpd present; H7-C harness not executed",
-      "notes": "planned off-device BGP locator test"
+      "status": "supported",
+      "evidence": "H9 physical Option A (h9-physical-option-a.log)",
+      "notes": "isolated BGP peer; proto 186 FIB; delivery, withdrawal, restoration, bgpd restart"
     },
     {
       "id": "bgp-srv6-service",
@@ -194,11 +194,27 @@
     "frr_vpnv6_service_sid_control_plane": {
       "status": "blocked",
       "evidence": "H7 continuation modern-reference probe",
-      "notes": "per-VRF SRv6 service SID not allocated; VPNv6 CLI rejected as unknown"
+      "notes": "correct hierarchy is address-family ipv6 vpn / show bgp ipv6 vpn; the minimal per-VRF config lacked route-target/SID export and VPNv6 exchange; no service SID was allocated; not re-executed this session"
     },
     "legacy_transport_without_vrf": {
       "status": "not-tested",
-      "evidence": "H7 transport scenario; plain transit failed first"
+      "evidence": "H7 transport scenario; plain transit failed first",
+      "notes": "not re-executed this session; the prior failure was in the disposable veth/netns topology before SRv6 processing"
+    },
+    "legacy_frr_static_end_dt6_physical": {
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-physical-option-a.log",
+      "notes": "FRR static uDT6 installed classic End.DT6 table 254 dev sr0 proto 196 with the qualified module; packet delivery verified"
+    },
+    "bgp_locator_physical_option_a": {
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-physical-option-a.log",
+      "notes": "46/46 PASS; isolated FRR pathspace, native/FRR coexistence, delivery over learned locator, restart, boundary and restoration"
+    },
+    "physical_boundary": {
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-physical-boundary.log",
+      "notes": "26/26 PASS; trusted delivery, untrusted containment, aggregate limit, fail-closed withdraw, conflict scan, restoration"
     }
   }
 }

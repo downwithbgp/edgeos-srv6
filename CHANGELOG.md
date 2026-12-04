@@ -3,6 +3,27 @@
 No releases, tags or binary distributions exist. This file records research phases and
 qualification changes only.
 
+## H7 physical execution — 2026-12-04
+
+- Executed the FRR-domain protection boundary on the ER-X: 26/26 PASS with
+  actual packet evidence for authorized delivery, untrusted containment,
+  aggregate limiting, fail-closed withdrawal, unregistered-state detection
+  and complete removal.
+- Corrected the physical harness: whole-command privilege (`sudo -n sh -c`),
+  verified module staging/load diagnostics, veth service anchor, VXLAN-safe
+  receiver port, SRv6 ingress sysctls and EdgeOS banner handling.
+- Executed physical Option A: 46/46 PASS covering isolated FRR daemons
+  (pathspace `h7`, bgpd 1179), native proto-99/FRR proto-196 coexistence,
+  BGP locator reception as proto 186, SRv6 delivery, withdrawal/non-delivery,
+  restoration, bgpd restart from the persisted pathspace config, boundary and
+  aggregate limiting, and full removal.
+- Added conflict prevention from actual proto-99 kernel state and refused
+  cross-configuration boundary overwrites.
+- Restored the router: production config hash unchanged, no module, routes,
+  chains, packages, runtime tree or experiment files; vendor BGP untouched.
+- Modern RFC 9252 positive control, legacy transport and Option C were not
+  executed this session and remain open.
+
 ## H6-P physical product qualification — 2026-12-03
 
 - Installed the exact EdgeOS SRv6 kmod/config packages on the ER-X and verified

@@ -2,8 +2,10 @@
 
 Continuation (H7-B/C/transport/modern reference): [`continuation.md`](continuation.md).
 
-Status: **H7-A REPRODUCED (PASS); H7-B/C NOT EXECUTED; H7-D BLOCKED;
-H7-E/F NOT EXECUTED; NO PHYSICAL FRR ACTIVATION OR REBOOT.**
+Status: **H7-A REPRODUCED (PASS); H7-B EXECUTED (19/0/1); H7-C EXECUTED
+(dynamic locator PASS; off-device restart FAIL superseded by the physical
+restart PASS); PHYSICAL BOUNDARY 26/26 PASS; PHYSICAL OPTION A 46/46 PASS;
+H7-D BLOCKED; H7-E/F PARTIAL; ROUTER RESTORED; NO REBOOT.**
 
 ## H7-A — FRR management and static SID (PASS)
 
@@ -31,16 +33,18 @@ classic End.DT6. This is recorded as a silent ignore, not as uSID support.
 
 ## H7-B — Native CLI and FRR coordination
 
-**NOT_EXECUTED.** The ownership design is recorded in
-[`ownership.md`](ownership.md). Physical native-CLI/FRR activation is not
-authorized, and the Malta reference does not provide the EdgeOS native CLI.
-No coexistence pass is claimed.
+**EXECUTED (physical): 19 PASS / 0 FAIL / 1 finding** off-device, plus a
+physical boundary qualification (26/26) and physical Option A (46/46). The
+foreign-SID finding is closed by the dedicated FRR-domain boundary; overlapping
+locator ownership is refused before mutation using actual proto-99 state.
 
 ## H7-C — Dynamic locator reachability
 
-**NOT_EXECUTED.** FRR 10.7.1 `bgpd` is present in the runtime. The isolated BGP
-IPv6 locator harness is planned; no route installation/withdrawal/recovery
-result is claimed.
+**EXECUTED (physical): PASS.** The router learned
+`2001:db8:9001:400::/64` from an isolated BGP peer, installed it as `proto 186`,
+delivered SRv6 traffic over it, withdrew it (non-delivery), restored it
+(delivery recovered) and survived a bgpd restart from the persisted pathspace
+configuration. The earlier off-device restart FAIL is superseded.
 
 ## H7-D — BGP SRv6 service signaling
 
@@ -55,9 +59,11 @@ separately qualified control-plane translator. See
 
 ## H7-E / H7-F
 
-**NOT_EXECUTED.** Table separation is the only available experimental
-multi-service mechanism; full VRF/tenant isolation is not claimed. FRR
-restart/session/locator-loss/stale-state behavior remains planned (H7-F).
+**PARTIAL.** Table separation is the only available experimental
+multi-service mechanism; full VRF/tenant isolation is not claimed. Physical
+withdrawal, locator loss, restart, stale-state detection, fail-closed
+protection removal and conflict prevention are executed; stale-state
+reconciliation across controllers is only partially covered.
 
 ## Minimum physical H7 plan (separate authorization)
 
@@ -73,5 +79,6 @@ restart/session/locator-loss/stale-state behavior remains planned (H7-F).
    implementation is separately qualified.
 7. Roll back to the exact production configuration and compare invariants.
 
-No physical FRR activation, vendor-routing replacement, startup save or reboot
-is authorized by this record.
+Physical FRR activation was executed under the standing authorization with
+the isolated runtime and restored afterwards. No vendor-routing replacement,
+startup save or reboot was performed.

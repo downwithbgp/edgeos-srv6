@@ -1,9 +1,9 @@
 # H7 continuation — executed off-device results
 
-Status: **H7-B EXECUTED (19/0/1 with one security finding); H7-C EXECUTED
-(learn/withdraw/restore/delivery PASS, bgpd restart reconvergence FAIL);
-LEGACY TRANSPORT INCONCLUSIVE; MODERN RFC 9252 SERVICE-SID PATH NOT
-ALLOCATED IN THE QUALIFIED FRR BUILD; NO PHYSICAL FRR ACTIVATION OR REBOOT.**
+Status: **PHYSICAL BOUNDARY PASS (26/26); PHYSICAL OPTION A PASS (46/46);
+H7-B EXECUTED (19/0/1); H7-C OFF-DEVICE restart FAIL SUPERSEDED BY THE
+PHYSICAL RESTART PASS; LEGACY TRANSPORT NOT RE-EXECUTED THIS SESSION;
+MODERN RFC 9252 SERVICE-SID PATH NOT DEMONSTRATED; ROUTER RESTORED.**
 
 This record continues [`results.md`](results.md) from published HEAD
 `adbc158`. H6-P3 and H7-A are accepted within their recorded scopes. H5 and
@@ -135,3 +135,33 @@ installed as classic End.DT6; the End.X OIF is accepted and ignored.
 See [`physical-campaign.md`](physical-campaign.md): daemon set, memory and
 isolation requirements, lifecycle/restoration and the exact authorization
 boundary. No physical FRR activation, startup save or reboot was performed.
+
+## Physical execution (this session)
+
+Two bounded campaigns were executed on the ER-X under the standing
+authorization; both restored the router to the production baseline.
+
+- **Boundary qualification: 26/26 PASS.** Evidence:
+  [`../../manifests/h7/evidence/h9-physical-boundary.log`](../../manifests/h7/evidence/h9-physical-boundary.log).
+  Authorized delivery, untrusted containment, aggregate limiting, fail-closed
+  withdraw, unregistered-state detection and full removal all have packet
+  evidence. The earlier blocked attempt was a harness defect: `sudo -n`
+  applied only to the first simple command, so `insmod` ran unprivileged and
+  the error was discarded; the host mutations were unprivileged; port 4789
+  was already owned by the VXLAN underlay; and the legacy End.DT6 action
+  rejects a `lo` anchor (a veth pair is required).
+- **Option A: 46/46 PASS.** Evidence:
+  [`../../manifests/h7/evidence/h9-physical-option-a.log`](../../manifests/h7/evidence/h9-physical-option-a.log).
+  The ten-item campaign covers isolated FRR activation, native/FRR
+  coexistence with proto 99/196 identities, dynamic locator reception as
+  proto 186, SRv6 delivery over the learned locator, withdrawal/non-delivery,
+  restoration, bgpd restart from the persisted pathspace configuration with
+  renewed delivery, the FRR-domain boundary/limiter, and complete removal.
+  An overlapping-locator configuration is refused before mutation using the
+  actual proto-99 kernel state; the existing boundary is untouched.
+
+The off-device H7-C restart FAIL is superseded by the physical restart pass
+(persisted config, ~7 s reconvergence, FIB and delivery restored). The modern
+RFC 9252 VPNv6 service-SID positive control and the legacy transport
+qualification were not re-executed in this session and remain open; no result
+is claimed for them.
