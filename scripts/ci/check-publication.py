@@ -19,7 +19,7 @@ import sys
 ALLOWED_EMAILS = {"vadim@vadimpetrov.com"}
 ALLOWED_EMAIL_DOMAINS = {"users.noreply.github.com", "example.com", "example.org",
                          "example.net", "invalid", "localhost", "test.invalid"}
-H8II_CILIUM_ROUTER_IDS = {"191.129.224.17", "139.114.183.145"}
+H8II_CILIUM_ROUTER_ID_DIGESTS = {"sha256:a9acb0705378", "sha256:0d0857de1bcd"}
 ALLOWED_IPV4 = re.compile(
     r"^(?:0\.0\.0\.0|127\.|10\.0\.2\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|"
     r"169\.254\.|22[4-9]\.|23[0-9]\.|24[0-9]\.|25[0-5]\.)")
@@ -50,6 +50,14 @@ TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
                       "spec/h6/", "docs/phase-h6/", "examples/h6/",
                       "src/h6/", "test/h6/", "scripts/h6/",
                       "scripts/h6p2/", "manifests/h6/")
+# H8-III: the PMTUD regression test is a namespace-only reproducer adapted
+# from the upstream sr6 selftest, whose lab addressing is RFC 4193 ULA.
+# Scoped to that test and its recorded evidence; ULA elsewhere is still
+# reported.
+TEST_IPV6_NETS = TEST_IPV6_NETS + (ipaddress.ip_network("fc00::/7"),)
+TEST_IPV6_PREFIXES = TEST_IPV6_PREFIXES + ("manifests/h8-iii/",
+                                          "docs/phase-h8-iii/",
+                                          "test/h8-iii/")
 # The pre-fix scanner source (blob 3e32a794...) documented tokenization with a
 # literal address-like example in a comment.  The current source is reworded;
 # skip the IPv6 rule only for that historical blob so the rest of history stays
@@ -143,8 +151,18 @@ def classify(rule: str, match: str, path: str = "") -> bool:
                 "10.0.0.5"}:
             # H8 lab BGP router identifiers; not deployment addressing.
             return True
-        if (path == "manifests/h8-ii/evidence/h8ii-twosite.log"
-                and str(addr) in H8II_CILIUM_ROUTER_IDS):
+        if (path.startswith(("test/h8-iii/",
+                             "manifests/h8-iii/evidence/"))
+                and ipaddress.ip_address(match) in ipaddress.ip_network(
+                    "fc00::/7")):
+            # The H8-III PMTUD regression test is a namespace-only lab
+            # reproducer adapted from the upstream selftest, whose lab
+            # addressing is RFC 4193 ULA.  Scoped to these two artefacts;
+            # ULA anywhere else is still reported.
+            return True
+        if (path in ("manifests/h8-ii/evidence/h8ii-twosite.log",
+                     "scripts/ci/check-publication.py")
+                and mask(str(addr)) in H8II_CILIUM_ROUTER_ID_DIGESTS):
             # Cilium derives its BGP router identifier from the disposable
             # kind node's management address.  A BGP router identifier is a
             # 32-bit protocol field rendered in IPv4 notation, so it is not
@@ -213,6 +231,13 @@ def ipv6_findings(text: str, path: str,
                 # H4 PASS details truncate to the last 200 characters.  Accept
                 # only a textual tail of a documentation address that appears
                 # in full elsewhere in the same log.
+                continue
+            if (path.startswith(("test/h8-iii/",
+                                 "manifests/h8-iii/evidence/"))
+                    and token == "cafe::1"):
+                # Lab destination address in the namespace-only reproducer,
+                # adapted from the upstream selftest.  Scoped to these two
+                # artefacts; the same token elsewhere is still reported.
                 continue
             if any(addr in net for net in ALLOWED_IPV6_NETS):
                 continue

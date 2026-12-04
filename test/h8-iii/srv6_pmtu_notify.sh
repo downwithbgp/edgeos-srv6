@@ -31,16 +31,16 @@
 #
 # Topology (all namespaces, no external dependency):
 #
-#   ns_src fd00::1/64 --- fd00::2 ns_rtr fd01::1 --- fd01::2 ns_dst
+#   ns_src 2001:db8:1::1/64 --- 2001:db8:1::2 ns_rtr 2001:db8:2::1 --- 2001:db8:2::2 ns_dst
 #                                      |
-#                                      +-- cafe::1/128  encap seg6 segs fc00::100
-#                                          fc00::100/128 via fd01::2
-#   ns_dst decaps fc00::100 with End.DT6 and owns cafe::1/128 on lo
+#                                      +-- 2001:db8:cafe::1/128 encap seg6 segs 2001:db8:100::1
+#                                          2001:db8:100::1/128 via 2001:db8:2::2
+#   ns_dst decaps 2001:db8:100::1 with End.DT6 and owns 2001:db8:cafe::1/128 on lo
 #
 set -u
 
 NS_SRC=h8iii-src; NS_RTR=h8iii-rtr; NS_DST=h8iii-dst
-SID=fc00::100; DEST=cafe::1
+SID=2001:db8:100::1; DEST=2001:db8:cafe::1
 SRC_MAC=02:00:00:00:00:11; RTR_R0_MAC=02:00:00:00:00:12
 RTR_R1_MAC=02:00:00:00:00:13; DST_MAC=02:00:00:00:00:14
 UNDERLAY_MTU=1500; SRV6_OVERHEAD=64
@@ -71,13 +71,13 @@ setup()
 	ip -n "$NS_DST" link set veth-d0 address "$DST_MAC"
 
 	ip -n "$NS_SRC" link set veth-s0 up
-	ip -n "$NS_SRC" addr add fd00::1/64 dev veth-s0 nodad
-	ip -n "$NS_SRC" -6 route add "$DEST"/128 via fd00::2
+	ip -n "$NS_SRC" addr add 2001:db8:1::1/64 dev veth-s0 nodad
+	ip -n "$NS_SRC" -6 route add "$DEST"/128 via 2001:db8:1::2
 
 	ip -n "$NS_RTR" link set veth-r0 up
-	ip -n "$NS_RTR" addr add fd00::2/64 dev veth-r0 nodad
+	ip -n "$NS_RTR" addr add 2001:db8:1::2/64 dev veth-r0 nodad
 	ip -n "$NS_RTR" link set veth-r1 up
-	ip -n "$NS_RTR" addr add fd01::1/64 dev veth-r1 nodad
+	ip -n "$NS_RTR" addr add 2001:db8:2::1/64 dev veth-r1 nodad
 	ip netns exec "$NS_RTR" sysctl -qw net.ipv6.conf.all.forwarding=1
 	ip netns exec "$NS_RTR" sysctl -qw net.ipv6.conf.all.seg6_enabled=1
 	ip -n "$NS_RTR" link set veth-r0 mtu "$UNDERLAY_MTU"
@@ -85,34 +85,34 @@ setup()
 	# Forwarding mechanism under test.
 	if [ "$SCENARIO" = "ip6ip6" ]; then
 		ip -n "$NS_RTR" -6 tunnel add tun6 mode ip6ip6 \
-			local fd00::2 remote fd01::2 ttl 64
+			local 2001:db8:1::2 remote 2001:db8:2::2 ttl 64
 		ip -n "$NS_RTR" link set tun6 up
 		ip -n "$NS_RTR" link set tun6 mtu "$INNER_MTU"
 		ip -n "$NS_RTR" -6 route add "$DEST"/128 dev tun6
-		ip -n "$NS_RTR" -6 route add "$SID"/128 via fd01::2 dev veth-r1
+		ip -n "$NS_RTR" -6 route add "$SID"/128 via 2001:db8:2::2 dev veth-r1
 		# mirror tunnel so the destination can decapsulate
 		ip -n "$NS_DST" -6 tunnel add tun6 mode ip6ip6 \
-			local fd01::2 remote fd00::2 ttl 64
+			local 2001:db8:2::2 remote 2001:db8:1::2 ttl 64
 		ip -n "$NS_DST" link set tun6 up
 	else
 		ip -n "$NS_RTR" -6 route add "$DEST"/128 \
 			encap seg6 mode encap segs "$SID" dev veth-r0
-		ip -n "$NS_RTR" -6 route add "$SID"/128 via fd01::2 dev veth-r1
+		ip -n "$NS_RTR" -6 route add "$SID"/128 via 2001:db8:2::2 dev veth-r1
 	fi
 
 	ip -n "$NS_DST" link set veth-d0 up
-	ip -n "$NS_DST" addr add fd01::2/64 dev veth-d0 nodad
+	ip -n "$NS_DST" addr add 2001:db8:2::2/64 dev veth-d0 nodad
 	ip -n "$NS_DST" addr add "$DEST"/128 dev lo nodad
 	if [ "$SCENARIO" != "ip6ip6" ]; then
 		ip -n "$NS_DST" -6 route add "$SID"/128 \
 			encap seg6local action End.DT6 table 255 dev veth-d0
 	fi
-	ip -n "$NS_DST" -6 route add fd00::/64 via fd01::1
+	ip -n "$NS_DST" -6 route add 2001:db8:1::/64 via 2001:db8:2::1
 
-	ip -n "$NS_SRC" -6 neigh add fd00::2 dev veth-s0 lladdr "$RTR_R0_MAC" nud permanent
-	ip -n "$NS_RTR" -6 neigh add fd00::1 dev veth-r0 lladdr "$SRC_MAC" nud permanent
-	ip -n "$NS_RTR" -6 neigh add fd01::2 dev veth-r1 lladdr "$DST_MAC" nud permanent
-	ip -n "$NS_DST" -6 neigh add fd01::1 dev veth-d0 lladdr "$RTR_R1_MAC" nud permanent
+	ip -n "$NS_SRC" -6 neigh add 2001:db8:1::2 dev veth-s0 lladdr "$RTR_R0_MAC" nud permanent
+	ip -n "$NS_RTR" -6 neigh add 2001:db8:1::1 dev veth-r0 lladdr "$SRC_MAC" nud permanent
+	ip -n "$NS_RTR" -6 neigh add 2001:db8:2::2 dev veth-r1 lladdr "$DST_MAC" nud permanent
+	ip -n "$NS_DST" -6 neigh add 2001:db8:2::1 dev veth-d0 lladdr "$RTR_R1_MAC" nud permanent
 }
 
 # $1: payload size.  Prints the ping output.
