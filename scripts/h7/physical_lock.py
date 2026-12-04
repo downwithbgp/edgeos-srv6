@@ -50,6 +50,10 @@ SADR_LOCK = Path(os.environ.get(
     "H7P_SADR_LOCK", "/run/sadr-qualification.lock"))
 ROUTER_LOCK = "/run/edgeos-srv6.lock"
 EVPN_D1_LOCK = "/root.dev/ixd1-rollback/rollback.lock"
+EVPN_D2_LOCK = "/root.dev/ixd2-rollback/rollback.lock"
+EVPN_D2_MUTEX = "/root.dev/ixd2-rollback/package.mutex"
+EVPN_D2_RESTORE = "/root.dev/ixd2-rollback/restore.lock"
+EVPN_D2_RESULT = "/root.dev/ixd2-rollback/result"
 ROUTER_LOCK_DISABLE = os.environ.get("H7P_ROUTER_LOCK", "1") == "0"
 CONFLICT = 3
 
@@ -222,6 +226,17 @@ if [ -f /root.dev/ixd1-rollback/rollback.lock ]; then
     echo HELD:{EVPN_D1_LOCK}
   fi
 fi
+for f in {EVPN_D2_LOCK} {EVPN_D2_MUTEX} {EVPN_D2_RESTORE}; do
+  [ -f "$f" ] || continue
+  if ! /usr/bin/flock -n "$f" true 2>/dev/null; then
+    echo HELD:$f
+  fi
+done
+if [ -f {EVPN_D2_RESULT} ]; then
+  if grep -q 'RECOVERY_REQUIRED' {EVPN_D2_RESULT} 2>/dev/null; then
+    echo RECOVERY:D2-RECOVERY-REQUIRED
+  fi
+fi
 for f in /run/edgeos-evpn/*/lock /run/edgeos-frr/*/lock; do
   [ -f "$f" ] || continue
   if ! /usr/bin/flock -n "$f" true 2>/dev/null; then
@@ -236,7 +251,8 @@ true
          f"{user}@{host}", f"sudo -n sh -c {shlex.quote(script)}"],
         text=True, capture_output=True, timeout=30)
     out = r.stdout
-    held = [l for l in out.splitlines() if l.startswith("HELD:")]
+    held = [l for l in out.splitlines()
+            if l.startswith(("HELD:", "RECOVERY:"))]
     if held:
         return False, ", ".join(held)
     if r.returncode != 0:
@@ -297,7 +313,9 @@ class PhysicalLock:
                 "%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + self.ttl)),
             "git_head": _git_head(),
             "router_host": self.env.get("H4_ERX_HOST", ""),
-            "locks": [str(HOST_LOCK), str(SADR_LOCK), ROUTER_LOCK, EVPN_D1_LOCK],
+            "locks": [str(HOST_LOCK), str(SADR_LOCK), ROUTER_LOCK,
+                      EVPN_D1_LOCK, EVPN_D2_LOCK, EVPN_D2_MUTEX,
+                      EVPN_D2_RESTORE],
         }
         self.owner_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.owner_path.with_suffix(".tmp")

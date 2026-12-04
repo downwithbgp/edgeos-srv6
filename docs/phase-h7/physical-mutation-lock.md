@@ -1,8 +1,8 @@
 # H7-P shared physical mutation lock
 
 Status: **IMPLEMENTED AND REGRESSION-TESTED; ADOPTED BY
-edgeos-ipv6-sadr; ADOPTION REQUESTED FROM edgeos-vxlan/edgeos-evpn;
-LEGACYLESS GAP RECORDED.** This contract serializes physical mutation of
+edgeos-ipv6-sadr; edgeos-vxlan/edgeos-evpn DECLINED ADOPTION THIS
+SESSION (D2); LEGACYLESS GAP RECORDED.** This contract serializes physical mutation of
 the ER-X and of the controller host for the whole qualification lifecycle:
 baseline capture, staging, execution, teardown and restoration
 verification.
@@ -41,7 +41,12 @@ Acquire in this order; any conflict fails closed before a mutation:
    is independent of this lock and of SSH.
 4. **EVPN D1** — `/root.dev/ixd1-rollback/rollback.lock`, probed when the
    file exists.
-5. **EVPN instance and runtime** — `/run/edgeos-evpn/*/lock` and
+5. **EVPN D2** — `/root.dev/ixd2-rollback/rollback.lock`,
+   `/root.dev/ixd2-rollback/package.mutex` and
+   `/root.dev/ixd2-rollback/restore.lock`, probed when present. The
+   `/root.dev/ixd2-rollback/result` file is checked for
+   `RECOVERY_REQUIRED`; that state fails the wrapper closed.
+6. **EVPN instance and runtime** — `/run/edgeos-evpn/*/lock` and
    `/run/edgeos-frr/*/lock`, probed when present.
 
 The host lock is the canonical path for new consumers. The other locks are
@@ -122,9 +127,17 @@ protocol is exercised by the physical campaigns.
 
 ## 8. Coordination record
 
-- **edgeos-vxlan / edgeos-evpn** — adoption request delivered to the active
-  session (2026-12-04) with the exact wrapper, path and order; response
-  pending. The wrapper already probes the EVPN D1 and per-instance locks.
+- **edgeos-vxlan / edgeos-evpn** — **DECLINED adoption in this session**
+  (2026-12-04). The D2 controller is a fixed reviewed entry point and no
+  further physical mutation is planned; changing it is outside the
+  current authorization. If D2 is re-authorized, the wrapper can be
+  reconsidered. The D2-R11 attempt ran at 12:26:27Z and failed at
+  pkg-transition because the production config was committed
+  concurrently at 12:28:10Z; no second attempt is authorized. The ER-X
+  is reported in **RECOVERY_REQUIRED** with the D2 armed generation and
+  recovery tooling retained; the maintainer is reviewing the newer
+  configuration. The wrapper now probes the D2 lock paths and fails
+  closed while the D2 result is `RECOVERY_REQUIRED`.
 - **edgeos-ipv6-sadr** — **ADOPTED (2026-12-04)** for the physical entry
   point. The one authorized R3 target session will be launched as
   `physical_lock.py run --project edgeos-ipv6-sadr --purpose 'R3 A-G
@@ -152,6 +165,14 @@ hold is the guard. SADR recorded the adoption in
 **Release check.** The H7-P campaign released the canonical host lock,
 the SADR lock, the router-native lock and the EVPN probes at the final
 commit (`b115460`). `physical_lock.py status` reports
-`host_lock_held=false`, owner `null`; `physical_lock.py check` reports
-`free`, and no lock-holder processes remain.
+`host_lock_held=false`, owner `null`; no lock-holder processes remain.
+The D2 state is **external and preserved**: `/root.dev/ixd2-rollback`
+contains `result=RECOVERY_REQUIRED`, `stage=watchdog-validate`,
+`restore.lock`, `tools.sha256` and `vendor-procs.baseline`. The H7-P
+cleanup did not touch it. With that state present, the wrapper's `check`
+now fails closed with `RECOVERY:D2-RECOVERY-REQUIRED`; a future H7-P run
+must wait for the D2 owner to clear it. The current production config is
+`d5dc3a0b…` (the 13:05 legacyless delta), newer than the `1076f39d…`
+value referenced by the D2 watchdog log; the D2 maintainer must
+re-baseline against the current configuration.
 
