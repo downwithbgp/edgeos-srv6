@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0",
+  "release": "edgeos-srv6",
+  "version": "0.2.0",
+  "status": "experimental-release-candidate-not-published",
+  "release_scope": "native-static-srv6",
+  "optional_layer": "frr-integration",
+  "source_commit": "1857e4a79073e7b433492ff50034c908667af0c1",
+  "source_date_epoch": 1796393998,
+  "target": {
+    "hardware": "Ubiquiti EdgeRouter X (ER-e50), MediaTek MT7621",
+    "firmware": "EdgeRouter.ER-e50.v3.0.1.5862409.250924.1407",
+    "kernel": "4.14.54-UBNT",
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "module": {
+    "name": "srv6_core.ko",
+    "size": 19452,
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
+  },
+  "packages": {
+    "edgeos-srv6-kmod": {
+      "architecture": "mipsel",
+      "file": "edgeos-srv6-kmod_0.2.0_mipsel.deb",
+      "size": 10138,
+      "sha256": "e4194e639620f31610246e3608ceb905b6ceaa589a962d41dd246e28d5be5820"
+    },
+    "edgeos-srv6": {
+      "architecture": "all",
+      "file": "edgeos-srv6_0.2.0_all.deb",
+      "size": 35558,
+      "sha256": "ab2f54d0f716df6f53521b71fb2a5f4dd9671e247c03340f437849fee8cf7388"
+    }
+  },
+  "build": {
+    "script": "scripts/h6/build-package.sh",
+    "validator": "scripts/h6/validate-package.sh",
+    "build_result": "H6_PACKAGE_BUILD_PASS",
+    "validate_result": "H6_PACKAGE_VALIDATE_PASS",
+    "artifacts_committed": false,
+    "notes": "Built and validated in the session scratch directory from the exact qualified module; package content is the same native product as 0.1.8 with the 0.2.0 version and release documentation. The optional FRR layer is not part of these packages."
+  },
+  "qualification": {
+    "native_static_physical": "PASS within H6-P2/H6-P3 scope",
+    "frr_dynamic_locator": "PASS physical on the old baseline; optional layer",
+    "frr_global_table_service": "PARTIAL 45/55 physical; forwarding and restart recovery FAIL; not qualified",
+    "frr_per_vrf_vpn_service": "BLOCKED by the legacy kernel; no claim",
+    "performance": "PARTIAL H5; low-rate safety-limited; no throughput claim",
+    "reboot_persistence": "NOT_TESTED",
+    "stock_core_security_residual": "UNWAIVED"
+  },
+  "documentation": [
+    "docs/release/0.2.0-experimental/README.md",
+    "docs/release/0.2.0-experimental/capability-matrix.md",
+    "docs/release/0.2.0-experimental/installation.md",
+    "docs/release/0.2.0-experimental/configuration.md",
+    "docs/release/0.2.0-experimental/limitations.md",
+    "docs/release/0.2.0-experimental/withdrawal.md",
+    "docs/release/0.2.0-experimental/recovery.md",
+    "docs/phase-h7/qualification-report-h7p.md"
+  ],
+  "release_constraints": {
+    "tag": false,
+    "release": false,
+    "merge": false,
+    "package_publication": false,
+    "production_deployment": false,
+    "kernel_replacement": false,
+    "security_waiver": false
+  }
+}

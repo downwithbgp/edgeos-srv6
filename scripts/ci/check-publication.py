@@ -37,9 +37,13 @@ TEST_IPV6_NETS = tuple(ipaddress.ip_network(n) for n in (
     "2001:d00::/24",
     "fd00::/8",
     "fd42:900::/64",
+    # H8 kind Docker bridge; lab-only addressing, never deployment.
+    "fc00:f853:ccd:e793::/64",
 ))
 TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
                       "manifests/h7/", "docs/phase-h7/", "scripts/h7/",
+                      "manifests/h8/", "docs/phase-h8/", "spec/h8/",
+                      "scripts/h8/",
                       "scripts/ci/check-publication.py",
                       "spec/h6/", "docs/phase-h6/", "examples/h6/",
                       "src/h6/", "test/h6/", "scripts/h6/",
@@ -127,6 +131,13 @@ def classify(rule: str, match: str, path: str = "") -> bool:
                             "scripts/ci/check-publication.py")) and str(addr) in {
                 "10.0.0.1", "10.0.0.2", "10.0.0.3"}:
             # H7 lab BGP router identifiers; not deployment addressing.
+            return True
+        if path.startswith(("manifests/h8/", "docs/phase-h8/",
+                            "spec/h8/", "scripts/h8/",
+                            "scripts/ci/check-publication.py")) and str(addr) in {
+                "10.0.0.1", "10.0.0.2", "10.0.0.3", "10.0.0.4",
+                "10.0.0.5"}:
+            # H8 lab BGP router identifiers; not deployment addressing.
             return True
         return bool(ALLOWED_IPV4.match(match))
     if rule == "mac":

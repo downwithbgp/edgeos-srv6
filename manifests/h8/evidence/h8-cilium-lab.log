@@ -1,0 +1,57 @@
+H8 Cilium BGP service-prefix advertisement (executed 2026-12-04T15:43:12Z)
+kubectl context: kind-h8cilium
+=== SERVICE ===
+NAME    TYPE           CLUSTER-IP         EXTERNAL-IP      PORT(S)        AGE   SELECTOR
+h8-lb   LoadBalancer   fd00:10:96::a5c5   2001:db8:500::   80:31397/TCP   18s   app=h8-demo
+=== BGP CLUSTER CONFIG ===
+h8-bgp
+NAME                     AGE
+h8cilium-control-plane   18s
+=== LB POOL ===
+NAME      DISABLED   CONFLICTING   IPS AVAILABLE          AGE
+h8-pool   false      False         18446744073709551615   19s
+=== GWA BGP SUMMARY ===
+Peers 1, using 30 KiB of memory
+
+Neighbor              V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+fc00:f853:ccd:e793::2 4      65100         3         4        1    0    0 00:00:18            1        1 N/A
+
+Total number of neighbors 1
+=== GWA BGP RIB ===
+BGP table version is 1, local router ID is 10.0.0.1, vrf id 0
+Default local pref 100, local AS 65001
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Nexthop codes: @NNN nexthop's vrf id, < announce-nh-self
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>  2001:db8:500::/128
+                    fc00:f853:ccd:e793::2
+                                                             0 65100 i
+
+Displayed 1 routes and 1 total paths
+=== GWA ROUTE DETAIL ===
+BGP routing table entry for 2001:db8:500::/128, version 1
+Paths: (1 available, best #1, table default)
+  Advertised to peers:
+  fc00:f853:ccd:e793::2
+  65100
+    fc00:f853:ccd:e793::2 from fc00:f853:ccd:e793::2 (<redacted-public-ipv4>)
+      Origin IGP, valid, external, best (First path received)
+      Last update: Fri Dec  4 15:42:55 2026
+=== CILIUM BGP LOG (tail) ===
+time=2026-12-04T15:41:45.750568634Z level=info msg="Still waiting for Cilium Operator to register CRDs" module=agent.infra.k8s-synced-crdsync CRDs="[crd:ciliumbgppeerconfigs.cilium.io crd:ciliuml2announcementpolicies.cilium.io crd:ciliumbgpnodeconfigoverrides.cilium.io crd:ciliumbgpadvertisements.cilium.io crd:ciliumbgpnodeconfigs.cilium.io crd:ciliumloadbalancerippools.cilium.io]"
+time=2026-12-04T15:41:46.749863771Z level=info msg="Still waiting for Cilium Operator to register CRDs" module=agent.infra.k8s-synced-crdsync CRDs="[crd:ciliumbgpadvertisements.cilium.io crd:ciliumbgpnodeconfigs.cilium.io crd:ciliumloadbalancerippools.cilium.io crd:ciliumbgppeerconfigs.cilium.io crd:ciliuml2announcementpolicies.cilium.io crd:ciliumbgpnodeconfigoverrides.cilium.io]"
+time=2026-12-04T15:41:47.749729259Z level=info msg="Still waiting for Cilium Operator to register CRDs" module=agent.infra.k8s-synced-crdsync CRDs="[crd:ciliumbgpadvertisements.cilium.io crd:ciliumbgpnodeconfigs.cilium.io crd:ciliumloadbalancerippools.cilium.io crd:ciliumbgppeerconfigs.cilium.io crd:ciliuml2announcementpolicies.cilium.io crd:ciliumbgpnodeconfigoverrides.cilium.io]"
+time=2026-12-04T15:41:48.750735013Z level=info msg="Still waiting for Cilium Operator to register CRDs" module=agent.infra.k8s-synced-crdsync CRDs="[crd:ciliumbgpnodeconfigoverrides.cilium.io crd:ciliumbgpadvertisements.cilium.io crd:ciliumbgpnodeconfigs.cilium.io crd:ciliumloadbalancerippools.cilium.io crd:ciliumbgppeerconfigs.cilium.io crd:ciliuml2announcementpolicies.cilium.io]"
+time=2026-12-04T15:42:01.242213843Z level=info msg="Cilium BGP Control Plane Controller now running..." module=agent.controlplane.bgp-control-plane component=Controller.Run
+time=2026-12-04T15:42:54.061053903Z level=info msg="Registering BGP instance" module=agent.controlplane.bgp-control-plane instance=h8
+time=2026-12-04T15:42:54.096311082Z level=info msg="Reconciling peers for instance" module=agent.controlplane.bgp-control-plane reconciler=Neighbor instance=h8
+time=2026-12-04T15:42:54.096392484Z level=info msg="Adding peer" module=agent.controlplane.bgp-control-plane reconciler=Neighbor instance=h8 peer=gwa
+time=2026-12-04T15:42:54.096722445Z level=info msg="Add a peer configuration" module=agent.controlplane.bgp-control-plane instance=h8 component=gobgp-server asn=65100 Topic=Peer Key=fc00:f853:ccd:e793::100
+time=2026-12-04T15:42:54.09789677Z level=info msg="Successfully registered BGP instance" module=agent.controlplane.bgp-control-plane instance=h8 asn=65100 listen_port=-1 router_id=<redacted-public-ipv4>
+time=2026-12-04T15:42:54.098119595Z level=info msg="starting outgoing connection manager" module=agent.controlplane.bgp-control-plane instance=h8 component=gobgp-server asn=65100 Topic=Peer Key=fc00:f853:ccd:e793::100
+time=2026-12-04T15:42:54.317281643Z level=info msg="Neighbor soft reset out" module=agent.controlplane.bgp-control-plane instance=h8 component=gobgp-server asn=65100 Topic=Operation Key=fc00:f853:ccd:e793::100
+time=2026-12-04T15:42:55.727248238Z level=info msg="Peer Up" module=agent.controlplane.bgp-control-plane instance=h8 component=gobgp-server asn=65100 Topic=Peer Key=fc00:f853:ccd:e793::100

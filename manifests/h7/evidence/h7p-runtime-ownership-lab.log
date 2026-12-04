@@ -1,0 +1,62 @@
+H7-P shared-runtime ownership/lifecycle lab (2026-12-04T15:09:12Z)
+image=evpn-frr-lab:10.7.1
+RUNTIME_MANIFEST package-version=10.7.1+edgeos3.0.1.e50-1 frr-version=10.7.1 target-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel runtime-prefix=/usr/lib/edgeos-frr/10.7.1 lifecycle-helper=/usr/lib/edgeos-frr/10.7.1/bin/edgeos-frr-runtime-hold
+EVPN_RUNTIME_DEPENDENCY 10.7.1+edgeos3.0.1.e50-1
+PASS: the runtime manifest is the EVPN-pinned version (10.7.1+edgeos3.0.1.e50-1 vs 10.7.1+edgeos3.0.1.e50-1)
+PASS: the runtime is the qualified FRR 10.7.1 build (10.7.1)
+PASS: the runtime target profile is the ER-X profile (er-x-edgeos3.0.1-4.14.54-UBNT-mipsel)
+PASS: the current runtime link resolves to one versioned prefix (/usr/lib/edgeos-frr/10.7.1)
+PASS: the runtime lifecycle hold tool is executable
+PASS: both consumer instances hold the runtime lifecycle lock
+CONSUMER_RECORDS
+===/run/edgeos-frr/.lifecycle.consumers/evpn0.active/record
+instance=evpn0
+pid=104
+started=2026-12-04T15:09:14Z
+runtime-prefix=/usr/lib/edgeos-frr/10.7.1
+package-version=10.7.1+edgeos3.0.1.e50-1
+===/run/edgeos-frr/.lifecycle.consumers/h7.active/record
+instance=h7
+pid=46
+started=2026-12-04T15:09:14Z
+runtime-prefix=/usr/lib/edgeos-frr/10.7.1
+package-version=10.7.1+edgeos3.0.1.e50-1
+PASS: both records name the same runtime version and prefix
+PASS: the exclusive package lock is blocked while both consumers run
+PASS: a duplicate h7 instance is refused (no shared daemon instance) (edgeos-frr-runtime-hold: instance h7 is already active (pid 46))
+PASS: runtime recovery refuses while consumers are active (edgeos-frr-runtime-hold: a consumer or package operation is active; refusing recovery)
+H7_DAEMONS
+mgmtd zebra bgpd staticd
+EVPN_DAEMONS
+mgmtd zebra bgpd
+PASS: the h7 instance runs its four daemons (mgmtd zebra bgpd staticd)
+PASS: the evpn0 instance runs its three daemons (mgmtd zebra bgpd)
+PASS: the instances have separate generated configurations
+PASS: the h7 instance carries the SRv6 locator configuration
+LISTENERS
+0.0.0.0:1179
+0.0.0.0:1180
+[::]:1179
+[::]:1180
+PASS: the two BGP listeners are separate and no vendor port is bound
+PIDS
+/run/edgeos-frr/frr/evpn0/bgpd.pid
+/run/edgeos-frr/frr/evpn0/mgmtd.pid
+/run/edgeos-frr/frr/evpn0/zebra.pid
+/run/edgeos-frr/frr/h7/bgpd.pid
+/run/edgeos-frr/frr/h7/mgmtd.pid
+/run/edgeos-frr/frr/h7/staticd.pid
+/run/edgeos-frr/frr/h7/zebra.pid
+PASS: pid files live in separate pathspace directories
+RSS h7=41476 evpn0=34876 combined=76352
+PASS: the combined instance set fits the measured ER-X envelope (combined+30MB=107072 <= 110092)
+PASS: a package transaction marker fails a new consumer closed (edgeos-frr-runtime-hold: a package lifecycle operation is in progress (marker present); refusing to start testpkg)
+PASS: recovery does not clear a marker while consumers are active (edgeos-frr-runtime-hold: a consumer or package operation is active; refusing recovery)
+PASS: stopping the consumers releases the instance activation dirs
+PASS: the exclusive package lock is available after all consumers stop
+PASS: a stale package marker blocks a new consumer (edgeos-frr-runtime-hold: a package lifecycle operation is in progress (marker present); refusing to start stalechk)
+PASS: recovery removes a stale marker when no consumer is active (edgeos-frr-runtime-hold: removed stale package marker)
+PASS: a consumer starts after stale-marker recovery
+PASS: the lifecycle lock is free at the final teardown
+PASS: no consumer listener or pid remains at teardown
+H7RUNTIME_OWNERSHIP_RESULT pass=26 fail=0

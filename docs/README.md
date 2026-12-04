@@ -32,7 +32,14 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | H6-P | [`phase-h6-p/`](phase-h6-p/) — physical product qualification: native packages, native CLI commit, End.DT6 and End.X/End.DT6 forwarding **PASS**; rate limit **FAIL**; security/lifecycle/reboot **PARTIAL/NOT_TESTED**; production restored; H6-P remains **PARTIAL** |
 | H6-P2 | [`phase-h6-p/closure.md`](phase-h6-p/closure.md) — closure campaign: package lifecycle, native CLI/commit lifecycle, single-segment End.DT6, rate limiting, operational status, transactional changes, upgrade/rollback and restoration **PASS**; separate verdicts |
 | H6-P3 | [`phase-h6-p3/`](phase-h6-p3/) — targeted native-product closure: direct multi-segment, bidirectional TCP, decoy non-delivery, service-table isolation, aggregate limiter and status/withdrawal **PASS**; H6-P remains PARTIAL; reboot/security residuals |
-| H7 | [`phase-h7/`](phase-h7/) — FRR 10.7.1 management/static SID H7-A **PASS**; H7-B ownership **EXECUTED** (19/0/1 finding); H7-C dynamic locator **EXECUTED** (learn/withdraw/restore/delivery PASS; bgpd restart reconvergence FAIL); modern RFC 9252 service-SID control plane **BLOCKED**; legacy transport inconclusive; physical campaign prepared, **NOT EXECUTED** |
+| H7 | [`phase-h7/`](phase-h7/) — H7-P executed and published: receive matrix 22/22 physical, resource-aware lifecycle 44/44 physical, Option C 45/55 physical (allocation/advertisement/containment PASS; TCP/UDP forwarding and restart recovery FAIL), modern RFC 9252 43/43 off-device, legacy transport 49/49 off-device, shared-runtime ownership/lifecycle 26/26 off-device; see the [consolidated qualification report](phase-h7/qualification-report-h7p.md) |
+| H8 | [`phase-h8/`](phase-h8/) — first off-device IPv6-only two-site SRv6 service fabric: core fabric 53/54, real Cilium BGP advertisement/import PASS, full Cilium data path NOT_TESTED, MTU/PMTUD PARTIAL (PTB not observed), ER-X selective participation evaluated with provenance |
+
+## Release preparation
+
+| Document | Purpose |
+|---|---|
+| [`release/0.2.0-experimental/`](release/0.2.0-experimental/) | Experimental 0.2.0 readiness assessment, native-vs-FRR capability matrix, installation, configuration, limitations, withdrawal and recovery; candidate packaged and validated, not tagged or released |
 
 ## Architecture
 
@@ -61,6 +68,8 @@ MediaTek MT7621. The project is experimental and not production-ready; see the r
 | H6 | [`../spec/h6/requirements.md`](../spec/h6/requirements.md) | [`../spec/h6/design.md`](../spec/h6/design.md) | [`../spec/h6/tasks.md`](../spec/h6/tasks.md) |
 | H6-P3 | — | — | [`../spec/h6-p3/tasks.md`](../spec/h6-p3/tasks.md) |
 | H7 | [`../spec/h7/requirements.md`](../spec/h7/requirements.md) | [`../spec/h7/design.md`](../spec/h7/design.md) | [`../spec/h7/tasks.md`](../spec/h7/tasks.md) |
+| H7-P | — | — | [`../spec/h7-p/tasks.md`](../spec/h7-p/tasks.md) |
+| H8 | [`../spec/h8/requirements.md`](../spec/h8/requirements.md) | [`../spec/h8/design.md`](../spec/h8/design.md) | [`../spec/h8/tasks.md`](../spec/h8/tasks.md) |
 
 ## Manifests
 

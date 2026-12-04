@@ -1,0 +1,257 @@
+H8 IPv6-only two-site SRv6 service fabric lab (2026-12-04T15:34:46Z)
+host_kernel=6.8.0-149-generic image=evpn-frr-lab:10.7.1
+KUBECTL_CONTEXT_BEFORE=admin@homelab-k8s
+D2_GUARD_BUSY: RECOVERY:D2-RECOVERY-REQUIRED rc=3
+KERNEL_CONFIG
+CONFIG_IPV6_SEG6_LWTUNNEL=y
+CONFIG_NET_VRF=m
+PASS: the host kernel has VRF and SRv6 LWTUNNEL support
+PASS: the FRR 10.7.1 lab image is present (evpn-frr-lab:10.7.1)
+=== UNDERLAY, LOCATORS AND BGP ===
+PASS: underlay IPv6 reachability GWA to GWB
+PASS: GWA reaches the GWB locator by a static underlay route
+PASS: GWA/GWB IPv6-unicast BGP session established (MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc | 2001:db8:ff::2  4      65002        10        10        2    0    0 00:00:15            1        2 N/A |  | Total number of neighbors 1)
+PASS: GWA/GWB VPNv6 BGP session established (MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc | 2001:db8:ff::2  4      65002        10        10        2    0    0 00:00:15            2        5 N/A |  | Total number of neighbors 1)
+PASS: GWA VRF red BGP session to speaker red established (sgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc | 2001:db8:aa:1::2 4      65101         5         5        3    0    0 00:00:10            2        3 N/A |  | Total number of neighbors 1)
+PASS: GWA VRF blue BGP session to speaker blue established (sgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc | 2001:db8:ab:1::2 4      65102         5         5        2    0    0 00:00:05            1        2 N/A |  | Total number of neighbors 1)
+=== BGP-LEARNED VRF EXPORT AND DYNAMIC IMPORT ===
+SIDS GWA={'vrf10': '2001:db8:a1:0:1::', 'vrf20': '2001:db8:a1:0:2::', 'default': '2001:db8:a1:0:3::'} GWB={'vrf10': '2001:db8:b1:0:1::', 'vrf20': '2001:db8:b1:0:2::'}
+PASS: each gateway allocates one per-VRF End.DT6 service SID
+--- GWA VPNv6 RIB ---
+BGP table version is 2, local router ID is 10.0.0.1, vrf id 0
+Default local pref 100, local AS 65001
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Nexthop codes: @NNN nexthop's vrf id, < announce-nh-self
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 65001:100
+ *>  2001:db8:100::/64
+                    2001:db8:aa:1::2@2<
+                                               0             0 65101 i
+    UN=2001:db8:aa:1::2 EC{65001:100} label=16 sid=2001:db8:a1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+                      ::@2<                    0         32768 i
+    UN=:: EC{65001:100} label=16 sid=2001:db8:a1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+ *>  2001:db8:dead::/64
+                    2001:db8:aa:1::2@2<
+                                               0             0 65101 i
+    UN=2001:db8:aa:1::2 EC{65001:100} label=16 sid=2001:db8:a1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+Route Distinguisher: 65001:200
+ *>  2001:db8:101::/64
+                    2001:db8:ab:1::2@3<
+                                               0             0 65102 i
+    UN=2001:db8:ab:1::2 EC{65001:200} label=32 sid=2001:db8:a1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+                      ::@3<                    0         32768 i
+    UN=:: EC{65001:200} label=32 sid=2001:db8:a1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+Route Distinguisher: 65002:100
+ *>  2001:db8:200::/64
+                    2001:db8:ff::2           0             0 65002 ?
+    UN=2001:db8:ff::2 EC{65002:100} label=16 sid=2001:db8:b1:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+Route Distinguisher: 65002:200
+ *>  2001:db8:201::/64
+                    2001:db8:ff::2           0             0 65002 ?
+    UN=2001:db8:ff::2 EC{65002:200} label=32 sid=2001:db8:b1:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+
+Displayed 5 routes and 7 total paths
+--- GWB VPNv6 RIB ---
+BGP table version is 1, local router ID is 10.0.0.2, vrf id 0
+Default local pref 100, local AS 65002
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Nexthop codes: @NNN nexthop's vrf id, < announce-nh-self
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 65001:100
+ *>  2001:db8:100::/64
+                    2001:db8:ff::1           0             0 65001 65101 i
+    UN=2001:db8:ff::1 EC{65001:100} label=16 sid=2001:db8:a1:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+Route Distinguisher: 65001:200
+ *>  2001:db8:101::/64
+                    2001:db8:ff::1           0             0 65001 65102 i
+    UN=2001:db8:ff::1 EC{65001:200} label=32 sid=2001:db8:a1:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+Route Distinguisher: 65002:100
+ *>  2001:db8:200::/64
+                    ::@2<                    0         32768 ?
+    UN=:: EC{65002:100} label=16 sid=2001:db8:b1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+Route Distinguisher: 65002:200
+ *>  2001:db8:201::/64
+                    ::@3<                    0         32768 ?
+    UN=:: EC{65002:200} label=32 sid=2001:db8:b1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+
+Displayed 4 routes and 4 total paths
+PASS: GWA exports the speaker-learned red and blue service prefixes
+PASS: GWB imports the authorized service prefixes
+PASS: GWA exports the live decoy prefix
+PASS: GWB rejects the decoy at its VPNv6 import filter
+GWB_RED_ENCAP 2001:db8:100::/64 nhid 22  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:1:: ] via fe80::54f9:e5ff:fe38:f0b dev ul0 proto bgp metric 20 pref medium
+GWB_BLUE_ENCAP 2001:db8:101::/64 nhid 24  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:2:: ] via fe80::54f9:e5ff:fe38:f0b dev ul0 proto bgp metric 20 pref medium
+PASS: GWB installs a dynamic red encapsulation with the GWA red SID
+PASS: GWB installs a dynamic blue encapsulation with the GWA blue SID
+PASS: the decoy has no kernel route in GWB VRF red
+PASS: the service prefixes are not connected routes on GWA
+=== DATA PLANE ===
+RED_UDP REPLY ACK:RED-UDP
+PASS: red client to red service UDP delivery and return
+BLUE_UDP REPLY ACK:BLUE-UDP
+PASS: blue client to blue service UDP delivery and return
+RED_CROSS TIMEOUT
+BLUE_CROSS TIMEOUT
+PASS: red client cannot reach the blue service (paired control)
+PASS: blue client cannot reach the red service (paired control)
+RED_TCP REPLY ACK:RED-TCP
+PASS: red client to red service TCP delivery and return
+BLUE_TCP REPLY ACK:BLUE-TCP
+PASS: blue client to blue service TCP delivery and return
+PASS: the service-side UDP logs show the matching markers
+=== GLOBAL-TABLE SERVICE (MAIN-TABLE CONTROL) ===
+GWB_GLOBAL_ENCAP 2001:db8:300::/64 nhid 20  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:3:: ] via fe80::54f9:e5ff:fe38:f0b dev ul0 proto bgp metric 20 pref medium
+PASS: GWB installs the global-table service encapsulation
+GLOBAL_UDP REPLY ACK:GLOBAL-UDP
+PASS: global-table client reaches the global service
+PASS: the global table is a separate namespace from the VRFs
+=== LEGACY-ENVELOPE PARTICIPANT (EMULATION) ===
+GWB_LEGACY_ROUTE 2001:db8:301::/64  encap seg6 mode encap segs 1 [ 2001:db8:c1::1 ] via 2001:db8:ff::1 dev ul0 metric 1024 pref medium
+GWB_LEGACY_LOC_ROUTE 2001:db8:c1::/64 via 2001:db8:ff::1 dev ul0 metric 1024 pref medium
+GWB_LEGACY_ROUTE_ADD rc=0
+GWB_LEGACY_ROUTE_AFTER 2001:db8:301::/64  encap seg6 mode encap segs 1 [ 2001:db8:c1::1 ] via 2001:db8:ff::1 dev ul0 metric 1024 pref medium
+GWA_LEGACY_ROUTE 2001:db8:c1::/64 via 2001:db8:cc:1::2 dev lg0 metric 1024 pref medium
+LEG_SERVICE_ROUTE 2001:db8:301::/64 dev svc0 proto kernel metric 256 pref medium
+GWB_LEGACY_GET 2001:db8:301::1 from ::  encap seg6 mode encap segs 1 [ 2001:db8:c1::1 ] via 2001:db8:ff::1 dev ul0 src 2001:db8:ff::2 metric 1024 pref medium
+LEG_LEGACY_GET 2001:db8:301::1 from :: dev svc0 proto kernel src 2001:db8:301::fe metric 256 pref medium
+GWA_LEGACY_LINK PING 2001:db8:cc:1::2 (2001:db8:cc:1::2) 56 data bytes
+64 bytes from 2001:db8:cc:1::2: icmp_seq=1 ttl=64 time=0.195 ms
+
+--- 2001:db8:cc:1::2 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.195/0.195/0.195/0.000 ms
+LEG_SYSCTL net.ipv6.conf.all.seg6_enabled = 1
+net.ipv6.conf.ul0.seg6_enabled = 1
+net.ipv6.conf.all.forwarding = 1
+LEGACY_ROUTES
+2001:db8:c1::1  encap seg6local action End.DT6 table main dev sr0 metric 1024 pref medium
+2001:db8:c1::2  encap seg6local action End.X nh6 2001:db8:cc:1::1 dev ul0 metric 1024 pref medium
+PASS: the legacy participant has no VRF device
+PASS: the legacy participant installs only global-table classic SIDs
+LEGACY_UDP REPLY ACK:LEGACY-UDP
+LEGACY_GWA_CAPTURE
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on lg0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+LEGACY_RX_CAPTURE
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on ul0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+15:35:40.304933 IP6 2001:db8:ff::2 > 2001:db8:c1::1: RT6 (len=2, type=4, segleft=0, last-entry=0, tag=0, [0]2001:db8:c1::1) IP6 2001:db8:202::1.45738 > 2001:db8:301::1.9100: UDP, length 10
+15:35:40.304933 IP6 2001:db8:ff::2 > 2001:db8:c1::1: RT6 (len=2, type=4, segleft=0, last-entry=0, tag=0, [0]2001:db8:c1::1) IP6 2001:db8:202::1.45738 > 2001:db8:301::1.9100: UDP, length 10
+15:35:40.305707 IP6 2001:db8:301::1.9100 > 2001:db8:202::1.45738: UDP, length 14
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+LEGACY_SVC_LOG RX 2001:db8:202::1 LEGACY-UDP
+PASS: the legacy participant terminates a global-table SRv6 service
+PASS: the legacy participant has no route for the red VRF service
+=== SPEAKER WITHDRAWAL AND RESTORATION (DISCRIMINATING) ===
+AFTER_SPEAKER_WITHDRAWAL
+GWA_VRF_RED_ROUTE
+GWA_VPN BGP routing table entry for 65001:100:2001:db8:100::/64, version 3
+not allocated
+Paths: (1 available, no best path)
+  Not advertised to any peer
+  Local
+    :: (inaccessible, import-check enabled) from :: (10.0.0.1) vrf vrf10(2) announce-nh-self
+      Origin IGP, metric 0, weight 32768, invalid, sourced, local
+      Extended Community: RT:65001:100
+      Originator: 10.0.0.1
+      Remote labels: 16
+      Remote SID: 2001:db8:a1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 15:35:43 2026
+    Characteristics:
+      BGPID: 10.0.0.1
+GWB_VPN % Network not in table
+GWB_ENCAP
+WITHDRAWN_UDP TIMEOUT
+PASS: the speaker withdrawal removes the GWA VRF red route
+PASS: the speaker withdrawal removes the GWB VPNv6 route
+PASS: the speaker withdrawal removes the GWB encapsulation
+PASS: the speaker withdrawal produces non-delivery
+RESTORED_UDP REPLY ACK:RESTORED
+PASS: the restored advertisement reinstalls the GWB encapsulation
+PASS: delivery recovers after restoration
+=== bgpd RESTART RECOVERY ===
+RESTART_GWA_UDP REPLY ACK:RESTART-GWA
+PASS: GWA bgpd restart re-establishes the VPNv6 session
+PASS: GWA bgpd restart reinstalls the GWB encapsulation
+PASS: delivery recovers after the GWA bgpd restart
+RESTART_GWB_UDP REPLY ACK:RESTART-GWB
+PASS: GWB bgpd restart re-establishes the VPNv6 session
+PASS: GWB bgpd restart reinstalls the encapsulation
+PASS: delivery recovers after the GWB bgpd restart
+=== LOCATOR/SERVICE SEPARATION ===
+NO_LOCATOR
+VPN_SESSION es 4, using 640 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::2  4      65002        21        20        3    0    0 00:00:02            2        5 N/A
+
+Total number of neighbors 1
+GWB_VPN BGP routing table entry for 65001:100:2001:db8:100::/64, version 1
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::1
+  65001 65101
+    2001:db8:ff::1 from 2001:db8:ff::1 (10.0.0.1)
+      Origin IGP, metric 0, valid, external, best (First path received)
+      Extended Community: RT:65001:100
+      Remote labels: 16
+      Remote SID: 2001:db8:a1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 15:36:06 2026
+GWB_ENCAP
+NO_LOCATOR_UDP TIMEOUT
+PASS: the VPNv6 session remains established without the locator route
+PASS: the VPNv6 service route remains without the locator route
+PASS: delivery fails while the locator is unreachable
+PASS: delivery recovers after the locator route is restored
+=== MTU AND PMTUD ===
+MTU_CAPTURE
+tcpdump: listening on ul0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+15:36:12.380896 IP6 (flowlabel 0x00859, hlim 63, next-header Routing (43) payload length: 136) 2001:db8:ff::2 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 72) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 405, seq 1
+1 packet captured
+2 packets received by filter
+0 packets dropped by kernel
+PASS: the SRv6 outer packet length is measured (overhead=64)
+BIG_GWB_CAPTURE
+tcpdump: listening on ul0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+BIG_GWA_CAPTURE
+tcpdump: listening on ul0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+BIG_PING
+PING 2001:db8:100::1 (2001:db8:100::1) 1400 data bytes
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+PTB_CAPTURE
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on ul0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on c1r, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on c0r, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+SMALL_PING
+PING 2001:db8:100::1 (2001:db8:100::1) 1200 data bytes
+1208 bytes from 2001:db8:100::1: icmp_seq=1 ttl=62 time=0.303 ms
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.303/0.303/0.303/0.000 ms
+PASS: an oversized DF payload does not deliver a reply
+PASS: a fitting DF payload delivers
+FAIL: the ICMPv6 Packet Too Big path is observed
+=== CLEANUP ===
+PASS: no H8 container remains
+PASS: no H8 host link remains
+KUBECTL_CONTEXT_AFTER=admin@homelab-k8s
+PASS: the production kubectl context was not used
+H8FABRIC_RESULT pass=53 fail=1

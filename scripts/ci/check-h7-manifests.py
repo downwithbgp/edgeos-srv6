@@ -120,6 +120,14 @@ def main() -> int:
                 bad += fail("capability module identity changed")
             if mod.get("size") != 19452:
                 bad += fail("capability module size changed")
+    ownership = H7 / "evidence" / "h7p-runtime-ownership-lab.log"
+    if not ownership.is_file():
+        bad += fail("missing runtime ownership/lifecycle evidence")
+    elif "H7RUNTIME_OWNERSHIP_RESULT pass=26 fail=0" not in ownership.read_text():
+        bad += fail("runtime ownership/lifecycle evidence is not 26/26")
+    contract = ROOT / "docs" / "phase-h7" / "shared-frr-runtime.md"
+    if not contract.is_file() or "26/26" not in contract.read_text():
+        bad += fail("shared-runtime contract does not record 26/26")
     if bad:
         print(f"H7 manifest check failed ({bad} issue(s))")
         return 1

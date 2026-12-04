@@ -21,6 +21,7 @@ check:
 	@python3 -m py_compile scripts/h6p3/*.py
 	@python3 -m py_compile scripts/h7/*.py
 	@python3 -m py_compile scripts/h7/helpers/*.py
+	@python3 -m py_compile scripts/h8/*.py
 	@for f in scripts/h7/*.sh scripts/h7/scenarios/*.sh scripts/h7/helpers/*.sh; do bash -n "$$f"; done
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py
@@ -31,6 +32,8 @@ check:
 	@python3 scripts/ci/check-h3-manifests.py
 	@python3 scripts/ci/check-h4-manifests.py
 	@python3 scripts/ci/check-h7-manifests.py
+	@python3 scripts/ci/check-h8-manifests.py
+	@python3 scripts/ci/check-release-manifests.py
 	@sh test/h4/test-h4-ping6.sh
 	@python3 scripts/h4/test_physical_session.py
 	@python3 scripts/h4/test_checkpoint_contract.py
