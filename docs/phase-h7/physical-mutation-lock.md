@@ -1,9 +1,11 @@
 # H7-P shared physical mutation lock
 
-Status: **IMPLEMENTED AND REGRESSION-TESTED; ADOPTION REQUESTED FROM THE
-SIBLING PROJECTS.** This contract serializes physical mutation of the ER-X
-and of the controller host for the whole qualification lifecycle: baseline
-capture, staging, execution, teardown and restoration verification.
+Status: **IMPLEMENTED AND REGRESSION-TESTED; ADOPTED BY
+edgeos-ipv6-sadr; ADOPTION REQUESTED FROM edgeos-vxlan/edgeos-evpn;
+LEGACYLESS GAP RECORDED.** This contract serializes physical mutation of
+the ER-X and of the controller host for the whole qualification lifecycle:
+baseline capture, staging, execution, teardown and restoration
+verification.
 
 ## 1. Why a new entry point
 
@@ -123,9 +125,13 @@ protocol is exercised by the physical campaigns.
 - **edgeos-vxlan / edgeos-evpn** — adoption request delivered to the active
   session (2026-12-04) with the exact wrapper, path and order; response
   pending. The wrapper already probes the EVPN D1 and per-instance locks.
-- **edgeos-ipv6-sadr** — adoption request delivered to the active session
-  (2026-12-04); response pending. The wrapper already holds the SADR
-  qualification lock.
+- **edgeos-ipv6-sadr** — **ADOPTED (2026-12-04)** for the physical entry
+  point. The one authorized R3 target session will be launched as
+  `physical_lock.py run --project edgeos-ipv6-sadr --purpose 'R3 A-G
+  target session' -- <r3-execute driver>`, so the canonical, SADR,
+  router-native and EVPN locks are held for the whole session. SADR will
+  re-baseline and re-check timing after this campaign's release; no R3
+  run was planned in the next few hours.
 - **legacyless** — no active session and the project is not in the
   controller project list, so the request could not be dispatched. Its
   configuration transactions have no lock; the wrapper cannot hold one.
@@ -134,4 +140,18 @@ protocol is exercised by the physical campaigns.
   gap, not an assumption of exclusion.
 - **edgeos-evpn** — implemented inside edgeos-vxlan; covered by that
   request.
+
+**SADR caveat (important).** The wrapper already holds
+`/run/sadr-qualification.lock` for the whole invocation. The wrapped
+driver must **not** re-acquire that file: a second `flock` on the same
+file would exit 3 and self-block. `test/recovery/lock.sh` remains the
+guard for unwrapped harness runs; inside the wrapper, the wrapper's SADR
+hold is the guard. SADR recorded the adoption in
+`docs/phase-vii-b/readiness.md` section 8.
+
+**Release check.** The H7-P campaign released the canonical host lock,
+the SADR lock, the router-native lock and the EVPN probes at the final
+commit (`b115460`). `physical_lock.py status` reports
+`host_lock_held=false`, owner `null`; `physical_lock.py check` reports
+`free`, and no lock-holder processes remain.
 
