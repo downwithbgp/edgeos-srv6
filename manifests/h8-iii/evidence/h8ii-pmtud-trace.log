@@ -1,0 +1,130 @@
+H8-III PMTUD failing-path trace (2026-12-04T21:36:53Z)
+host=jayne kernel=6.8.0-149-generic
+D2_GUARD=BUSY: RECOVERY:D2-RECOVERY-REQUIRED
+=== PROBE FIT (-s 1200) ===
+PING FIT
+PING 2001:db8:100::1 (2001:db8:100::1) 1200 data bytes
+1208 bytes from 2001:db8:100::1: icmp_seq=1 ttl=63 time=0.670 ms
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.670/0.670/0.670/0.000 ms
+GWB_COUNTER_DELTA Icmp6InPktTooBigs+0 Icmp6OutErrors+0 Icmp6OutPktTooBigs+0 Ip6FragCreates+0 Ip6FragFails+0 Ip6OutNoRoutes+0 Ip6ReasmOKs+0 Ip6ReasmReqds+0
+GWA_COUNTER_DELTA Icmp6InPktTooBigs+0 Icmp6OutErrors+0 Icmp6OutPktTooBigs+0 Ip6FragCreates+0 Ip6FragFails+0 Ip6OutNoRoutes+0 Ip6ReasmOKs+0 Ip6ReasmReqds+0
+CAPTURE_FIT_CLIENT
+21:37:04.500892 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::b803:a4ff:fef2:d2fd > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+21:37:11.170076 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:200::1 > ff02::1:ff00:fe: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:200::fe
+21:37:11.170154 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:200::fe > 2001:db8:200::1: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:200::fe, Flags [router, solicited, override]
+21:37:11.170180 IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 114, seq 1
+21:37:11.170668 IP6 (flowlabel 0x96a03, hlim 63, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 114, seq 1
+21:37:12.116955 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::b803:a4ff:fef2:d2fd > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+CAPTURE_FIT_GWB
+21:37:11.170251 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::12 > ff02::1:ff00:11: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:dd::11
+21:37:11.170358 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::11 > 2001:db8:dd::12: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:dd::11, Flags [router, solicited, override]
+21:37:11.170369 IP6 (flowlabel 0x00859, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 114, seq 1
+21:37:11.170655 IP6 (flowlabel 0x96a03, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0x96a03, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 114, seq 1
+CAPTURE_FIT_GWA
+21:37:11.170276 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::12 > ff02::1:ff00:11: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:dd::11
+21:37:11.170350 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::11 > 2001:db8:dd::12: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:dd::11, Flags [router, solicited, override]
+21:37:11.170375 IP6 (flowlabel 0x00859, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 114, seq 1
+21:37:11.170648 IP6 (flowlabel 0x96a03, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0x96a03, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 114, seq 1
+FLAGS FIT delivered=True ptb_client=False egress_any=True egress_frag=False gwa_reasm_ok_delta=0
+=== PROBE OVERSIZE (-s 1400) ===
+PING OVERSIZE
+PING 2001:db8:100::1 (2001:db8:100::1) 1400 data bytes
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+GWB_COUNTER_DELTA Icmp6InPktTooBigs+1 Icmp6OutErrors+0 Icmp6OutPktTooBigs+1 Ip6FragCreates+0 Ip6FragFails+1 Ip6OutNoRoutes+0 Ip6ReasmOKs+0 Ip6ReasmReqds+0
+GWA_COUNTER_DELTA Icmp6InPktTooBigs+0 Icmp6OutErrors+0 Icmp6OutPktTooBigs+0 Ip6FragCreates+0 Ip6FragFails+0 Ip6OutNoRoutes+0 Ip6ReasmOKs+0 Ip6ReasmReqds+0
+CAPTURE_OVERSIZE_CLIENT
+21:37:04.500892 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::b803:a4ff:fef2:d2fd > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+21:37:11.170076 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:200::1 > ff02::1:ff00:fe: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:200::fe
+21:37:11.170154 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:200::fe > 2001:db8:200::1: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:200::fe, Flags [router, solicited, override]
+21:37:11.170180 IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 114, seq 1
+21:37:11.170668 IP6 (flowlabel 0x96a03, hlim 63, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 114, seq 1
+21:37:12.116955 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 16) fe80::b803:a4ff:fef2:d2fd > ff02::2: [icmp6 sum ok] ICMP6, router solicitation, length 16
+CAPTURE_OVERSIZE_GWB
+21:37:11.170251 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::12 > ff02::1:ff00:11: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:dd::11
+21:37:11.170358 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::11 > 2001:db8:dd::12: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:dd::11, Flags [router, solicited, override]
+21:37:11.170369 IP6 (flowlabel 0x00859, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 114, seq 1
+21:37:11.170655 IP6 (flowlabel 0x96a03, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0x96a03, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 114, seq 1
+CAPTURE_OVERSIZE_GWA
+21:37:11.170276 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::12 > ff02::1:ff00:11: [icmp6 sum ok] ICMP6, neighbor solicitation, length 32, who has 2001:db8:dd::11
+21:37:11.170350 IP6 (hlim 255, next-header ICMPv6 (58) payload length: 32) 2001:db8:dd::11 > 2001:db8:dd::12: [icmp6 sum ok] ICMP6, neighbor advertisement, length 32, tgt is 2001:db8:dd::11, Flags [router, solicited, override]
+21:37:11.170375 IP6 (flowlabel 0x00859, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::12 > 2001:db8:a1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:a1:0:1::) IP6 (flowlabel 0x00859, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:200::1 > 2001:db8:100::1: [icmp6 sum ok] ICMP6, echo request, id 114, seq 1
+21:37:11.170648 IP6 (flowlabel 0x96a03, hlim 63, next-header Routing (43) payload length: 1272) 2001:db8:dd::11 > 2001:db8:b1:0:1::: RT6 (len=2, type=4, segleft=0, last-entry=0, flags=0x0, tag=0, [0]2001:db8:b1:0:1::) IP6 (flowlabel 0x96a03, hlim 64, next-header ICMPv6 (58) payload length: 1208) 2001:db8:100::1 > 2001:db8:200::1: [icmp6 sum ok] ICMP6, echo reply, id 114, seq 1
+FLAGS OVERSIZE delivered=False ptb_client=False egress_any=True egress_frag=False gwa_reasm_ok_delta=0
+BPFTRACE
+stdin:2-3: WARNING: ip6_forward is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
+stdin:8-9: WARNING: seg6_do_srh_encap is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
+stdin:11-12: WARNING: seg6_do_srh_encap is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
+stdin:12-13: WARNING: ip6_fragment is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
+stdin:18-19: WARNING: ip6_fragment is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
+stdin:19-20: WARNING: icmp6_send is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
+stdin:23-24: WARNING: ip6_finish_output2 is not traceable (either non-existing, inlined, or marked as "notrace"); attaching to it will likely fail
+Attaching 8 probes...
+bpftrace start
+H finish_output2 len=248 ifindex=4146
+H finish_output2 len=248 ifindex=4148
+H finish_output2 len=589 ifindex=2
+H finish_output2 len=146 ifindex=4148
+H finish_output2 len=248 ifindex=4147
+H finish_output2 len=96 ifindex=6
+H finish_output2 len=72 ifindex=2
+H finish_output2 len=64 ifindex=2
+H finish_output2 len=248 ifindex=4148
+H finish_output2 len=213 ifindex=4147
+H finish_output2 len=213 ifindex=4148
+H finish_output2 len=248 ifindex=4147
+H finish_output2 len=56 ifindex=6
+H finish_output2 len=248 ifindex=4148
+H finish_output2 len=56 ifindex=6
+H finish_output2 len=56 ifindex=6
+H finish_output2 len=1248 ifindex=6
+H finish_output2 len=72 ifindex=6
+H finish_output2 len=72 ifindex=7
+H ip6_forward len=1312 ifindex=4 ignore_df=0
+H finish_output2 len=1312 ifindex=3
+H finish_output2 len=72 ifindex=3
+H finish_output2 len=72 ifindex=3
+H ip6_forward len=1248 ifindex=3 ignore_df=0
+H finish_output2 len=1248 ifindex=7
+H finish_output2 len=72 ifindex=7
+H finish_output2 len=72 ifindex=6
+H finish_output2 len=1248 ifindex=6
+H finish_output2 len=72 ifindex=6
+H finish_output2 len=72 ifindex=7
+H ip6_forward len=1312 ifindex=4 ignore_df=0
+H finish_output2 len=1312 ifindex=3
+H ip6_forward len=1248 ifindex=3 ignore_df=0
+H finish_output2 len=1248 ifindex=7
+H finish_output2 len=56 ifindex=6
+H finish_output2 len=1448 ifindex=6
+H ip6_forward len=1512 ifindex=4 ignore_df=0
+H icmp6_send type=2 code=0 skb_len=1512
+H finish_output2 len=1280 ifindex=1
+H finish_output2 len=72 ifindex=6
+H finish_output2 len=72 ifindex=3
+H finish_output2 len=72 ifindex=7
+H finish_output2 len=64 ifindex=7
+H finish_output2 len=64 ifindex=6
+H finish_output2 len=64 ifindex=3
+H finish_output2 len=72 ifindex=3
+H finish_output2 len=72 ifindex=6
+H finish_output2 len=72 ifindex=7
+H finish_output2 len=64 ifindex=7
+H finish_output2 len=64 ifindex=6
+H finish_output2 len=64 ifindex=3
+=== CLASSIFICATION ===
+PASS: the fitting 1200-byte probe delivers
+PASS: the fitting probe is emitted on the headend egress
+PASS: the oversized probe does not deliver
+PASS: the oversized probe produces no ICMPv6 PTB at the sender
+PASS: the headend emits the encapsulated packet for the oversized probe in some form (whole or fragmented) (Icmp6InPktTooBigs+1 Icmp6OutErrors+0 Icmp6OutPktTooBigs+1 Ip6FragCreates+0 Ip6FragFails+1 Ip6OutNoRoutes+0 Ip6ReasmOKs+0 Ip6ReasmReqds+0)
+OVERSIZE_EGRESS_FRAGMENTED=False
+OVERSIZE_GWA_REASSEMBLED=0
+CONTROL_EGRESS_FRAGMENTED=False
+OVERSIZE_GWB_DELTA Icmp6InPktTooBigs+1 Icmp6OutErrors+0 Icmp6OutPktTooBigs+1 Ip6FragCreates+0 Ip6FragFails+1 Ip6OutNoRoutes+0 Ip6ReasmOKs+0 Ip6ReasmReqds+0
+OVERSIZE_GWA_DELTA Icmp6InPktTooBigs+0 Icmp6OutErrors+0 Icmp6OutPktTooBigs+0 Ip6FragCreates+0 Ip6FragFails+0 Ip6OutNoRoutes+0 Ip6ReasmOKs+0 Ip6ReasmReqds+0
+H8III_PMTUD_TRACE_RESULT pass=5 fail=0

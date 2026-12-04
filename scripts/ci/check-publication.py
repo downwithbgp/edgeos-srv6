@@ -19,6 +19,7 @@ import sys
 ALLOWED_EMAILS = {"vadim@vadimpetrov.com"}
 ALLOWED_EMAIL_DOMAINS = {"users.noreply.github.com", "example.com", "example.org",
                          "example.net", "invalid", "localhost", "test.invalid"}
+H8II_CILIUM_ROUTER_IDS = {"191.129.224.17", "139.114.183.145"}
 ALLOWED_IPV4 = re.compile(
     r"^(?:0\.0\.0\.0|127\.|10\.0\.2\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|"
     r"169\.254\.|22[4-9]\.|23[0-9]\.|24[0-9]\.|25[0-5]\.)")
@@ -141,6 +142,14 @@ def classify(rule: str, match: str, path: str = "") -> bool:
                 "10.0.0.1", "10.0.0.2", "10.0.0.3", "10.0.0.4",
                 "10.0.0.5"}:
             # H8 lab BGP router identifiers; not deployment addressing.
+            return True
+        if (path == "manifests/h8-ii/evidence/h8ii-twosite.log"
+                and str(addr) in H8II_CILIUM_ROUTER_IDS):
+            # Cilium derives its BGP router identifier from the disposable
+            # kind node's management address.  A BGP router identifier is a
+            # 32-bit protocol field rendered in IPv4 notation, so it is not
+            # data-plane IPv4 usage (the H8-II data plane is IPv6-only and
+            # management_plane_ipv4_used is recorded as true).
             return True
         return bool(ALLOWED_IPV4.match(match))
     if rule == "mac":

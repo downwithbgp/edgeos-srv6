@@ -1,0 +1,19 @@
+H8-III PMTUD notification regression test
+kernel=6.8.0-149-generic date=2026-12-04T21:47:40Z
+
+=== SELFTEST_SCENARIO=lwt (SRv6 LWT encapsulation) ===
+scenario=lwt kernel=6.8.0-149-generic inner_mtu=1436
+ENCAP_ROUTE cafe::1  encap seg6 mode encap segs 1 [ fc00::100 ] dev veth-r0 metric 1024 pref medium
+ROUTE_GET cafe::1 from ::  encap seg6 mode encap segs 1 [ fc00::100 ] dev veth-r0 src fd00::2 metric 1024 pref medium
+PASS: positive control: a 1300-byte DF packet is delivered
+DEFECT: the oversized packet was dropped without any ICMPv6 PTB
+        reaching the original sender (the tunnel ingress consumed it)
+LWT_EXIT=1
+
+=== SELFTEST_SCENARIO=ip6ip6 (tunnel control) ===
+scenario=ip6ip6 kernel=6.8.0-149-generic inner_mtu=1436
+ENCAP_ROUTE cafe::1 dev tun6 metric 1024 pref medium
+ROUTE_GET cafe::1 from :: dev tun6 src fd00::2 metric 1024 pref medium
+PASS: positive control: a 1300-byte DF packet is delivered
+PASS: an oversized packet is reported to the sender with ICMPv6 PTB
+IP6IP6_EXIT=0

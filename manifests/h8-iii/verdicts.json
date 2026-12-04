@@ -1,0 +1,123 @@
+{
+  "schema_version": "1.0",
+  "phase": "H8-III",
+  "status": "executed-off-device",
+  "base_commit": "6e18a41b523c6043430f91542784a7e022cc3af0",
+  "date": "2026-12-04",
+  "preserved_baseline": {
+    "phase": "H8-II",
+    "commit": "6e18a41",
+    "two_site_fabric": "PASS 88/0",
+    "lifecycle": "PASS 17/0",
+    "application_mtu": "PASS 10/0",
+    "note": "The successful two-site Cilium 1.20.3 and FRR service-fabric configuration is frozen as the positive functional baseline. No topology was expanded and no functional qualification was repeated. Cilium source translation is recorded as a deployment property, not a defect."
+  },
+  "verdicts": {
+    "two_site_fabric": "PASS",
+    "lifecycle": "PASS",
+    "application_mtu": "PASS",
+    "pmtud": "FAIL",
+    "pmtud_root_cause": "ESTABLISHED",
+    "condition_a": "FAIL",
+    "condition_b": "FAIL",
+    "upstream_dst_cache_hypothesis": "REJECTED",
+    "configuration_only_correction": "NONE",
+    "regression_test": "FAIL_ON_AFFECTED_PASS_ON_CORRECTED_CONTROL"
+  },
+  "root_cause": {
+    "statement": "For an LWT seg6 encapsulation route the packet is expanded inside seg6_output_core() before dst_output() runs. The egress MTU check in __ip6_finish_output()/ip6_fragment() therefore operates on the encapsulated skb, and the fail_toobig branch calls icmp6_send() on that outer header. The resulting ICMPv6 Packet Too Big quotes the outer packet and is addressed to the outer source, i.e. the tunnel ingress itself, where it is consumed locally. Nothing relays it to the original inner sender, unlike ip6tnl, whose ip6_tnl_xmit() checks the MTU before pushing the outer header and whose ip6_tnl_err() relays a downstream PTB inwards. The sender never learns the reduced PMTU and black-holes.",
+    "first_failing_transition": "headend encapsulation/egress: the MTU failure is detected after encapsulation and reported against the outer header",
+    "outer_addressing_note": "An outer-addressed PTB is not inherently incorrect; the defect is that the tunnel entry point does not relay it to the party that can act on it, as RFC 2473 requires of a tunnel entry point.",
+    "traced_facts": {
+      "icmp6_send": "type=2 code=0 skb_len=1512 (the encapsulated packet is the offending skb)",
+      "fragmentation": "Ip6FragFails+1 with Ip6FragCreates+0",
+      "error_generated_and_consumed_locally": "Icmp6OutPktTooBigs+1 and Icmp6InPktTooBigs+1 in the same headend namespace",
+      "decapsulating_pe": "all IPv6/ICMPv6 counter deltas zero; nothing arrives",
+      "original_sender": "no PTB, no delivery",
+      "control": "the fitting 1200-byte probe delivers normally"
+    }
+  },
+  "condition_b": {
+    "verdict": "FAIL",
+    "independent_of_condition_a": true,
+    "method": "headend egress left sufficient (1500) for the whole encapsulated packet; constriction placed only on the downstream transit link (transit egress 1400)",
+    "result_line": "H8III_CONDB_RESULT pass=7 fail=0",
+    "evidence": "manifests/h8-iii/evidence/h8iii-condb.log",
+    "observed": {
+      "control_1200": "inner 1248, outer 1312; delivered end to end",
+      "probe_1300": "inner 1348, outer 1412; not delivered",
+      "transit": "Ip6FragFails+1 and Icmp6OutPktTooBigs+1, which also proves the encapsulated packet reached the constricted link",
+      "headend": "Icmp6InPktTooBigs+1; it received the outer-addressed PTB",
+      "sender": "no PTB"
+    }
+  },
+  "upstream": {
+    "series": "[PATCH net v3 0/2] seg6: fix dst_cache sharing in seg6 lwtunnel",
+    "author": "Andrea Mayer",
+    "posted": "2026-04-03",
+    "merged": true,
+    "merged_by": "Jakub Kicinski, applied to netdev/net.git (main) on 2026-04-07",
+    "commits": {
+      "seg6_iptunnel": "c3812651b522",
+      "selftest": "32dfd742f06a"
+    },
+    "fixes_tag": "6c8702c60b88 (ipv6: sr: add support for SRH encapsulation and injection with lwtunnels)",
+    "stable": true,
+    "stable_evidence": "The running 6.8.0-149-generic kernel already carries the backport: BTF for struct seg6_lwt exposes cache_input and cache_output.",
+    "selftest_on_this_kernel": "PASS (local cold RC=1, forwarded RC=0 populating the input cache, local warm RC=1)",
+    "causality": "REJECTED",
+    "causality_note": "REJECTED: the dst_cache defect is fixed in the tested kernel and its regression test passes, so it does not explain the H8-II drop. Causality was not assumed from source similarity."
+  },
+  "correction": {
+    "configuration_only": false,
+    "rejected_attempt": "Advertising the effective inner MTU (1436) on the encapsulation route was tested and rejected: the route shows mtu 1436 and the sender still receives no PTB, because IPv6 forwarding does not honour per-route MTU metrics.",
+    "applied_mitigation": "Constrain the inner MTU to 1436 (underlay 1500 minus the 64-byte SRv6 overhead) at the sender-facing link, so an oversized packet fails visibly at the sender instead of being silently black-holed.",
+    "evidence": "manifests/h8-iii/evidence/h8iii-fix.log",
+    "result_line": "H8III_FIX_RESULT pass=5 fail=0",
+    "scope": "This is a deployment-level MTU constraint and an operational mitigation. It is not a PMTUD repair: network-layer PMTUD for the LWT seg6 path remains FAIL.",
+    "required_for_repair": "A kernel change that relays the encapsulation-induced MTU failure to the original inner sender, analogous to ip6_tnl_err(). It has not been developed or submitted, consistent with the instruction not to propose a patch before the failure and its correction are reproducible."
+  },
+  "reproducer": {
+    "path": "test/h8-iii/srv6_pmtu_notify.sh",
+    "kind": "namespace-only network regression test, no Kubernetes or FRR dependency",
+    "properties": [
+      "deterministic namespace setup with static neighbours and explicit MTUs",
+      "positive forwarding control (1300-byte DF packet must deliver)",
+      "discriminating PMTUD assertion (an oversized packet must be reported to the sender and must not deliver)",
+      "cleanup trap and root/tool prerequisite checks",
+      "fails on the affected LWT path and passes through the tunnel control that does notify"
+    ],
+    "evidence": "manifests/h8-iii/evidence/h8iii-selftest.log",
+    "results": {
+      "SELFTEST_SCENARIO=lwt": "exit 1, defect reproduced (positive control still passes)",
+      "SELFTEST_SCENARIO=ip6ip6": "exit 0, same assertion satisfied through a notifying tunnel"
+    },
+    "submitted_upstream": false,
+    "submission_blocker": "The failure is reproducible and the discriminating assertion is sound, but no kernel correction has been developed or verified, so there is nothing to submit yet."
+  },
+  "verification": {
+    "ci_run": 47412174333,
+    "ci_head": "6e18a41b523c6043430f91542784a7e022cc3af0",
+    "ci_conclusion": "failure",
+    "ci_failing_step": "Validate",
+    "ci_root_cause": "the publication audit inside make check reported high=2: two IPv4-formatted Cilium BGP router identifiers (a 32-bit protocol field derived from the disposable kind node's management address) appeared in manifests/h8-ii/evidence/h8ii-twosite.log",
+    "ci_resolution": "narrow, documented allowlist entry for exactly those two values in that one evidence file, matching the existing H7/H8 router-identifier precedent; detection of real IPv4 leakage is unchanged",
+    "make_check_after_fix": "make check RC=0 over the complete suite (all stages executed to completion, not truncated by any process cap)",
+    "previous_report_note": "The interrupted aggregate make check from the H8-II increment is NOT reported as PASS.",
+    "stage_coverage": "make check ran detached to completion twice: the first post-CI run exposed the same publication-audit failure and also showed that re-running pmtud_lab.py had overwritten the published H8-II PMTUD evidence, which was restored from git; after the audit allowance and the restore, the full suite returned RC=0"
+  },
+  "boundaries": {
+    "production_cluster_used": false,
+    "production_routing_used": false,
+    "public_service_exposed": false,
+    "physical_erx_contacted": false,
+    "d2_recovery_required": true,
+    "edgeos_module_changed": false,
+    "ipv4_data_plane": false,
+    "nat64_dns64": false,
+    "merge": false,
+    "tag": false,
+    "release": false,
+    "security_waiver": false
+  }
+}
