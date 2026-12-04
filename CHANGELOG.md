@@ -21,6 +21,8 @@ qualification changes only.
   cross-configuration boundary overwrites.
 - Restored the router: production config hash unchanged, no module, routes,
   chains, packages, runtime tree or experiment files; vendor BGP untouched.
+  One retry left the management plane unresponsive; the owner power-cycled the
+  router and the final campaign ran from the clean boot.
 - Modern RFC 9252 positive control, legacy transport and Option C were not
   executed this session and remain open.
 

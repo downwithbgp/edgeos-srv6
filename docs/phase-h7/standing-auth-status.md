@@ -1,8 +1,10 @@
 # H7 standing-authorization status
 
 Status: **PHYSICAL BOUNDARY QUALIFICATION PASS (26/26); PHYSICAL OPTION A
-PASS (46/46); ROUTER RESTORED TO THE PRODUCTION BASELINE.** No production
-disruption, no production routing replacement, no security waiver.
+PASS (46/46); ROUTER RESTORED TO THE PRODUCTION BASELINE.** One owner-executed
+recovery power cycle was required after a retry left the management plane
+unresponsive; no campaign reboot, startup save, production routing replacement
+or security waiver occurred.
 
 This record covers the work done under the standing physical authorization.
 It does not change the H6-P/H5 PARTIAL verdicts.
