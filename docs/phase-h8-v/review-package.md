@@ -182,6 +182,12 @@ no detector output.
   test reports SKIP.
 - IPv4-in-IPv6 PMTU, GSO/nonlinear skbs, HMAC and L2 encapsulation are not
   covered.
+- The H8 two-site Cilium/FRR application run is **NOT_EXECUTED**.  The
+  candidate booted in a disposable Docker VM and loaded the H8 images, but
+  `runc` could not create the first privileged container because of an
+  initramfs procfs/user-namespace setup failure.  This is recorded as a
+  limitation, not as PASS; the namespace PMTUD conditions are covered by the
+  selftest.
 
 ## 12. Proposed cover letter
 
