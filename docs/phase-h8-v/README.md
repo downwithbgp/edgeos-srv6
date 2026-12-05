@@ -20,6 +20,10 @@ waiver, and no upstream submission or maintainer contact.  D2
 - [results.md](results.md) — A-only verdicts, final series, selftest
   before/after, regression status, historical attribution and known
   limitations.
+- `../manifests/h8-v/upstream-refresh.md` — refreshed upstream survey,
+  exact H8-IV before/after and the remaining blockers.
+- `../manifests/h8-v/evidence/h8iv-exact-summary.txt` — exact H8-IV
+  kernel/test identities and before/after results.
 - `../manifests/h8-v/baseline.md` — exact target trees, configs and toolchain.
 - `../manifests/h8-v/patch-series.md` — final A-only two-patch series,
   recipients and submission-gate assessment.
