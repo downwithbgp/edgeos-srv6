@@ -27,6 +27,14 @@ canonical artefact is the regenerated `git format-patch` output:
 /home/vadim/linux-devel/patches-h8v/0003-selftests-net-add-SRv6-LWT-PMTU-regression-tests.patch
 ```
 
+Patch file SHA-256:
+
+```
+209ddfe27041b1a308f0834c06d7f58043836744f61623becf43deb42565c477  0001
+d6fb332131ef85b173daefb68fbf17d7f5cbebf17fccfc0c4d510f9f327acdfd  0002
+d991761dfc5e4f196f7708dddcf1d27315774a2680fffacbd7b0897da4ca65df  0003
+```
+
 `0001` and `0002` are intentionally free of `Signed-off-by` tags.  The
 owner must review both and add their own `Signed-off-by` to certify the DCO.
 No `Tested-by`, `Reviewed-by`, `Acked-by` or `Reported-by` tags were added.
