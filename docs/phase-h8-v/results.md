@@ -1,8 +1,9 @@
 # H8-V results — upstream SRv6 PMTUD candidate
 
-Date: 2026-12-05.  Status: standalone qualification complete; H8 two-site
-integration not executed; stopped at the owner's submission-review gate.
-Nothing was submitted and no maintainer was contacted.
+Date: 2026-12-05.  Status: Condition A is the standalone submission
+candidate; Condition B is experimental and not submitted; H8 two-site
+integration was not executed.  Stopped at the owner's submission-review
+gate.  Nothing was submitted and no maintainer was contacted.
 
 ## 1. Baseline and target
 
@@ -10,15 +11,16 @@ Nothing was submitted and no maintainer was contacted.
 |---|---|
 | Development baseline | net-next `d5cf954cebe4f175dfd834e1dc471a3aa203ec7d` (local snapshot `02c5f0a67`) |
 | Intended target | net `e9d78fc6741ac06d438cf64e314c28e57014432a`, Linux 7.4.0-rc5 |
-| Final series | `e28bc681a` + `a4b9f11e3` + `5e624fa5e` |
-| Patch files | `/home/vadim/linux-devel/patches-h8v/` |
-| Target-tree build | `/home/vadim/linux-devel/build-net-target` |
+| Submission series | `637d69b1e` + `4935c1921` (Condition A only) |
+| Experimental series (not submitted) | `e28bc681a` + `a4b9f11e3` + `5e624fa5e` |
+| Patch files | `/home/vadim/linux-devel/patches-h8v-a3/` |
+| Target-tree build | `/home/vadim/linux-devel/build-net-target` (experimental full series) |
 | Config SHA-256 | `b8f7b18d62e8262905921afdf6b1986f3eb41ef72977df9f23699fcf5690b581` |
 
-Both code changes are appropriate for `net`: they are bug fixes with a
-`Fixes:` tag, not new features.  The target tree applies the series with a
-small context offset in `net/ipv6/icmp.c`; the target build and selftest
-result are recorded in `../manifests/h8-v/target-tree.md`.
+The Condition A correction is a bug fix with a `Fixes:` tag, not a new
+feature.  The target-tree build and combined selftest recorded in
+`../manifests/h8-v/target-tree.md` were produced for the experimental full
+series; an A-only target-tree rerun is still required before posting.
 
 ## 2. Condition A — final mechanism
 
@@ -39,7 +41,7 @@ by conntrack defragmentation.
 
 The locally generated output path is not modified: `ip6_xmit()` already
 checks `dst6_mtu(dst)` and subtracts `lwtstate->headroom`, so it reports
-the correct inner MTU before the LWT output redirect.  The selftest
+the correct inner MTU before the LWT output redirect.  The standalone test
 verifies this path.
 
 Call path:
@@ -57,101 +59,83 @@ does not clone, does not take a dst reference, and the caller's `drop:`
 label releases the outer dst and frees the skb.  `icmpv6_send()` only reads
 the rewound skb.
 
-## 3. Condition B — final mechanism
+## 3. Condition B — experimental, not submitted
 
-The ICMPv6 PTB is associated with a unique LWT state using all of:
+Condition B is not part of the submission candidate.  The supplementary
+review established that the association cannot uniquely identify the
+originating routing context when identical inner addresses, first SID and
+tunnel source exist across VRFs.  The experimental H8-V rework evaluates
+all candidates and drops ambiguous errors, but that is safe rejection, not
+a complete association.  The open issues are recorded in
+`../manifests/h8-v/experimental-condition-b.md`:
 
-1. The receiving L3 domain.  A state whose outer packet would have been
-   routed in a different domain is not a candidate.
-2. The quoted outer destination and the complete on-wire SRH image
-   (header fields, segment list, reduced/full/no-SRH form).  TLV content,
-   including HMAC, is not part of the routing identity; it is rewritten by
-   the output path and is not needed to identify the segment list.
-3. The tunnel source, mirroring `set_tun_src()`: explicit `tunsrc`, then
-   the per-netns source, then the dynamic source in the inner route's L3
-   domain.
-4. A lookup of the quoted inner destination in the state's own FIB table.
-   The route must lead back to that LWT state.
+- the legacy H8-IV lookup returned the first match; the experimental
+  rework rejects a second match but still cannot distinguish identical
+  quotes;
+- the encapsulation-length check happens after candidate selection, so a
+  valid candidate can be rejected as ambiguous because an invalid one
+  matched first;
+- the ICMPv6 hook still intercepts every IPv6-in-IPv6 PTB before
+  `ip6ip6_err()`, including conventional `ip6tnl` and no-SRH reduced
+  encapsulation;
+- the experimental VRF test still lacks multiple overlapping VRFs,
+  different insertion orders and route withdrawal/replacement;
+- the experimental test retains the older hygiene.
 
-If more than one state matches, the error is not relayed.  A candidate
-from a different table or with a different SRH cannot be selected by
-iteration order.  Withdrawn or replaced routes do not match.
-
-The advertised inner MTU is computed from the configured encapsulation
-length, not from the quoted `offset`; `offset` must equal the trusted
-length.  Advertised MTUs below 1280 are rejected.  The outer PMTU is
-updated in the explicit outer lookup VRF when configured, otherwise in
-the receiving domain.  The relay is sent through the matched inner route's
-device and L3 domain, with `IP6CB(skb2)->iif` set from that device.
-
-`icmpv6_notify()` calls the handler for `IPPROTO_IPV6`; a handled error
-still calls `raw6_icmp_error()` so existing raw-socket consumers are not
-silently cut off.  Malformed or unmatched errors return `-ENOENT` and
-continue through the generic IPv6-in-IPv6 path.
-
-Call path:
-
-```
-icmpv6_rcv -> icmpv6_notify -> seg6_lwt_err
-  -> validate quote / reload pointers after pskb_may_pull
-  -> seg6_lwt_err_dst (RCU, fib_table_hash, ip6_pol_route)
-  -> seg6_lwt_srh_match + seg6_lwt_err_src_match
-  -> ip6_update_pmtu
-  -> optional skb_clone + icmpv6_send
-  -> raw6_icmp_error in icmpv6_notify
-```
-
-skb ownership: the ICMP skb remains owned by `icmpv6_notify()`; the relay
-uses a clone, drops its dst reference, and frees the clone.  The matched
-dst reference is held until after `icmpv6_send()` and then released.
-
-Routing-context recovery: the route's FIB table is stored in the LWT state
-at `seg6_build_state()` time (`route_table`).  For the common route case
-this is the table that installed the state.  For nexthop-object states the
-field can be zero; the receiving domain and full outer tuple then decide,
-and ambiguity is still rejected.
+The experimental three-patch series remains in the development tree for
+reference only.  It must not be submitted until those issues are resolved.
 
 ## 4. Independent review
 
-Three independent reviews were completed (Condition A, Condition B
-association/security, selftest).  Their findings and resolutions are in
-`../manifests/h8-v/review.md`.  The substantive changes from the H8-IV
-candidate were:
+Three independent reviews were completed for the original candidate
+(Condition A, Condition B association/security, selftest), followed by the
+supplementary review that split the submission.  Their findings and
+resolutions are in `../manifests/h8-v/review.md`.
 
-- removed the dead local-output hunk;
-- in-place rewind instead of clone + `IP6CB` memset;
-- mode-based gating and `frag_max_size` handling;
-- full SRH matching and trusted encapsulation length;
-- uniqueness/ambiguity rejection across FIB tables;
-- receiving-domain / explicit-outer-table PMTU scoping;
-- raw-socket notification preservation and no `-EINVAL` absorption;
-- complete quote validation and pointer reloads;
-- fresh selftest coverage for association, ambiguity and malformed input.
+The Condition A review produced the narrow input-path-only mechanism:
+removed the dead local-output hunk, rewound in place instead of cloning,
+kept `IP6CB`, used mode-based gating and `frag_max_size` handling, used
+the forwarding MTU helper, and accounted for the existing counters.
+
+The supplementary review required the A-only submission, the `Assisted-by`
+disclosure, and the explicit parking of Condition B.  The A-only test now
+uses standard `lib.sh` namespace helpers, checked setup, secure temporary
+state, capture synchronization and exact PTB MTU assertions.
 
 ## 5. Selftest before and after
 
-The same final test file and environment were used:
+Submission candidate, same test file and environment:
+
+| Run | Kernel | PASS | FAIL | Exit |
+|---|---|---|---|---|
+| A | unmodified baseline `02c5f0a67` | 23 | 17 | 1 |
+| B | Condition A only `637d69b1e` | 40 | 0 | 0 |
+
+Every Condition A case fails on the unmodified baseline and passes on the
+A-only kernel.  Details and logs: `../manifests/h8-v/selftest.md`.
+
+The experimental combined A/B test (not the submission test) produced:
 
 | Run | Kernel | PASS | FAIL | SKIP | Exit |
 |---|---|---|---|---|---|
-| A | unmodified baseline `02c5f0a67` | 44 | 24 | 1 | 1 |
-| B | Condition A only `e28bc681a` | 57 | 11 | 1 | 1 |
-| C | complete candidate `5e624fa5e` | 68 | 0 | 1 | 0 |
+| A | unmodified baseline | 44 | 24 | 1 | 1 |
+| B | Condition A only | 57 | 11 | 1 | 1 |
+| C | complete experimental candidate | 68 | 0 | 1 | 0 |
 
-The baseline fails both conditions.  The A-only kernel passes all
-Condition A cases and still fails Condition B.  The complete series passes
-all applicable cases.  The single SKIP is fragmented SRv6 outer-packet
-decapsulation, which the unmodified baseline does not deliver either.
-Details: `../manifests/h8-v/selftest.md`.
+The single SKIP is fragmented SRv6 outer-packet decapsulation, which the
+unmodified baseline does not deliver either.
 
 ## 6. Broader regressions and debug kernels
 
 Recorded in `../manifests/h8-v/regressions.md`.  The selected existing
-network selftests were run in the same disposable VM: three pass on both
-kernels, and `srv6_encap_lookup_l3vpn_test.sh` has the same 24 failures
-on the baseline and the candidate, so they are pre-existing/environmental
-and are not suppressed.  The KASAN/lockdep kernel completed the full
-selftest with no detector output.
+network selftests were run for the experimental full series: three pass on
+both kernels, and `srv6_encap_lookup_l3vpn_test.sh` has the same 24
+failures on the baseline and the candidate, so they are
+pre-existing/environmental and are not suppressed.  The KASAN/lockdep
+kernel completed the full experimental selftest with no detector output.
+
+These runs were not repeated for the A-only series.  The A code is
+identical; an A-only broader rerun is a remaining pre-submission action.
 
 ## 7. Historical attribution
 
@@ -165,24 +149,22 @@ exact failure was executed for every release since v4.10".
 
 ## 8. Known limitations
 
-- The error-path association scans the FIB table hash.  The cost is
-  O(number of administrator-created tables), RCU-only, and runs only for
-  an ICMPv6 PTB that passes the quote validation.  A dedicated registry
-  was evaluated and rejected for this fix; the residual cost is an
-  explicit limitation, not hidden behind "it is the error path".
-- HMAC TLV content is not compared.  Policies that differ only in an HMAC
-  key are ambiguous and their errors are dropped.
+- Condition B is not submitted.  Its routing-context ambiguity and the
+  other open findings are recorded in `experimental-condition-b.md`.
+- The A-only series has not yet been rerun on the intended `net` target or
+  against the broader selected selftests; the existing target-tree,
+  selected-selftest and KASAN/lockdep records were produced for the
+  experimental full series.
 - Fragmented outer packets with SRv6 decapsulation are not delivered by
-  the unmodified baseline; the selftest reports SKIP.
+  the unmodified baseline; the test reports SKIP.
 - IPv4-in-IPv6 original packets, GSO skbs, nonlinear skbs and L2
   encapsulation are outside the demonstrated defect and are not covered.
-- The target-tree build/test result is recorded separately.  The candidate
-  kernel booted in a disposable Docker VM and loaded the H8 images, but
-  `runc` could not create the first privileged container because of a
-  procfs/user-namespace setup failure in the initramfs environment.  The
-  H8 two-site Cilium/FRR application run is therefore **NOT_EXECUTED**,
-  not PASS.  The namespace PMTUD conditions are covered by the selftest.
-  See `../manifests/h8-v/h8-integration.md`.
+- The candidate kernel booted in a disposable Docker VM and loaded the H8
+  images, but `runc` could not create the first privileged container
+  because of a procfs/user-namespace setup failure in the initramfs
+  environment.  The H8 two-site Cilium/FRR application run is therefore
+  **NOT_EXECUTED**, not PASS.  The namespace PMTUD conditions are covered
+  by the selftest.  See `../manifests/h8-v/h8-integration.md`.
 
 ## 9. Boundaries
 

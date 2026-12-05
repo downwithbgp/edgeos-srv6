@@ -1,4 +1,4 @@
-# H8-V owner review package
+# H8-V owner review package — Condition A submission candidate
 
 ## 1. Exact target and baseline
 
@@ -8,42 +8,49 @@
   `d5cf954cebe4f175dfd834e1dc471a3aa203ec7d`, imported locally as
   `02c5f0a6722b80ed50f0fb81a762d48654ac5d31`.
 - EdgeOS evidence HEAD: `bf716a1`.
-- Series: `e28bc681a` + `a4b9f11e3` + `5e624fa5e`.
-- Patch files: `/home/vadim/linux-devel/patches-h8v/`.
-- The target kernel built from the patched `net` snapshot and passed the
-  final selftest (`manifests/h8-v/target-tree.md`).
+- Submission series: `637d69b1e` + `4935c1921` (Condition A only).
+- Patch files: `/home/vadim/linux-devel/patches-h8v-a3/`.
+- The target-tree build/test in `manifests/h8-v/target-tree.md` was
+  produced for the experimental full A+B series.  An A-only target-tree
+  rerun is still required before posting.
+- Condition B is **not submitted**.  Its experimental record and open
+  issues are in `manifests/h8-v/experimental-condition-b.md`.
 
 ## 2. Final diffstat and series
 
 ```
- e28bc681a seg6: report the effective inner MTU on LWT encapsulation failure
+ 637d69b1e seg6: report the effective inner MTU on LWT encapsulation failure
   net/ipv6/seg6_iptunnel.c | 67 ++++++++++++++++++++++++++++++++++++++++++++++
 
- a4b9f11e3 seg6: relay ICMPv6 Packet Too Big for LWT encapsulation
-  include/net/seg6.h       |  4 +++
-  net/ipv6/icmp.c          | 10 +++++
-  net/ipv6/seg6_iptunnel.c | 301 +++++++++++++++++++++++++++++++++++++++++++++
-
- 5e624fa5e selftests: net: add SRv6 LWT PMTU regression tests
-  tools/testing/selftests/net/Makefile              |   2 +
-  tools/testing/selftests/net/srv6_lwt_pmtu.sh      | 632 ++++++++++++++++++
-  tools/testing/selftests/net/srv6_lwt_pmtu_ptb.c   | 414 ++++++++++++++++++
+ 4935c1921 selftests: net: add SRv6 LWT encapsulation PMTU test
+  tools/testing/selftests/net/Makefile         |   1 +
+  tools/testing/selftests/net/srv6_lwt_pmtu.sh | 447 +++++++++++++++++++++++++++
 ```
+
+Patch file SHA-256:
+
+```
+521c84f2e07cc0a42cd974c89d37dc58497b16baae883e0c7575c60c738f75a3  0001
+9980fd2a212dc896819e20436fe4e2d86ecb3bf09bbd5fbed81d91714526e3f5  0002
+```
+
+Checkpatch: **0 errors**.  The warnings are expected: the local snapshot
+does not contain the ancient `Fixes:` commit object, this 7.4.0-rc5
+checkpatch predates the `Assisted-by` tag, and the test patch has the
+standard new-file `MAINTAINERS` warning.
 
 ## 3. Plain-language explanation
 
-Condition A: an SRv6 encapsulation route makes a forwarded packet bigger
-before the router checks the egress MTU.  When the enlarged packet does not
-fit, Linux tells the tunnel ingress itself, not the original sender.  The
-fix checks the enlarged packet against the outer route at the point where
-the outer route is known, and sends the sender a PTB with the inner MTU.
+An SRv6 encapsulation route makes a forwarded packet larger before the
+router checks the egress MTU.  When the enlarged packet does not fit,
+Linux tells the tunnel ingress itself, not the original sender.  The fix
+checks the enlarged packet against the outer route at the point where the
+outer route is known, rewinds the original packet, and sends the sender a
+PTB with the effective inner MTU.
 
-Condition B: a downstream router sends a PTB for the outer tunnel packet
-back to the ingress.  Linux sees an IPv6-in-IPv6 error, finds no
-`ip6_tnl`, and discards it.  The fix recognizes the quoted SRv6 tunnel
-packet, finds the unique encapsulation route that could have produced it,
-updates the outer PMTU, and relays a correctly scoped PTB to the inner
-sender.
+Condition B (relaying a downstream PTB received for the outer tunnel
+packet) is not part of this series.  It remains an experimental design
+with unresolved routing-context ambiguity.
 
 ## 4. Function-by-function walkthrough
 
@@ -58,78 +65,31 @@ inner `frag_max_size`, allowing the tunnel packet to fragment.  It also
 updates the `INTOOBIGERRORS` and `FRAGFAILS` counters that the generic
 path used to update.
 
-### `seg6_lwt_encap_len()`
+### Call site in `seg6_input_core()`
 
-Returns the trusted outer header length for an ENCAP or ENCAP_RED state:
-40 + SRH length, 40 for no-SRH reduction, and 40 + SRH length - 16 for a
-reduced SRH.  It is used instead of the quoted `offset` for MTU arithmetic.
+The outer route has just been resolved.  The helper runs only for
+`ENCAP`/`ENCAP_RED` states, only for IPv6-in-IPv6 forwarding, and only for
+non-GSO skbs.  It uses `ip6_dst_mtu_maybe_forward(dst, true)`, matching
+the check it pre-empts.  On `-EMSGSIZE` the existing `drop:` label releases
+the outer dst and frees the skb.
 
-### `seg6_lwt_srh_match()`
+### Why no new helper is needed for the local output path
 
-Compares the quoted on-wire SRH against the state's configured SRH:
-header fields, `first_segment`, `segments_left`, and the full segment list.
-It accepts the full, reduced and no-SRH forms.  TLV content is not part of
-the routing identity; HMAC may be rewritten by the output path.
+`ip6_xmit()` already checks `dst6_mtu(dst)` and subtracts
+`lwtstate->headroom`, so the locally generated path reports the inner MTU
+before the LWT output redirect.  The earlier output-path hunk was removed
+as dead code.  The standalone test verifies both the local rejection and a
+fitting local delivery.
 
-### `seg6_lwt_err_src_match()`
+## 5. skb lifetime and reference counts
 
-Mirrors `set_tun_src()`: explicit `tunsrc`, per-netns `tun_src`, then the
-dynamic source in the inner route's L3 domain.  This prevents a spoofed
-outer source from being associated with a state it could not have used.
+The forwarded skb is owned by the input path.  The helper rewinds it in
+place, sends an ICMPv6 error that only reads it, and returns `-EMSGSIZE`.
+The caller's `drop:` releases the outer dst and frees the skb.  There is
+no clone and no extra dst reference.  `IP6CB(skb)->iif` is preserved so
+the ICMPv6 source is selected in the original forwarding domain.
 
-### `seg6_lwt_err_dst()`
-
-Iterates the IPv6 FIB table hash under RCU.  For each quoted inner
-destination it resolves the route in each table, requires a SEG6 LWT
-state, and checks the receiving L3 domain, the state's route table, the
-full SRH and the tunnel source.  A second match returns NULL with
-`ambiguous = true`; the caller then does not relay.  The returned dst is
-held by the caller and released after the relay.
-
-### `seg6_lwt_err()`
-
-Validates the ICMPv6 type/code, MTU >= 1280, offset and quote bounds,
-reloads the quoted headers after the last `pskb_may_pull()`, and dispatches
-to the association helper.  It verifies that `offset` equals the trusted
-encapsulation length, computes the inner MTU, updates the outer PMTU in
-the correct domain, and relays a clone through the matched inner route.
-Malformed/mismatched input returns `-ENOENT`; only a relayed error returns
-0.
-
-### `icmpv6_notify()` hook
-
-Calls `seg6_lwt_err()` for `IPPROTO_IPV6`.  On success it still calls
-`raw6_icmp_error()` and consumes the skb; on `-ENOENT` it continues with
-the existing `ip6ip6_err()`/raw path.
-
-## 5. Routing-context recovery
-
-The route's FIB table is recorded in `struct seg6_lwt` at
-`seg6_build_state()` time.  The error arrives on an interface in a known
-L3 domain.  A candidate state is plausible only if its outer packet would
-have been routed in that domain: an explicit `SEG6_IPTUNNEL_TABLE` is
-authoritative; otherwise the route's own table is used.  The quoted inner
-destination is then resolved in the candidate's table and must return the
-same state.  The full outer SRH distinguishes overlapping tenants.  If the
-quoted packet cannot distinguish two states, the error is dropped rather
-than delivered to an arbitrary VRF.
-
-## 6. skb lifetime and reference counts
-
-- Condition A: the input path owns the skb.  The helper rewinds it in
-  place, sends an ICMPv6 error that only reads it, and returns
-  `-EMSGSIZE`.  The caller's `drop:` releases the outer dst and frees the
-  skb.  No clone and no extra dst reference.
-- Condition B: `icmpv6_notify()` owns the ICMP skb.  The handler holds the
-  matched dst reference, clones the skb for the relay, drops the clone's
-  dst reference, sends the ICMPv6 error, frees the clone, then releases
-  the matched dst.  The original skb is untouched and is still available
-  for `raw6_icmp_error()`.
-- `seg6_lwt_err_dst()` releases every non-matching dst inside the RCU
-  section with `dst_release()` (deferred destruction), and returns the
-  matching reference to the caller.
-
-## 7. Standards rationale
+## 6. Standards rationale
 
 - RFC 2473 sections 6.7, 7.1, 8 and 8.2: the tunnel entry point reports
   the effective inner MTU or fragments when the original packet is at or
@@ -137,126 +97,143 @@ than delivered to an arbitrary VRF.
 - RFC 8201: PMTU discovery for the original sender.
 - RFC 8200: the IPv6 minimum link MTU is 1280; the advertised inner MTU is
   clamped to it.
-- The PTB is sent against the original inner packet, not the outer header,
-  and is scoped to the routing domain of the matched inner route.
+- The PTB is sent against the original inner packet, not the outer header.
 
-## 8. Historical Fixes justification
+## 7. Historical Fixes justification
 
 `6c8702c60b88` ("ipv6: sr: add support for SRH encapsulation and injection
-with lwtunnels") is in v4.10 and introduced both the encapsulation path and
-the absence of an LWT error handler.  v4.10 and v6.1 source inspection
-confirms the same gaps; the v6.1 kernel reproduces both failures.  The
-v4.10 image did not reach the console with the current toolchain, so no
-v4.10 execution result is claimed.  The claim is limited to the first
-release containing the feature, not to a decade of exact execution.
+with lwtunnels") is in v4.10 and introduced the encapsulation path and the
+absence of an outer-MTU check.  v4.10 and v6.1 source inspection confirms
+the same gap; the v6.1 kernel reproduces the failure.  The v4.10 image did
+not reach the console with the current toolchain, so no v4.10 execution
+result is claimed.  The claim is limited to the first release containing
+the feature, not to a decade of exact execution.
 
-## 9. Selftest before/after
+## 8. Selftest before/after
+
+Submission candidate, same test file and environment:
 
 | Kernel | Result |
 |---|---|
-| unmodified baseline | 44 PASS, 24 FAIL, 1 SKIP, exit 1 |
-| Condition A only | 57 PASS, 11 FAIL, 1 SKIP, exit 1 |
-| complete candidate | 68 PASS, 0 FAIL, 1 SKIP, exit 0 |
-| net target, complete | 68 PASS, 0 FAIL, 1 SKIP, exit 0 |
-| KASAN/lockdep complete | 68 PASS, 0 FAIL, 1 SKIP, exit 0 |
+| unmodified baseline `02c5f0a67` | 23 PASS, 17 FAIL, exit 1 |
+| Condition A only `637d69b1e` | 40 PASS, 0 FAIL, exit 0 |
 
-The only SKIP is fragmented SRv6 outer-packet decapsulation, which the
-unmodified baseline does not deliver either.  Details:
-`manifests/h8-v/selftest.md`.
+The baseline fails every Condition A case; the A-only kernel passes all
+40 assertions.  Logs: `manifests/h8-v/evidence/selftest-baseline-standalone.log`
+and `selftest-a-only-standalone.log`.  Details: `manifests/h8-v/selftest.md`.
 
-## 10. Broader regressions and debug kernel
+The experimental combined A/B test (not the submission test) produced
+44/24/1 on the baseline, 57/11/1 on A-only, and 68/0/1 on the complete
+experimental candidate.
 
-See `manifests/h8-v/regressions.md`.  The selected existing SRv6 selftests
-match the baseline; `srv6_encap_lookup_l3vpn_test.sh` has 24 identical
-pre-existing failures on both kernels.  The KASAN/lockdep kernel produced
-no detector output.
+## 9. Broader regressions and debug kernel
+
+The selected existing SRv6 selftests and the KASAN/lockdep selftest were
+run for the experimental full series and are recorded in
+`manifests/h8-v/regressions.md`: the selected tests match the baseline,
+`srv6_encap_lookup_l3vpn_test.sh` has 24 identical pre-existing failures
+on both, and the debug kernel produced no detector output.
+
+These runs were **not** repeated for the A-only candidate.  The A code is
+identical; an A-only broader rerun is a remaining pre-submission action.
+
+## 10. Condition B excluded
+
+Condition B is not submitted.  The supplementary review found that
+identical inner addresses, first SID and tunnel source across two VRFs
+cannot uniquely identify the originating routing context.  The
+experimental H8-V rework rejects a second match, but that is safe
+rejection, not a complete association.  The open issues are:
+
+- the legacy first-match lookup and the remaining ambiguity;
+- the encapsulation-length check after candidate selection;
+- generic IPv6-in-IPv6 interception, including `ip6tnl` and no-SRH
+  reduced encapsulation;
+- multiple overlapping VRFs, different insertion orders and route
+  withdrawal/replacement in the B test;
+- older B test hygiene.
 
 ## 11. Known limitations
 
-- The association is an O(number of FIB tables) RCU scan.  It is bounded by
-  administrator-created tables and only runs for a PTB with a plausible
-  quote.  A registry was evaluated but rejected for this fix.
-- HMAC TLV content is not compared; policies differing only in an HMAC key
-  are ambiguous and dropped.
+- Condition B is parked; the experimental three-patch series must not be
+  submitted.
+- The A-only candidate has not yet been rerun on the intended `net` target
+  or against the broader selected selftests; those records were produced
+  for the experimental full series.
 - Fragmented outer SRv6 packets are not decapsulated by the baseline; the
   test reports SKIP.
-- IPv4-in-IPv6 PMTU, GSO/nonlinear skbs, HMAC and L2 encapsulation are not
-  covered.
+- IPv4-in-IPv6 PMTU, GSO/nonlinear skbs and L2 encapsulation are outside
+  the demonstrated defect and are not covered.
 - The H8 two-site Cilium/FRR application run is **NOT_EXECUTED**.  The
   candidate booted in a disposable Docker VM and loaded the H8 images, but
   `runc` could not create the first privileged container because of an
   initramfs procfs/user-namespace setup failure.  This is recorded as a
-  limitation, not as PASS; the namespace PMTUD conditions are covered by the
+  limitation, not PASS; the namespace PMTUD conditions are covered by the
   selftest.
 
 ## 12. Proposed cover letter
 
 ```
-Subject: [PATCH net 0/3] seg6: fix SRv6 LWT encapsulation PMTU handling
+Subject: [PATCH net 0/2] seg6: report the effective inner MTU on LWT encapsulation failure
 
-This series fixes two related PMTU defects in the SRv6 lightweight tunnel
-encapsulation path.
+This series fixes the SRv6 LWT encapsulation forwarding PMTU defect.
 
 Patch 1 reports the effective inner MTU when an encapsulation route makes
 a forwarded packet exceed the outer route MTU.  The original sender now
 receives a Packet Too Big with the correct inner MTU instead of the error
-being addressed to the tunnel ingress.
+being addressed to the tunnel ingress.  The forwarding path rewinds the
+original packet, preserves the ingress interface for source selection,
+and fragments the tunnel packet when the original packet is at or below
+the IPv6 minimum link MTU.
 
-Patch 2 relays an ICMPv6 Packet Too Big received for a downstream outer
-packet.  The quoted outer packet is associated with a unique SRv6 LWT
-state using the receiving L3 domain, the full outer header and SRH, the
-tunnel source and the inner route in the state's own FIB table.  Ambiguous
-errors are not delivered into an arbitrary VRF.  The advertised MTU is
-derived from the configured encapsulation length, not from the quoted
-packet.
+Patch 2 adds a namespace-only regression test covering full, reduced and
+no-SRH encapsulation, one and three segments, VRF and non-VRF headends,
+separate inner/outer routing contexts, local output and IPv6 minimum-MTU
+fragmentation.
 
-Patch 3 adds a namespace-only selftest covering full, reduced and no-SRH
-encapsulation, multiple segment-list lengths, VRF and non-VRF operation,
-forwarded and local traffic, two-VRF association and ambiguity, and
-malformed/spoofed PTBs.
-
-The series has been tested on the net target and on a net-next
-development snapshot.  The selftest fails on the unmodified baseline,
-passes Condition A alone and still fails Condition B there, and passes
-completely on the full series.  IPv4-in-IPv6 PMTU, GSO and fragmented
-outer SRv6 decapsulation are not covered and are reported as such.
-
-...
+The test fails on the unmodified baseline and passes on the patched
+kernel.  A downstream PTB relay for the outer tunnel packet is not
+included in this series; it remains under investigation for a separate
+submission.
 ```
 
 ## 13. AI-assistance disclosure
 
-The diagnosis, reproducer, kernel changes, selftest and test execution were
-developed with an AI coding assistant (Reasonix) under human direction.
-The assistant did not add `Signed-off-by`, `Tested-by`, `Reviewed-by`,
-`Acked-by` or other attribution.  The owner must review every change,
-verify the AI-assisted content, and add their own `Signed-off-by` to
-certify the DCO before posting.
+The diagnosis, reproducer, kernel change, selftest and test execution were
+developed with an AI coding assistant (Reasonix, model `deepseek-flash`)
+under human direction.  The commits are authored by the owner and carry:
+
+```
+Assisted-by: Reasonix (deepseek-flash) <reasonix@deepseek.invalid>
+```
+
+The address is a non-routable tool identifier, not a human attribution.
+No `Signed-off-by`, `Tested-by`, `Reviewed-by`, `Acked-by` or other
+attribution was added.  This 7.4.0-rc5 checkpatch predates the
+`Assisted-by` tag and reports it as non-standard; the owner should confirm
+the exact current format before posting.
 
 ## 14. Remaining human review
 
-1. Read the two code patches and the selftest.
-2. Re-run `checkpatch.pl --no-tree --strict --no-signoff` on the patch
-   files (the intentional missing S-o-b is the only expected error without
-   `--no-signoff`).
-3. Inspect the target-tree diff and decide on `0001` alone versus the
-   three-patch series.
-4. Add the owner's `Signed-off-by` and post as `[PATCH net]` only after
-   review.
+1. Read patch 1 and the standalone test.
+2. Confirm the current `Assisted-by` format and add the owner's
+   `Signed-off-by` (DCO).
+3. Rerun the A-only series on the intended `net` target and the broader
+   selected selftests.
+4. Post as `[PATCH net]` only after review.
 5. Decide on stable backport and `Cc: stable` after acceptance.
 
 ## 15. Commands for local inspection
 
 ```
 cd /home/vadim/linux-devel/net-next
-git log --oneline 02c5f0a67..h8v
-git show e28bc681a
-git show a4b9f11e3
-git show 5e624fa5e
-git diff 02c5f0a67..h8v -- net/ipv6/seg6_iptunnel.c net/ipv6/icmp.c include/net/seg6.h
+git log --oneline 02c5f0a67..h8v-a
+git show 637d69b1e
+git show 4935c1921
+git diff 02c5f0a67..h8v-a -- net/ipv6/seg6_iptunnel.c
 scripts/checkpatch.pl --no-tree --strict --no-signoff \
-  /home/vadim/linux-devel/patches-h8v/*.patch
+  /home/vadim/linux-devel/patches-h8v-a3/*.patch
 
 cd /home/vadim/linux-devel/net-target
-patch -p1 --dry-run < /home/vadim/linux-devel/patches-h8v/0001-*.patch
+patch -p1 --dry-run < /home/vadim/linux-devel/patches-h8v-a3/0001-*.patch
 ```

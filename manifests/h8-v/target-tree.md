@@ -1,5 +1,9 @@
 # H8-V target-tree reproduction
 
+> This target-tree result was produced for the experimental full A+B
+> series.  The submission candidate is the A-only two-patch series; an
+> A-only target-tree rerun is still required.
+
 ## Tree
 
 - Intended target: `net` at `e9d78fc6741ac06d438cf64e314c28e57014432a`

@@ -1,5 +1,9 @@
 # H8-V broader regressions and debug kernels
 
+> These selected selftests and debug-kernel results were produced for the
+> experimental full A+B series.  The A code is unchanged; an A-only rerun is
+> still required before submission.
+
 ## Selected existing network selftests
 
 Run in the same disposable Debian/iproute2-next VM, same kernel image, with

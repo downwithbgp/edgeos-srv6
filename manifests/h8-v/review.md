@@ -39,3 +39,23 @@ the substantive ones; style-only comments were handled separately.
 | Fixed namespace names and `/tmp` files could collide. | Namespaces are suffixed with the shell PID; captures live in a per-run temporary directory. |
 | Counter assertions were absent. | Fragmentation is checked with `Ip6FragCreates`; the remaining assertions use exact MTUs, PTB presence and delivery. |
 | Fragmented SRv6 outer packets are not decapsulated by the unmodified baseline. | The test reports this as `SKIP`, not `PASS`; the baseline behaviour is preserved. |
+
+## Supplementary independent review (Condition A/B split)
+
+The supplementary review examined the actual H8-IV candidate diffs and
+required the submission to be restructured around Condition A.
+
+| Finding | Resolution |
+|---|---|
+| Preserve sole human authorship; no Agent co-author; use the current `Assisted-by` disclosure and leave DCO certification to the owner. | The A-only commits are authored by Vadim Petrov.  Both carry `Assisted-by: Reasonix (deepseek-flash) <reasonix@deepseek.invalid>` and no `Signed-off-by`.  No Agent co-author or fabricated attribution was added. |
+| Prioritize Condition A as an independently reviewable correction with its own regression test. | The submission candidate is now the two-patch A-only series `637d69b1e` + `4935c1921`.  The standalone test passes 40/0 on A-only and fails 17 cases on the unmodified baseline. |
+| Condition B has a substantive design ambiguity: identical inner addresses, first SID and tunnel source across two VRFs cannot uniquely identify the originating routing context. | Condition B is **not submitted**.  The experimental H8-V rework evaluates all candidates and drops an error when two states match, but the fundamental identity problem remains when all quoted fields are identical.  The experimental analysis is preserved in `experimental-condition-b.md`. |
+| Tunnel-source validation occurs after candidate selection; evaluate incorrect early selection and rejection of otherwise valid errors. | In the experimental B code source matching is inside the candidate loop, but the encapsulation-length check still happens after selection.  A valid candidate can therefore be discarded as "ambiguous" because an invalid candidate matched first.  This remains an open Condition B issue and is one reason B is not submitted. |
+| Matching the first SID and basic SRH fields is insufficient; investigate complete encapsulation identity and safe handling of ambiguous errors. | The experimental B code matches the full on-wire SRH, the outer source, the receiving L3 domain and the inner route's FIB table.  When two states are identical in all of those fields, the error is dropped, which is safe but not a complete association.  Condition B remains parked until a more defensible identity is implemented. |
+| Review the effect of intercepting generic IPv6-in-IPv6 ICMPv6 notification, including conventional `ip6tnl` and reduced encapsulation without SRH. | This remains open for Condition B.  The experimental hook still calls `seg6_lwt_err()` for every IPv6-in-IPv6 PTB before `ip6ip6_err()`; malformed or unmatched errors fall through, but the all-table scan runs for unrelated errors and a no-SRH state can match a conventional tunnel quote.  Narrowing the hook and testing no-SRH/`ip6tnl` are required before B can be submitted. |
+| The existing VRF selftest places both interfaces in one VRF; add separate inner/outer contexts, multiple overlapping VRFs and different insertion orders. | The new A-only test adds same-VRF, separate inner/outer VRF and outer-main cases; all pass on A-only.  The experimental B test still uses the older topology and lacks multiple overlapping VRFs, insertion-order changes and route withdrawal/replacement; those remain open for B. |
+| Improve selftest hygiene: secure temporary files, standard namespace helpers, checked setup, reliable capture synchronization and precise PTB assertions. | The A-only test sources `lib.sh`, checks setup in a `set -e`/`ERR` subshell, uses `mktemp -d`, waits for tcpdump startup and for the PTB to be written, and asserts the exact advertised MTU in the captured packet.  The experimental B test retains the older hygiene and is not part of the submission. |
+
+**Disposition:** Condition A is the submission candidate and is ready for
+the owner's review.  Condition B is experimental, is not submitted, and
+the findings above remain open for any future B series.

@@ -1,5 +1,10 @@
 # H8 integration status
 
+> The candidate kernel boot and namespace PMTUD results below refer to the
+> experimental full A+B series (`5e624fa5e`).  The A-only submission candidate
+> has not been booted in this environment.  The two-site run remains
+> NOT_EXECUTED.
+
 ## Result
 
 - Candidate kernel booted: **yes** (Linux 7.4.0-rc5-g5e624fa5ecdf).

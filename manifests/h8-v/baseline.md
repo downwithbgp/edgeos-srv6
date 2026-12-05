@@ -17,8 +17,8 @@
 | Local baseline path | `/home/vadim/linux-devel/net-next` |
 | Independent target snapshot | `/home/vadim/linux-devel/net-target` |
 | Helper source | `/home/vadim/edgeos-srv6/scripts/h8/` |
-| Kernel development tree | `/home/vadim/linux-devel/net-next` (branch `h8v`) |
-| Patch output | `/home/vadim/linux-devel/patches-h8v/` |
+| Kernel development tree | `/home/vadim/linux-devel/net-next` (branch `h8v-a` for the submission candidate; `h8v` for the experimental full series) |
+| Patch output | `/home/vadim/linux-devel/patches-h8v-a3/` (A-only submission); `/home/vadim/linux-devel/patches-h8v/` (experimental full series) |
 | Config SHA-256 | `b8f7b18d62e8262905921afdf6b1986f3eb41ef72977df9f23699fcf5690b581` |
 
 The development tree and the target snapshot are outside the EdgeOS

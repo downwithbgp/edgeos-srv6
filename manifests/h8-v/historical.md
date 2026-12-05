@@ -1,5 +1,8 @@
 # H8-V historical attribution
 
+> The Fixes attribution applies to the A-only submission candidate.  The
+> experimental Condition B series also carries it but is not submitted.
+
 ## Introducing commit
 
 ```
