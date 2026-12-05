@@ -13,22 +13,47 @@ The lab uses static SRv6 SIDs and routes so the kernel/LWT behavior is
 isolated from Cilium and FRR.  Each condition runs in disposable
 containers and records packet captures, route/MTU state and the ping
 outcome.
+
+Evidence output is never written to the committed historical evidence
+directory.  A default run creates a unique directory under the system
+temporary directory; ``--out DIR`` selects an explicit directory and
+``--run-id ID`` names a unique run below the temporary run root.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 IMAGE = os.environ.get("H8II_FRR_IMAGE", "evpn-frr-lab:10.7.1")
-COND = (sys.argv[1].upper() if len(sys.argv) > 1 else "A")
-if COND not in ("A", "B"):
-    raise SystemExit("usage: pmtud_lab.py [A|B]")
+HISTORICAL_EVIDENCE_DIR = REPO / "manifests/h8-ii/evidence"
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="H8 PMTUD root-cause lab (disposable, namespace-only).")
+    parser.add_argument("condition", nargs="?", default="A", type=str.upper,
+                        choices=("A", "B"),
+                        help="condition to exercise (default: A)")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="explicit output directory for the evidence log")
+    parser.add_argument("--run-id", default=None,
+                        help="unique run identity; creates a run subdirectory")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="write the evidence log without starting the "
+                             "disposable topology")
+    return parser.parse_args(argv)
+
+
+ARGS = parse_args()
+COND = ARGS.condition
 GWA = f"h8pmtud-{COND.lower()}-gwa"
 GWB = f"h8pmtud-{COND.lower()}-gwb"
 TRANSIT = f"h8pmtud-{COND.lower()}-transit"
@@ -46,10 +71,33 @@ SERVICE, SERVICE_GW, SERVICE_HOST = ("2001:db8:100::/64",
                                      "2001:db8:100::fe", "2001:db8:100::1")
 CLIENT, CLIENT_GW, CLIENT_HOST = ("2001:db8:200::/64",
                                   "2001:db8:200::fe", "2001:db8:200::1")
-EVIDENCE = Path(f"manifests/h8-ii/evidence/h8ii-pmtud-{COND.lower()}.log")
 RESULTS: list[tuple[str, bool, str]] = []
 PINGS: dict[int, str] = {}
 LOG: list[str] = []
+
+
+def evidence_path() -> Path:
+    """Resolve a writable evidence path, never the committed history."""
+    if ARGS.out is not None:
+        root = ARGS.out
+    elif ARGS.run_id:
+        root = Path(tempfile.gettempdir()) / "h8-pmtud-runs"
+    else:
+        root = Path(tempfile.mkdtemp(prefix=f"h8-pmtud-{COND.lower()}-"))
+    if ARGS.run_id:
+        root = root / ARGS.run_id
+    path = (root / f"h8ii-pmtud-{COND.lower()}.log").resolve()
+    historical = HISTORICAL_EVIDENCE_DIR.resolve()
+    if path == historical or historical in path.parents:
+        raise SystemExit(
+            f"refusing to write {path}: committed historical evidence is "
+            "immutable; use --out with a new directory or --run-id")
+    return path
+
+
+def write_evidence(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(x.rstrip() for x in LOG) + "\n")
 
 
 def emit(text: str = "") -> None:
@@ -307,9 +355,16 @@ def classify() -> None:
 
 
 def main() -> int:
+    out = evidence_path()
     emit(f"H8-II PMTUD condition {COND} "
          f"({time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())})")
     emit(f"host={os.uname().nodename} kernel={os.uname().release} image={IMAGE}")
+    emit(f"EVIDENCE_TARGET {out}")
+    if ARGS.dry_run:
+        emit("DRY_RUN=1 (disposable topology not started)")
+        write_evidence(out)
+        emit(f"EVIDENCE {out}")
+        return 0
     _, d2 = sh("timeout 60 python3 scripts/h7/physical_lock.py check",
                check_rc=False)
     emit(f"D2_GUARD={d2.strip() or 'none'}")
@@ -326,9 +381,8 @@ def main() -> int:
     passed = sum(1 for _, ok, _ in RESULTS if ok)
     failed = len(RESULTS) - passed
     emit(f"H8II_PMTUD_{COND}_RESULT pass={passed} fail={failed}")
-    EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
-    EVIDENCE.write_text("\n".join(LOG) + "\n")
-    emit(f"EVIDENCE {EVIDENCE}")
+    write_evidence(out)
+    emit(f"EVIDENCE {out}")
     return 0 if failed == 0 else 1
 
 

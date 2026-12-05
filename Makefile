@@ -23,6 +23,7 @@ check:
 	@python3 -m py_compile scripts/h7/helpers/*.py
 	@python3 -m py_compile scripts/h8/*.py
 	@bash -n test/h8-iii/*.sh
+	@python3 test/h8-iv/test_pmtud_evidence.py
 	@for f in scripts/h7/*.sh scripts/h7/scenarios/*.sh scripts/h7/helpers/*.sh; do bash -n "$$f"; done
 	@python3 scripts/research/check-manifests.py
 	@python3 scripts/sr-ii/check-sr-ii-manifests.py

@@ -52,13 +52,19 @@ TEST_IPV6_PREFIXES = ("manifests/sr-iv-b/", "docs/phase-sr-iv-b/",
                       "src/h6/", "test/h6/", "scripts/h6/",
                       "scripts/h6p2/", "manifests/h6/")
 # H8-III: the PMTUD regression test is a namespace-only reproducer adapted
-# from the upstream sr6 selftest, whose lab addressing is RFC 4193 ULA.
-# Scoped to that test and its recorded evidence; ULA elsewhere is still
-# reported.
-TEST_IPV6_NETS = TEST_IPV6_NETS + (ipaddress.ip_network("fc00::/7"),)
-TEST_IPV6_PREFIXES = TEST_IPV6_PREFIXES + ("manifests/h8-iii/",
-                                          "docs/phase-h8-iii/",
-                                          "test/h8-iii/")
+# from the upstream sr6 selftest.  Its historical revision used exactly six
+# RFC 4193 lab tokens.  They are accepted only in the two H8-III artefacts
+# that contain them and nowhere else; the current revision uses documentation
+# space.  Digests keep the checker's own source free of the literals it
+# reports on.
+H8III_HISTORICAL_LAB_ADDRESS_DIGESTS = frozenset({
+    "sha256:2edf621f4c7e", "sha256:e971921fa315", "sha256:cb2a2b4daa42",
+    "sha256:21094bf05ac6", "sha256:2871f0c9997b", "sha256:ce8091f9bbc0",
+})
+# The committed H8-III exemption revision named the RFC 4193 range as an
+# ipaddress network; the scanner sees the "fc00::" prefix before the "/".
+# Allowed only in the checker's own source, never in evidence.
+H8III_CHECKER_RANGE_DIGESTS = frozenset({"sha256:ae58a01f45ef"})
 # The pre-fix scanner source (blob 3e32a794...) documented tokenization with a
 # literal address-like example in a comment.  The current source is reworded;
 # skip the IPv6 rule only for that historical blob so the rest of history stays
@@ -152,15 +158,6 @@ def classify(rule: str, match: str, path: str = "") -> bool:
                 "10.0.0.5"}:
             # H8 lab BGP router identifiers; not deployment addressing.
             return True
-        if (path.startswith(("test/h8-iii/",
-                             "manifests/h8-iii/evidence/"))
-                and ipaddress.ip_address(match) in ipaddress.ip_network(
-                    "fc00::/7")):
-            # The H8-III PMTUD regression test is a namespace-only lab
-            # reproducer adapted from the upstream selftest, whose lab
-            # addressing is RFC 4193 ULA.  Scoped to these two artefacts;
-            # ULA anywhere else is still reported.
-            return True
         if (path in ("manifests/h8-ii/evidence/h8ii-twosite.log",
                      "scripts/ci/check-publication.py")
                 and mask(str(addr)) in H8II_CILIUM_ROUTER_ID_DIGESTS):
@@ -232,6 +229,18 @@ def ipv6_findings(text: str, path: str,
                 # H4 PASS details truncate to the last 200 characters.  Accept
                 # only a textual tail of a documentation address that appears
                 # in full elsewhere in the same log.
+                continue
+            if (path.startswith(("test/h8-iii/",
+                                 "manifests/h8-iii/evidence/"))
+                    and mask(token) in H8III_HISTORICAL_LAB_ADDRESS_DIGESTS):
+                # Historical revision of the namespace-only reproducer,
+                # adapted from the upstream selftest.  Exact values only, in
+                # the two artefacts that contain them.
+                continue
+            if (path == "scripts/ci/check-publication.py"
+                    and mask(token) in H8III_CHECKER_RANGE_DIGESTS):
+                # The committed exemption revision names the lab range as an
+                # ipaddress network.  Scoped to the checker source itself.
                 continue
             if (path.startswith(("test/h8-iii/",
                                  "manifests/h8-iii/evidence/"))
