@@ -1,0 +1,69 @@
+{
+  "phase": "H8-V",
+  "date": "2026-12-05",
+  "edgeos_evidence_head": "bf716a1",
+  "kernel_baseline": {
+    "tree": "net-next",
+    "commit": "d5cf954cebe4f175dfd834e1dc471a3aa203ec7d",
+    "local_snapshot": "02c5f0a6722b80ed50f0fb81a762d48654ac5d31",
+    "version": "7.4.0-rc5"
+  },
+  "kernel_target": {
+    "tree": "net",
+    "commit": "e9d78fc6741ac06d438cf64e314c28e57014432a",
+    "version": "7.4.0-rc5",
+    "build": "PASS: 68/0/1, exit 0 (evidence/selftest-target.log)"
+  },
+  "patch_series": {
+    "condition_a": "e28bc681aad211544bffd7af779d189b3707b4b1",
+    "condition_b": "a4b9f11e316f692998ecd65b9e7a37f1e118ab7e",
+    "selftest": "5e624fa5ecdf71856db0418bf48d51650275bbf7",
+    "checkpatch": "0 errors for all three with --no-signoff; one expected new-file MAINTAINERS warning",
+    "signed_off_by": "absent by design; owner must add",
+    "fixes": "6c8702c60b88"
+  },
+  "selftest": {
+    "baseline": {
+      "pass": 44,
+      "fail": 24,
+      "skip": 1,
+      "exit": 1
+    },
+    "condition_a_only": {
+      "pass": 57,
+      "fail": 11,
+      "skip": 1,
+      "exit": 1
+    },
+    "complete": {
+      "pass": 68,
+      "fail": 0,
+      "skip": 1,
+      "exit": 0
+    }
+  },
+  "historical": {
+    "v4.10": "source inspection; boot did not reach console; no execution claim",
+    "v6.1": "built and executed; both conditions reproduce"
+  },
+  "regressions": {
+    "selected_srv6_selftests": "srv6_iptunnel_cache RC0 both; srv6_end_dt6 RC0 both; srv6_encap_lookup RC1 both with identical 24 pre-existing failures; srv6_hencap_red RC0 both",
+    "kasan_lockdep": "68 PASS, 0 FAIL, 1 SKIP, exit 0; no detector output",
+    "allyesconfig_w1": "not executed"
+  },
+  "h8_integration": {
+    "candidate_boot": "PASS (Docker-capable QEMU VM)",
+    "namespace_pmtud_conditions": "PASS via final selftest",
+    "cilium_frr_two_site": "NOT_EXECUTED",
+    "reason": "runc container creation failed on initramfs procfs/user-namespace setup after the candidate kernel and Docker daemon had booted and loaded the H8 images; no Cilium/FRR application run is claimed"
+  },
+  "submission": {
+    "state": "stopped at owner submission-review gate",
+    "submitted": false,
+    "maintainers_contacted": false,
+    "production_change": false,
+    "erx_mutation": false,
+    "release_tag_merge": false,
+    "d2": "RECOVERY_REQUIRED"
+  }
+}

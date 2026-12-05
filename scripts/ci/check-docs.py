@@ -27,6 +27,9 @@ TARGETS = [
     *sorted((ROOT / "docs" / "phase-h7").glob("*.md")),
     *sorted((ROOT / "docs" / "phase-h8").glob("*.md")),
     *sorted((ROOT / "docs" / "phase-h8-ii").glob("*.md")),
+    *sorted((ROOT / "docs" / "phase-h8-iii").glob("*.md")),
+    *sorted((ROOT / "docs" / "phase-h8-iv").glob("*.md")),
+    *sorted((ROOT / "docs" / "phase-h8-v").glob("*.md")),
     *sorted((ROOT / "docs" / "release" / "0.2.0-experimental").glob("*.md")),
 ]
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")

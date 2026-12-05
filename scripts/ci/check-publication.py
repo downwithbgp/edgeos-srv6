@@ -20,6 +20,10 @@ ALLOWED_EMAILS = {"vadim@vadimpetrov.com"}
 ALLOWED_EMAIL_DOMAINS = {"users.noreply.github.com", "example.com", "example.org",
                          "example.net", "invalid", "localhost", "test.invalid"}
 H8III_LAB_ADDRESS_DIGESTS = {"sha256:22d1f5c63345"}
+# H8-V terminal logs wrap the documentation destination address
+# 2001:db8:cafe::1 across lines; the fragments are not standalone addresses.
+H8V_EVIDENCE_WRAP_DIGESTS = {"sha256:22d1f5c63345", "sha256:7bd5a05866f1",
+                             "sha256:78f8fe47bd64"}
 H8II_CILIUM_ROUTER_ID_DIGESTS = {"sha256:a9acb0705378", "sha256:0d0857de1bcd"}
 ALLOWED_IPV4 = re.compile(
     r"^(?:0\.0\.0\.0|127\.|10\.0\.2\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|"
@@ -237,10 +241,18 @@ def ipv6_findings(text: str, path: str,
                 # adapted from the upstream selftest.  Exact values only, in
                 # the two artefacts that contain them.
                 continue
-            if (path == "scripts/ci/check-publication.py"
+            if (path in ("scripts/ci/check-publication.py",
+                         "docs/phase-h8-iv/results.md")
                     and mask(token) in H8III_CHECKER_RANGE_DIGESTS):
                 # The committed exemption revision names the lab range as an
-                # ipaddress network.  Scoped to the checker source itself.
+                # ipaddress network.  Scoped to the checker source itself; the
+                # H8-IV narrative records that historical sanitization wording.
+                continue
+            if path.startswith("manifests/h8-v/evidence/") and \
+                    mask(token) in H8V_EVIDENCE_WRAP_DIGESTS:
+                # Terminal line-wrap fragments of the documentation
+                # destination address 2001:db8:cafe::1, not standalone
+                # addresses.
                 continue
             if (path.startswith(("test/h8-iii/",
                                  "manifests/h8-iii/evidence/"))

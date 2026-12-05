@@ -1,0 +1,679 @@
+cSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+BEFCAD00+BEF0AD00 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...
+                                                                               
+
+
+Booting from ROM...
+cLinux version 7.4.0-rc5+ (vadim@jayne) (gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #1 PREEMPT Sat Dec  5 03:24:18 UTC 2026
+Command line: console=ttyS0 panic=-1
+BIOS-provided physical RAM map:
+BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff]  System RAM
+BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff]  device reserved
+BIOS-e820: [gap 0x00000000000a0000-0x00000000000effff]
+BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff]  device reserved
+BIOS-e820: [mem 0x0000000000100000-0x00000000bffdffff]  System RAM
+BIOS-e820: [mem 0x00000000bffe0000-0x00000000bfffffff]  device reserved
+BIOS-e820: [gap 0x00000000c0000000-0x00000000feffbfff]
+BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff]  device reserved
+BIOS-e820: [gap 0x00000000ff000000-0x00000000fffbffff]
+BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff]  device reserved
+BIOS-e820: [mem 0x0000000100000000-0x000000013fffffff]  System RAM
+NX (Execute Disable) protection: active
+APIC: Static calls initialized
+DMI: SMBIOS 3.0.0 present.
+DMI: QEMU Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
+DMI: Memory slots populated: 1/1
+tsc: Fast TSC calibration failed
+last_pfn = 0x140000 max_arch_pfn = 0x400000000
+MTRR map: 4 entries (3 fixed + 1 variable; max 19), built from 8 variable MTRRs
+x86/PAT: Configuration [0-7]: WB  WC  UC- UC  WB  WP  UC- WT  
+last_pfn = 0xbffe0 max_arch_pfn = 0x400000000
+found SMP MP-table at [mem 0x000f5480-0x000f548f]
+Using GB pages for direct mapping
+RAMDISK: [mem 0x7becc000-0x7fffffff]
+ACPI: Early table checksum verification disabled
+ACPI: RSDP 0x00000000000F5270 000014 (v00 BOCHS )
+ACPI: RSDT 0x00000000BFFE1D69 000034 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACP 0x00000000BFFE1C05 000074 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: DSDT 0x00000000BFFE0040 001BC5 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACS 0x00000000BFFE0000 000040
+ACPI: APIC 0x00000000BFFE1C79 000090 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: HPET 0x00000000BFFE1D09 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: WAET 0x00000000BFFE1D41 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: Reserving FACP table memory at [mem 0xbffe1c05-0xbffe1c78]
+ACPI: Reserving DSDT table memory at [mem 0xbffe0040-0xbffe1c04]
+ACPI: Reserving FACS table memory at [mem 0xbffe0000-0xbffe003f]
+ACPI: Reserving APIC table memory at [mem 0xbffe1c79-0xbffe1d08]
+ACPI: Reserving HPET table memory at [mem 0xbffe1d09-0xbffe1d40]
+ACPI: Reserving WAET table memory at [mem 0xbffe1d41-0xbffe1d68]
+KernelAddressSanitizer initialized (generic)
+ACPI: PM-Timer IO Port: 0x608
+CPU topo: CPU limit of 1 reached. Ignoring further CPUs
+ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+IOAPIC[0]: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+ACPI: Using ACPI (MADT) for SMP configuration information
+ACPI: HPET id: 0x8086a201 base: 0xfed00000
+TSC deadline timer available
+CPU topo: Max. logical packages:   1
+CPU topo: Max. logical nodes:      1
+CPU topo: Num. nodes per package:  1
+CPU topo: Max. logical dies:       1
+CPU topo: Max. dies per package:   1
+CPU topo: Max. threads per core:   1
+CPU topo: Num. cores per package:     1
+CPU topo: Num. threads per package:   1
+CPU topo: Allowing 1 present CPUs plus 0 hotplug CPUs
+CPU topo: Rejected CPUs 3
+[gap 0xc0000000-0xfeffbfff] available for PCI devices
+clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+Zone ranges:
+  DMA      [mem 0x0000000000001000-0x0000000000ffffff]
+  DMA32    [mem 0x0000000001000000-0x00000000ffffffff]
+  Normal   [mem 0x0000000100000000-0x000000013fffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000001000-0x000000000009efff]
+  node   0: [mem 0x0000000000100000-0x00000000bffdffff]
+  node   0: [mem 0x0000000100000000-0x000000013fffffff]
+Initmem setup node 0 [mem 0x0000000000001000-0x000000013fffffff]
+On node 0, zone DMA: 1 pages in unavailable ranges
+On node 0, zone DMA: 97 pages in unavailable ranges
+On node 0, zone Normal: 32 pages in unavailable ranges
+Kernel command line: console=ttyS0 panic=-1
+random: crng init done
+printk: log buffer data + meta data: 131072 + 458752 = 589824 bytes
+Dentry cache hash table entries: 524288 (order: 10, 4194304 bytes, linear)
+Inode-cache hash table entries: 262144 (order: 9, 2097152 bytes, linear)
+software IO TLB: area num 1.
+Built 1 zonelists, mobility grouping on.  Total pages: 1048446
+mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+stackdepot: allocating hash table via alloc_large_system_hash
+stackdepot hash table entries: 1048576 (order: 12, 16777216 bytes, linear)
+stackdepot: allocating space for 8192 stack pools via memblock
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+Kernel/User page tables isolation: enabled
+Running RCU self tests
+Running RCU synchronous self tests
+RCU Tasks: Setting shift to 0 and lim to 1 rcu_task_cb_adjust=1 rcu_task_cpu_ids=1.
+NR_IRQS: 4352, nr_irqs: 48, preallocated irqs: 16
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+Console: colour VGA+ 80x25
+printk: console [ttyS0] enabled
+Lock dependency validator: Copyright (c) 2006 Red Hat, Inc., Ingo Molnar
+... MAX_LOCKDEP_SUBCLASSES:  8
+... MAX_LOCK_DEPTH:          48
+... MAX_LOCKDEP_KEYS:        8192
+... CLASSHASH_SIZE:          4096
+... MAX_LOCKDEP_ENTRIES:     32768
+... MAX_LOCKDEP_CHAINS:      65536
+... CHAINHASH_SIZE:          32768
+ memory used by lock dependency info: 6941 kB
+ memory used for stack traces: 16896 kB
+ per task-struct memory footprint: 2688 bytes
+ACPI: Core revision 20260408
+clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+APIC: Switch to symmetric I/O mode setup
+..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+tsc: Unable to calibrate against PIT
+tsc: HPET/PMTIMER calibration failed
+tsc: Marking TSC unstable due to could not calculate TSC khz
+Calibrating delay loop... 4214.78 BogoMIPS (lpj=8429568)
+x86/cpu: User Mode Instruction Prevention (UMIP) activated
+Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+CPU: Intel(R) Xeon(R) CPU E5-2630L v2 @ 2.40GHz (family: 0x6, model: 0x3e, stepping: 0x4)
+mitigations: Enabled attack vectors: user_kernel, user_user, SMT mitigations: auto
+Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+Spectre V2 : Mitigation: Retpolines
+ITS: Mitigation: Aligned branch/return thunks
+MDS: Mitigation: Clear CPU buffers
+Spectre V1 : Mitigation: usercopy/swapgs barriers and __user pointer sanitization
+Spectre V2 : Spectre v2 / SpectreRSB: Filling RSB on context switch and VMEXIT
+Spectre V2 : Enabling Restricted Speculation for firmware calls
+Spectre V2 : mitigation: Enabling conditional Indirect Branch Prediction Barrier
+active return thunk: its_return_thunk
+x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+x86/fpu: Enabled xstate features 0x7, context size is 832 bytes, using 'standard' format.
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+Mountpoint-cache hash table entries: 8192 (order: 4, 65536 bytes, linear)
+VFS: Finished mounting rootfs on nullfs
+Performance Events: IvyBridge events, full-width counters, Intel PMU driver.
+... version:                   2
+... bit width:                 48
+... generic counters:          4
+... generic bitmap:            000000000000000f
+... fixed-purpose counters:    3
+... fixed-purpose bitmap:      0000000000000007
+... value mask:                0000ffffffffffff
+... max period:                00007fffffffffff
+... global_ctrl mask:          000000070000000f
+signal: max sigframe size: 1360
+APIC calibration not consistent with PM-Timer: 201ms instead of 100ms
+APIC delta adjusted to PM-Timer: 6237798 (12541834)
+Memory: 3376396K/4193784K available (22258K kernel code, 5538K rwdata, 4020K rodata, 3044K init, 25632K bss, 814920K reserved, 0K cma-reserved)
+devtmpfs: initialized
+Running RCU Tasks wait API self tests
+Running RCU Tasks Trace wait API self tests
+Callback from call_rcu_tasks_trace() invoked.
+posixtimers hash table entries: 512 (order: 4, 40960 bytes, linear)
+futex hash table entries: 256 (24576 bytes on 1 NUMA nodes, total 24 KiB, linear).
+NET: Registered PF_NETLINK/PF_ROUTE protocol family
+thermal_sys: Registered thermal governor 'step_wise'
+thermal_sys: Registered thermal governor 'user_space'
+cpuidle: using governor ladder
+PCI: Using configuration type 1 for base access
+core: PMU erratum BJ122, BV98, HSD29 workaround disabled, HT off
+ACPI: Added _OSI(Module Device)
+ACPI: Added _OSI(Processor Device)
+ACPI: Added _OSI(Processor Aggregator Device)
+Callback from call_rcu_tasks() invoked.
+ACPI: 1 ACPI AML tables successfully acquired and loaded
+ACPI: \_SB_: platform _OSC: OS support mask [000a2e8e]
+ACPI: Interpreter enabled
+ACPI: PM: (supports S0 S5)
+ACPI: Using IOAPIC for interrupt routing
+PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+PCI: Using E820 reservations for host bridge windows
+ACPI: Enabled 2 GPEs in block 00 to 0F
+ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+acpi PNP0A03:00: fail to add MMCONFIG information, can't access extended configuration space under this bridge
+PCI host bridge to bus 0000:00
+pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+pci_bus 0000:00: root bus resource [mem 0xc0000000-0xfebfffff window]
+pci_bus 0000:00: root bus resource [mem 0x140000000-0x1bfffffff window]
+pci_bus 0000:00: root bus resource [bus 00-ff]
+acpi PNP0A03:00: OS native features: SHPCHotplug- PCIeHotplug- PME- AER- DPC- LTR-
+pci 0000:00:00.0: [8086:1237] type 00 class 0x060000 conventional PCI endpoint
+pci 0000:00:01.0: [8086:7000] type 00 class 0x060100 conventional PCI endpoint
+pci 0000:00:01.1: [8086:7010] type 00 class 0x010180 conventional PCI endpoint
+pci 0000:00:01.1: BAR 4 [io  0xc040-0xc04f]
+pci 0000:00:01.1: BAR 0 [io  0x01f0-0x01f7]: legacy IDE quirk
+pci 0000:00:01.1: BAR 1 [io  0x03f6]: legacy IDE quirk
+pci 0000:00:01.1: BAR 2 [io  0x0170-0x0177]: legacy IDE quirk
+pci 0000:00:01.1: BAR 3 [io  0x0376]: legacy IDE quirk
+pci 0000:00:01.3: [8086:7113] type 00 class 0x068000 conventional PCI endpoint
+pci 0000:00:01.3: quirk: [io  0x0600-0x063f] claimed by PIIX4 ACPI
+pci 0000:00:01.3: quirk: [io  0x0700-0x070f] claimed by PIIX4 SMB
+pci 0000:00:02.0: [1234:1111] type 00 class 0x030000 conventional PCI endpoint
+pci 0000:00:02.0: BAR 0 [mem 0xfd000000-0xfdffffff pref]
+pci 0000:00:02.0: BAR 2 [mem 0xfebb0000-0xfebb0fff]
+pci 0000:00:02.0: ROM [mem 0xfeba0000-0xfebaffff pref]
+pci 0000:00:02.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+pci 0000:00:03.0: [8086:100e] type 00 class 0x020000 conventional PCI endpoint
+pci 0000:00:03.0: BAR 0 [mem 0xfeb80000-0xfeb9ffff]
+pci 0000:00:03.0: BAR 1 [io  0xc000-0xc03f]
+pci 0000:00:03.0: ROM [mem 0xfeb00000-0xfeb7ffff pref]
+ACPI: PCI: Interrupt link LNKA configured for IRQ 10
+ACPI: PCI: Interrupt link LNKB configured for IRQ 10
+ACPI: PCI: Interrupt link LNKC configured for IRQ 11
+ACPI: PCI: Interrupt link LNKD configured for IRQ 11
+ACPI: PCI: Interrupt link LNKS configured for IRQ 9
+pps_core: LinuxPPS API ver. 1 registered
+pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+PTP clock support registered
+PCI: Using ACPI for IRQ routing
+e820: register RAM buffer resource [mem 0x0009fc00-0x0009ffff]
+e820: register RAM buffer resource [mem 0xbffe0000-0xbfffffff]
+pci 0000:00:02.0: vgaarb: setting as boot VGA device
+pci 0000:00:02.0: vgaarb: bridge control possible
+pci 0000:00:02.0: vgaarb: VGA device added: decodes=io+mem,owns=io+mem,locks=none
+vgaarb: loaded
+clocksource: Switched to clocksource hpet
+pnp: PnP ACPI init
+pnp: PnP ACPI: found 5 devices
+clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+NET: Registered PF_INET protocol family
+IP idents hash table entries: 65536 (order: 7, 524288 bytes, linear)
+tcp_listen_portaddr_hash hash table entries: 2048 (order: 6, 163840 bytes, linear)
+Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+TCP established hash table entries: 32768 (order: 6, 262144 bytes, linear)
+TCP bind hash table entries: 32768 (order: 11, 5242880 bytes, vmalloc hugepage)
+TCP: Hash tables configured (established 32768 bind 32768)
+UDP hash table entries: 2048 (order: 8, 622592 bytes, linear)
+NET: Registered PF_UNIX/PF_LOCAL protocol family
+pci_bus 0000:00: resource 4 [io  0x0000-0x0cf7 window]
+pci_bus 0000:00: resource 5 [io  0x0d00-0xffff window]
+pci_bus 0000:00: resource 6 [mem 0x000a0000-0x000bffff window]
+pci_bus 0000:00: resource 7 [mem 0xc0000000-0xfebfffff window]
+pci_bus 0000:00: resource 8 [mem 0x140000000-0x1bfffffff window]
+pci 0000:00:01.0: PIIX3: Enabling Passive Release
+pci 0000:00:00.0: Limiting direct PCI/PCI transfers
+PCI: CLS 0 bytes, default 64
+NET: Registered PF_INET6 protocol family
+Segment Routing with IPv6
+In-situ OAM (IOAM) with IPv6
+PCI-DMA: Using software bounce buffering for IO (SWIOTLB)
+software IO TLB: mapped [mem 0x00000000bbfe0000-0x00000000bffe0000] (64MB)
+RAPL PMU: API unit is 2^-32 Joules, 0 fixed counters, 10737418240 ms ovfl timer
+Unpacking initramfs...
+workingset: timestamp_bits=62 (anon: 57) max_order=20 bucket_order=0 (anon: 0)
+input: Power Button as /devices/platform/LNXPWRBN:00/input/input0
+ACPI: button: Power Button [PWRF]
+Warning: Processor Platform Limit event detected, but not handled.
+Consider compiling CPUfreq support into your kernel.
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+00:04: ttyS0 I/O:0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+sit: IPv6, IPv4 and MPLS over IPv4 tunneling driver
+NET: Registered PF_PACKET protocol family
+Unstable clock detected, switching default tracing clock to "global"
+If you want to keep using the local clock, then add:
+  "trace_clock=local"
+on the kernel command line
+Freeing initrd memory: 66768K
+Freeing unused kernel image (initmem) memory: 3044K
+Write protecting the kernel read-only data: 26624k
+Freeing unused kernel image (text/rodata gap) memory: 268K
+Freeing unused kernel image (rodata/data gap) memory: 76K
+x86/mm: Checked W+X mappings: passed, no W+X pages found.
+x86/mm: Checking user space page tables
+x86/mm: Checked W+X mappings: passed, no W+X pages found.
+Run /init as init process
+H8V_VM_BOOT kernel=7.4.0-rc5+
+SRV6_LWT_PMTU_START kernel=7.4.0-rc5+
+ip: ip utility, iproute2-7.3.0, libbpf 1.5.0
+=== A full1 outer=1500 tr=1500 vrf=0 mode=encap segs=2001:db8:100::1 probe=1400 fit=1388 expect=1436 ===
+PASS: A full1 control delivered
+veth-s: entered promiscuous mode
+OVERSIZE_A_full1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytesveth-s: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 4ms
+03:25:35.155765 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+03:25:35.787366 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 108, seq 1, length 1408
+03:25:35.788093 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+
+COUNTERS_A_full1
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+PASS: A full1 oversized not delivered
+PASS: A full1 PTB reached the sender
+PASS: A full1 PTB advertises 1436
+FIT_A_full1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=2.51 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 2.514/2.514/2.514/0.000 ms
+PASS: A full1 fitting packet delivered
+=== A full1-vrf outer=1500 tr=1500 vrf=1 mode=encap segs=2001:db8:100::1 probe=1400 fit=1388 expect=1436 ===
+PASS: A full1-vrf control delivered
+veth-s: entered promiscuous mode
+OVERSIZE_A_full1-vrf: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytesveth-s: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+03:25:40.516468 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+03:25:41.048310 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 198, seq 1, length 1408
+03:25:41.048879 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+
+COUNTERS_A_full1-vrf
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+PASS: A full1-vrf oversized not delivered
+PASS: A full1-vrf PTB reached the sender
+PASS: A full1-vrf PTB advertises 1436
+FIT_A_full1-vrf: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=2.22 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 2.221/2.221/2.221/0.000 ms
+PASS: A full1-vrf fitting packet delivered
+=== A full3 outer=1500 tr=1500 vrf=0 mode=encap segs=2001:db8:100::2,2001:db8:100::3,2001:db8:100::1 probe=1400 fit=1356 expect=1404 ===
+PASS: A full3 control delivered
+veth-s: entered promiscuous mode
+OVERSIZE_A_full3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytesveth-s: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1404
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+03:25:46.725163 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 283, seq 1, length 1408
+03:25:46.725784 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1404, length 1240
+
+COUNTERS_A_full3
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+PASS: A full3 oversized not delivered
+PASS: A full3 PTB reached the sender
+PASS: A full3 PTB advertises 1404
+FIT_A_full3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1356 data bytes
+1364 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=2.10 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 2.100/2.100/2.100/0.000 ms
+PASS: A full3 fitting packet delivered
+=== A red3 outer=1500 tr=1500 vrf=0 mode=encap.red segs=2001:db8:100::2,2001:db8:100::3,2001:db8:100::1 probe=1400 fit=1372 expect=1420 ===
+PASS: A red3 control delivered
+veth-s: entered promiscuous mode
+OVERSIZE_A_red3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytesveth-s: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1420
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+03:25:53.717841 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 368, seq 1, length 1408
+03:25:53.718394 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1420, length 1240
+
+COUNTERS_A_red3
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+PASS: A red3 oversized not delivered
+PASS: A red3 PTB reached the sender
+PASS: A red3 PTB advertises 1420
+FIT_A_red3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1372 data bytes
+1380 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=2.31 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 2.306/2.306/2.306/0.000 ms
+PASS: A red3 fitting packet delivered
+=== A red1 outer=1500 tr=1500 vrf=0 mode=encap.red segs=2001:db8:100::1 probe=1422 fit=1412 expect=1460 ===
+PASS: A red1 control delivered
+veth-s: entered promiscuous mode
+OVERSIZE_A_red1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1422 data bytesveth-s: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1460
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+03:25:58.961559 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+03:25:59.851750 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 451, seq 1, length 1430
+03:25:59.856132 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1460, length 1240
+
+COUNTERS_A_red1
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+PASS: A red1 oversized not delivered
+PASS: A red1 PTB reached the sender
+PASS: A red1 PTB advertises 1460
+FIT_A_red1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1412 data bytes
+1420 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=1.46 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 1.464/1.464/1.464/0.000 ms
+PASS: A red1 fitting packet delivered
+=== A minimum MTU fragmentation ===
+FRAG_FIT: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1232 data bytes
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+PASS: A tunnel packet was fragmented at the headend
+SKIP: fragmented SRv6 outer packets are not decapsulated by this kernel
+FRAG_OVERSIZE: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1280
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+PASS: A inner packet above the tunnel minimum got a PTB
+PASS: A fragmentation PTB advertises 1280
+=== A local output ===
+LOCAL_OVERSIZE: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+ping: sendmsg: Message too long
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+PASS: A local oversize rejected with the inner MTU
+LOCAL_FIT: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=63 time=1.26 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 1.257/1.257/1.257/0.000 ms
+PASS: A local fitting packet delivered
+=== B full1 tr=1400 vrf=0 mode=encap segs=2001:db8:100::1 expect=1336 ===
+PASS: B full1 control delivered
+veth-s: entered promiscuous mode
+OVERSIZE_B_full1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytesveth-s: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1336
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 1ms
+03:26:15.460361 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 679, seq 1, length 1308
+03:26:15.475845 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 1176
+
+PASS: B full1 oversized not delivered
+PASS: B full1 PTB reached the sender
+PASS: B full1 PTB advertises 1336
+FIT_B_full1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1288 data bytes
+1296 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=2.16 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 2.163/2.163/2.163/0.000 ms
+PASS: B full1 fitting packet delivered
+=== B full1-vrf tr=1400 vrf=1 mode=encap segs=2001:db8:100::1 expect=1336 ===
+PASS: B full1-vrf control delivered
+veth-s: entered promiscuous mode
+OVERSIZE_B_full1-vrf: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytesveth-s: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1336
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+03:26:19.106380 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+03:26:19.705458 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+03:26:20.083511 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 764, seq 1, length 1308
+03:26:20.085342 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 1176
+
+PASS: B full1-vrf oversized not delivered
+PASS: B full1-vrf PTB reached the sender
+PASS: B full1-vrf PTB advertises 1336
+FIT_B_full1-vrf: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1288 data bytes
+1296 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=2.13 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 2.133/2.133/2.133/0.000 ms
+PASS: B full1-vrf fitting packet delivered
+=== B two-VRF distinct (src1) ===
+veth-t0: entered promiscuous mode
+veth-t0: left promiscuous mode
+PASS: B distinct src1 emitted the shared outer packet
+veth-s1: entered promiscuous mode
+veth-s2: entered promiscuous mode
+TWO_VRF_distinct_src1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytesveth-s2: left promiscuous mode
+veth-s1: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1320
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+03:26:29.313872 IP6 fe80::ff:fe00:21 > ff02::2: ICMP6, router solicitation, length 16
+03:26:30.048596 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 872, seq 1, length 1308
+03:26:30.053398 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1320, length 1160
+
+03:26:30.322412 IP6 fe80::ff:fe00:22 > ff02::2: ICMP6, router solicitation, length 16
+
+PASS: B distinct src1 got the PTB
+PASS: B distinct other VRF got no PTB
+PASS: B distinct PTB advertises 1320
+=== B two-VRF distinct (src2) ===
+veth-t0: entered promiscuous mode
+veth-t0: left promiscuous mode
+PASS: B distinct src2 emitted the shared outer packet
+veth-s2: entered promiscuous mode
+veth-s1: entered promiscuous mode
+TWO_VRF_distinct_src2: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytesveth-s1: left promiscuous mode
+veth-s2: left promiscuous mode
+
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1320
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 4ms
+03:26:38.768517 IP6 fe80::ff:fe00:22 > ff02::2: ICMP6, router solicitation, length 16
+03:26:39.616698 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 980, seq 1, length 1308
+03:26:39.622044 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1320, length 1160
+
+03:26:39.292990 IP6 fe80::ff:fe00:21 > ff02::2: ICMP6, router solicitation, length 16
+
+PASS: B distinct src2 got the PTB
+PASS: B distinct other VRF got no PTB
+PASS: B distinct PTB advertises 1320
+=== B two-VRF ambiguous (src1) ===
+veth-t0: entered promiscuous mode
+veth-t0: left promiscuous mode
+PASS: B ambiguous src1 emitted the shared outer packet
+veth-s1: entered promiscuous mode
+veth-s2: entered promiscuous mode
+TWO_VRF_ambiguous_src1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytesveth-s2: left promiscuous mode
+
+
+--- 2001:db8:cafe::1 ping statistics ---
+veth-s1: left promiscuous mode
+1 packets transmitted, 0 received, 100% packet loss, time 4ms
+03:26:48.180508 IP6 fe80::ff:fe00:21 > ff02::2: ICMP6, router solicitation, length 16
+03:26:48.793192 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 1087, seq 1, length 1308
+
+
+PASS: B ambiguous ambiguous error was not delivered
+=== negative valid ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_valid_count=1
+03:26:54.467860 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+03:26:54.639391 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+03:26:55.188085 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+
+PASS: negative valid PTB was relayed
+PASS: negative valid PTB advertises 1336
+=== negative short ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_short_count=0
+03:26:59.525385 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+
+PASS: negative short was not relayed
+PASS: negative short preserved the route MTU
+=== negative truncsrh ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_truncsrh_count=0
+03:27:03.956898 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+
+PASS: negative truncsrh was not relayed
+PASS: negative truncsrh preserved the route MTU
+=== negative badsrh ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_badsrh_count=0
+
+PASS: negative badsrh was not relayed
+PASS: negative badsrh preserved the route MTU
+=== negative wrongsrc ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_wrongsrc_count=0
+
+PASS: negative wrongsrc was not relayed
+PASS: negative wrongsrc preserved the route MTU
+=== negative wrongdst ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_wrongdst_count=0
+
+PASS: negative wrongdst was not relayed
+PASS: negative wrongdst preserved the route MTU
+=== negative wrongsrh ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_wrongsrh_count=0
+03:27:24.249741 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+
+PASS: negative wrongsrh was not relayed
+PASS: negative wrongsrh preserved the route MTU
+=== negative badmtu ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_badmtu_count=0
+03:27:27.374031 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+03:27:27.502003 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+03:27:28.396493 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+
+PASS: negative badmtu was not relayed
+PASS: negative badmtu preserved the route MTU
+=== negative repeat ===
+veth-s: entered promiscuous mode
+veth-s: left promiscuous mode
+NEG_repeat_count=20
+03:27:30.863393 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+03:27:30.927318 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+03:27:31.255264 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.255515 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.255771 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.256009 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.256243 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.256466 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.256844 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.257086 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.257313 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.258133 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.258407 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.258782 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.259019 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.259294 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.259517 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.259779 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.260000 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.260253 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.260475 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+03:27:31.260781 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 48
+
+PASS: negative repeated PTBs were relayed
+PASS: negative repeated PTBs stayed bounded
+SRV6_LWT_PMTU_RESULT fail=0
+H8V_VM_TEST_RC=0
+ACPI: PM: Preparing to enter system sleep state S5
+reboot: Restarting system
+reboot: machine restart

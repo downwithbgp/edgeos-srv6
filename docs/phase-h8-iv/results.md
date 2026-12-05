@@ -12,10 +12,10 @@ reached; nothing submitted.
 The sanitized summary is `manifests/h8-iv/evidence/h8iii-mc6-summary.log`.
 
 The history-wide publication exemptions introduced in `0079ea7` and
-`fa32240` were reviewed and narrowed. The broad `fc00::/7` network and the
+`fa32240` were reviewed and narrowed. The broad RFC 4193 ULA network and the
 blanket H8-III path prefixes are replaced by exact digest-scoped historical
 tokens, accepted only in the two H8-III artefacts that contain them, plus a
-checker-source-only `fc00::` prefix exemption. The publication audit is
+checker-source-only ULA-prefix exemption. The publication audit is
 `high=0`, exit 0. No history was rewritten and no genuine finding is
 suppressed.
 
