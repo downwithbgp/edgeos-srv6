@@ -1,0 +1,117 @@
+# H8-IV baseline reproduction — Conditions A and B
+
+| Item | Value |
+|---|---|
+| Source | net-next 7.4.0-rc5, commit `d5cf954cebe4f175dfd834e1dc471a3aa203ec7d` |
+| Kernel | `7.4.0-rc5`, built from `/home/vadim/linux-devel/build-net-next` |
+| Config SHA-256 | `b8f7b18d62e8262905921afdf6b1986f3eb41ef72977df9f23699fcf5690b581` |
+| Userspace | host iproute2 6.1.0, iputils `ping`, tcpdump, BusyBox 1.36.1, dash |
+| Execution | QEMU/KVM x86_64, 2 vCPU, 2 GiB, initramfs, no external network |
+| Command | `qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 2048 -kernel bzImage -initrd initramfs.cpio.gz -append "console=ttyS0 panic=-1 h8iv.mode=defect" -nographic -no-reboot` |
+| Expectations | `defect` mode asserts the published H8-III failure on the current baseline |
+| Result | `H8IV_RESULT mode=defect fail=0` (defect reproduced; both controls delivered) |
+
+The VM test is namespace-only. `src`, `rtr`, `transit` and `dst` are connected
+by veth pairs; `rtr` encapsulates `2001:db8:cafe::1/128` with an SRv6 LWT route
+via SID `2001:db8:100::1`; `dst` decapsulates with `End.DT6`. Condition A
+constricts the `rtr` egress to 1500 and probes with a 1400-byte payload
+(1448-byte original packet, 1512-byte encapsulated packet). Condition B leaves
+the `rtr` egress at 1500 and constricts only the `transit` egress to 1400,
+probing with a 1300-byte payload (1348-byte original, 1412-byte encapsulated).
+
+## Verbatim test output
+
+```
+H8IV_TEST_START mode=defect kernel=7.4.0-rc5 ip=ip utility, iproute2-6.1.0, libbpf 1
+=== CONDITION A transit_mtu=1500 probe=1400 fit=1388 ===
+CONTROL_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1200 data bytes
+1208 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=1.33 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 1.326/1.326/1.326/0.000 ms
+PASS: A control delivered
+OVERSIZE_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+CAPTURE_A
+00:47:14.094027 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+00:47:14.436280 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 139, seq 1, length 1408
+00:47:15.118727 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+
+COUNTERS_h8iv-rtr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+COUNTERS_h8iv-tr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+OBSERVED_A delivered=no ptb=no mtu_ok=no
+PASS: A oversized not delivered
+PASS: A no usable PTB at sender
+=== CONDITION B transit_mtu=1400 probe=1300 fit=1288 ===
+CONTROL_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1200 data bytes
+1208 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.082 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.082/0.082/0.082/0.000 ms
+PASS: B control delivered
+OVERSIZE_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytes
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+CAPTURE_B
+00:47:18.221755 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+00:47:18.765681 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+00:47:18.987379 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 213, seq 1, length 1308
+00:47:19.789486 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+
+COUNTERS_h8iv-rtr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	1
+Icmp6OutPktTooBigs              	0
+COUNTERS_h8iv-tr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+OBSERVED_B delivered=no ptb=no mtu_ok=no
+PASS: B oversized not delivered
+PASS: B no usable PTB at sender
+H8IV_RESULT mode=defect fail=0
+H8IV_VM_TEST_RC=0
+```
+
+## Interpretation
+
+- Condition A is reproduced at the `rtr` itself: `Ip6FragFails+1` and
+  `Icmp6OutPktTooBigs+1`, but `Icmp6InPktTooBigs` stays zero and the original
+  sender captures no PTB. The ICMPv6 error is generated against the
+  encapsulated packet and consumed locally by the tunnel ingress.
+- Condition B is reproduced at the downstream transit: the transit reports
+  the oversized outer packet (`Ip6FragFails+1`, `Icmp6OutPktTooBigs+1`), and
+  the `rtr` receives it (`Icmp6InPktTooBigs+1`), but the sender captures no
+  PTB and the packet is not delivered.
+- The 1200-byte controls deliver in both conditions, so the topologies and
+  the SRv6 encap/decap paths are functional; the failure is specifically the
+  PMTU reporting path.
+- The observed counters match the H8-III traced mechanism and preserve the
+  destination-cache rejection: this is not the merged dst_cache defect.
+
+The corrected kernel must, in `fixed` mode, send a PTB with MTU 1436 for
+Condition A and 1336 for Condition B, and a subsequent 1388-byte
+(Condition A) or 1288-byte (Condition B) DF packet must deliver.

@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "phase": "H8-IV",
+  "status": "executed-off-device",
+  "base_commit": "fa3224034cc1c6e03bbc2f69a2386af4b1ac2e71",
+  "date": "2026-12-05",
+  "preserved_baseline": {
+    "h8_ii_two_site_fabric": "PASS 88/0",
+    "h8_ii_lifecycle": "PASS 17/0",
+    "h8_ii_application_mtu": "PASS 10/0",
+    "h8_iii_pmtud": "FAIL",
+    "note": "The H8-II functional baseline and all published qualification evidence are preserved. No production, ER-X or vendor-module change was made."
+  },
+  "verification_closure": {
+    "h8iii_make_check": "PASS (MAKE_RC=0)",
+    "h8iii_log_sha256": "bb13561ba373759842ae70e182fd9c5b82c21867f7979e95f991017cde7238ae",
+    "publication_exemptions": "NARROWED (high=0, exit 0)",
+    "evidence_overwrite_protection": "PASS (4/4 tests; historical PMTUD logs byte-identical)"
+  },
+  "linux_baseline": {
+    "tree": "net-next",
+    "version": "7.4.0-rc5",
+    "commit": "d5cf954cebe4f175dfd834e1dc471a3aa203ec7d",
+    "config_sha256": "b8f7b18d62e8262905921afdf6b1986f3eb41ef72977df9f23699fcf5690b581",
+    "toolchain": "gcc 13.3.0, ld 2.42, QEMU 8.2.2, iproute2 6.1.0",
+    "test_environment": "disposable QEMU/KVM x86_64, initramfs, namespace-only, no external network"
+  },
+  "reproduction": {
+    "condition_a": "FAIL_REPRODUCED",
+    "condition_b": "FAIL_REPRODUCED",
+    "condition_a_evidence": "rtr Ip6FragFails=1, Icmp6OutPktTooBigs=1, Icmp6InPktTooBigs=0; sender no PTB; 1200-byte control delivered",
+    "condition_b_evidence": "transit Ip6FragFails=1, Icmp6OutPktTooBigs=1; rtr Icmp6InPktTooBigs=1; sender no PTB; 1200-byte control delivered"
+  },
+  "verdicts": {
+    "condition_a": "CORRECTED",
+    "condition_b": "CORRECTED",
+    "selftest": "PASS_ON_CORRECTED",
+    "pmtud": "PASS_ON_CORRECTED_LAB",
+    "broad_selftests": "NOT_RUN",
+    "debug_kernel": "NOT_RUN",
+    "h8_two_site_integration": "NOT_RERUN",
+    "upstream_submission": "NOT_SUBMITTED"
+  },
+  "corrected_results": {
+    "condition_a": "PTB mtu=1436; Ip6FragFails=0, Icmp6OutPktTooBigs=1; 1388-byte payload delivers",
+    "condition_b": "PTB mtu=1336 in main table and VRF 10/table 100; rtr Ip6FragFails=0, Icmp6InPktTooBigs=1, Icmp6OutPktTooBigs=1; 1288-byte payload delivers",
+    "selftest": "SRV6_LWT_PMTU_RESULT fail=0 (Condition A, Condition B, VRF Condition B)"
+  },
+  "kernel_patches": [
+    {
+      "order": 1,
+      "commit": "42c40bb4b276bf37a2c28fd4a02255d8b4e0a865",
+      "subject": "seg6: report the effective inner MTU on LWT encapsulation failure",
+      "checkpatch": "0 errors, 0 warnings"
+    },
+    {
+      "order": 2,
+      "commit": "594c28b17a7295663446acff97a7fcf3a844f4fe",
+      "subject": "seg6: relay ICMPv6 Packet Too Big for LWT encapsulation",
+      "checkpatch": "0 errors, 0 warnings, 0 checks"
+    },
+    {
+      "order": 3,
+      "commit": "7c9f69f21ca9ad4c874442720cbe95ff784b9403",
+      "subject": "selftests: net: add SRv6 LWT PMTU regression tests",
+      "checkpatch": "0 errors, 1 expected new-file MAINTAINERS warning"
+    }
+  ],
+  "risks": [
+    "GSO skbs and IPv4 original packets are not covered by the corrections.",
+    "Reduced/no-SRH encapsulation, variable SID-list lengths, the locally originated output path and negative/spoofed PTB inputs are not separately exercised by the selftest.",
+    "Broad existing IPv6/SRv6/tunnel/VRF/PMTU selftest suites and debug-kernel instrumentation have not been run.",
+    "The patched kernel has not been re-run in the disposable two-site H8 environment; the 1436-byte deployment mitigation remains documented.",
+    "The all-table lookup runs only on ICMPv6 errors; its cost is bounded by the number of IPv6 tables."
+  ],
+  "boundaries": {
+    "production_kubernetes_change": false,
+    "ipv4_fallback": false,
+    "kernel_deployment_on_production": false,
+    "physical_erx_mutation": false,
+    "release_tag_or_merge": false,
+    "security_waiver": false,
+    "upstream_submission": false,
+    "maintainer_contact": false,
+    "d2_status": "RECOVERY_REQUIRED remains binding"
+  }
+}

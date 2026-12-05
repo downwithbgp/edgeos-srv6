@@ -1,0 +1,85 @@
+# H8-IV Condition A — corrected kernel verification
+
+| Item | Value |
+|---|---|
+| Baseline | net-next 7.4.0-rc5, commit `d5cf954cebe4f175dfd834e1dc471a3aa203ec7d` |
+| Kernel source | `/home/vadim/linux-devel/net-next` (independent of the EdgeOS repository) |
+| Kernel commit | `42c40bb4b276bf37a2c28fd4a02255d8b4e0a865` ("seg6: report the effective inner MTU on LWT encapsulation failure") |
+| Patch file | `/home/vadim/linux-devel/patches/0001-seg6-report-the-effective-inner-MTU-on-LWT-encapsula.patch` |
+| Config SHA-256 | `b8f7b18d62e8262905921afdf6b1986f3eb41ef72977df9f23699fcf5690b581` |
+| Toolchain | gcc 13.3.0, ld 2.42, QEMU 8.2.2, iproute2 6.1.0 |
+| Mode | QEMU/KVM initramfs, namespace-only, `h8iv.mode=fixed h8iv.cond=A` |
+| Result | `H8IV_RESULT mode=fixed cond=A fail=0` |
+
+The correction makes the SRv6 LWT input and output paths report the
+effective inner MTU to the original sender instead of letting the generic
+IPv6 output path quote the outer header to the tunnel ingress.  It uses the
+exact encapsulation length (outer header plus the configured SRH), not a
+fixed 64-byte constant, and applies RFC 2473 section 7.1(b) for original
+packets at or below the IPv6 minimum link MTU.
+
+## Reproduction case
+
+- Inner payload 1400 bytes: original IPv6 packet 1448 bytes, encapsulated
+  packet 1512 bytes, egress MTU 1500 bytes.
+- Effective inner MTU reported to the sender: 1436 bytes.
+- The headend no longer increments `Ip6FragFails`; it emits one ICMPv6 PTB
+  (`Icmp6OutPktTooBigs=1`) and drops the oversized packet.
+- A subsequent 1388-byte DF payload (1436-byte original packet) delivers.
+
+## Verbatim output excerpt
+
+```
+H8IV_TEST_START mode=fixed cond=A kernel=7.4.0-rc5-g02c5f0a6722b-dirty ip=ip utility, iproute2-6.1.0, libbpf 1
+=== CONDITION A transit_mtu=1500 probe=1400 fit=1388 ===
+CONTROL_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1200 data bytes
+1208 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.202 ms
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+PASS: A control delivered
+OVERSIZE_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+CAPTURE_A
+01:00:58.802931 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 139, seq 1, length 1408
+01:00:58.802996 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+COUNTERS_h8iv-rtr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+COUNTERS_h8iv-tr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+OBSERVED_A delivered=no ptb=yes mtu_ok=yes
+PASS: A oversized not delivered
+PASS: A PTB reached the sender
+PASS: A PTB advertises 1436
+FIT_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.091 ms
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+PASS: A subsequent fitting packet delivered
+H8IV_RESULT mode=fixed cond=A fail=0
+H8IV_VM_TEST_RC=0
+```
+
+## Scope notes
+
+- The demonstrated topology exercises the LWT input path; the same helper is
+  wired into the LWT output path for locally originated and output-redirected
+  encapsulation.
+- GSO skbs are deliberately skipped: the generic GSO path handles their
+  segmentation, and the correction does not change their behaviour.
+- IPv4 original packets are not covered by this patch; the existing outer
+  error path remains for them.
+- The previously published baseline failure and the destination-cache
+  rejection are preserved in `baseline-defect.log` and the H8-III records.
