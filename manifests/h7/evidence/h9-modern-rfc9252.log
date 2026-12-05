@@ -1,0 +1,244 @@
+H7 modern RFC 9252 positive control (2026-12-04T05:30:09Z)
+host_kernel=6.8.0-149-generic
+image=evpn-frr-lab:10.7.1
+image_id=sha256:37a151e3cb4583125ca02d9b854b4ac03659603877ce606989df8f8b6092ed0e
+=== UNDERLAY AND LOCATOR REACHABILITY ===
+PING 2001:db8:ff::2 (2001:db8:ff::2) 56 data bytes
+64 bytes from 2001:db8:ff::2: icmp_seq=1 ttl=64 time=0.084 ms
+64 bytes from 2001:db8:ff::2: icmp_seq=2 ttl=64 time=0.088 ms
+
+--- 2001:db8:ff::2 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1052ms
+rtt min/avg/max/mdev = 0.084/0.086/0.088/0.002 ms
+PASS: IPv6 underlay reachability PE1 to PE2
+PASS: BGP IPv6 unicast session established
+PASS: PE1 installs the PE2 locator dynamically (2001:db8:2:2::/64 nhid 12 via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium)
+PASS: PE2 installs the PE1 locator dynamically (2001:db8:1:1::/64 nhid 12 via fe80::58cc:aaff:fed5:8e58 dev ul0 proto bgp metric 20 pref medium)
+PASS: zebra SRv6 locators are present
+=== SERVICE SID ALLOCATION AND LOCAL ENDPOINT INSTALLATION ===
+PASS: h7mv-pe1 allocates one service SID per VRF ({'vrf10': '2001:db8:1:1:1::', 'vrf20': '2001:db8:1:1:2::'})
+PASS: h7mv-pe2 allocates one service SID per VRF ({'vrf10': '2001:db8:2:2:1::', 'vrf20': '2001:db8:2:2:2::'})
+PASS: h7mv-pe1 installs 2001:db8:1:1:1:: as End.DT6 table 100 (2001:db8:1:1:1:: nhid 9  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium)
+PASS: h7mv-pe1 installs 2001:db8:1:1:2:: as End.DT6 table 200 (2001:db8:1:1:2:: nhid 10  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium)
+PASS: h7mv-pe2 installs 2001:db8:2:2:1:: as End.DT6 table 100 (2001:db8:2:2:1:: nhid 9  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium)
+PASS: h7mv-pe2 installs 2001:db8:2:2:2:: as End.DT6 table 200 (2001:db8:2:2:2:: nhid 10  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium)
+PASS: the two services use distinct local SIDs on each PE
+=== VPNv6 UPDATE AND DYNAMIC REMOTE IMPORT ===
+PASS: VPNv6 session established (BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 640 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::2  4      65002        10        10        2    0    0 00:00:06            2        4 N/A
+
+Total number of neighbors 1
+)
+--- PE1 VPNv6 RIB ---
+BGP table version is 2, local router ID is 10.0.0.1, vrf id 0
+Default local pref 100, local AS 65001
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Nexthop codes: @NNN nexthop's vrf id, < announce-nh-self
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 65001:100
+ *>  2001:db8:1000::/64
+                    ::@2<                    0         32768 ?
+    UN=:: EC{65001:100} label=16 sid=2001:db8:1:1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+Route Distinguisher: 65001:200
+ *>  2001:db8:1000::/64
+                    ::@3<                    0         32768 ?
+    UN=:: EC{65001:200} label=32 sid=2001:db8:1:1:: sid_structure=[40,24,16,0] type=bgp, subtype=5
+Route Distinguisher: 65002:100
+ *>  2001:db8:2000::/64
+                    2001:db8:ff::2           0             0 65002 ?
+    UN=2001:db8:ff::2 EC{65002:100} label=16 sid=2001:db8:2:2:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+Route Distinguisher: 65002:200
+ *>  2001:db8:2000::/64
+                    2001:db8:ff::2           0             0 65002 ?
+    UN=2001:db8:ff::2 EC{65002:200} label=32 sid=2001:db8:2:2:: sid_structure=[40,24,16,0] type=bgp, subtype=0
+
+Displayed 4 routes and 4 total paths
+--- PE1 VPNv6 route detail ---
+BGP routing table entry for 65002:100:2001:db8:2000::/64, version 1
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::2
+  65002
+    2001:db8:ff::2 from 2001:db8:ff::2 (10.0.0.2)
+      Origin incomplete, metric 0, valid, external, best (First path received)
+      Extended Community: RT:65002:100
+      Remote labels: 16
+      Remote SID: 2001:db8:2:2::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 05:30:30 2026
+BGP routing table entry for 65002:200:2001:db8:2000::/64, version 1
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::2
+  65002
+    2001:db8:ff::2 from 2001:db8:ff::2 (10.0.0.2)
+      Origin incomplete, metric 0, valid, external, best (First path received)
+      Extended Community: RT:65002:200
+      Remote labels: 32
+      Remote SID: 2001:db8:2:2::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 05:30:30 2026
+PASS: PE1 receives both remote VPNv6 routes
+PASS: received VPNv6 routes carry SRv6 service information
+PASS: h7mv-pe1 vrf10 installs the remote service prefix dynamically (2001:db8:2000::/64 nhid 15  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium)
+PASS: h7mv-pe1 vrf20 installs the remote service prefix dynamically (2001:db8:2000::/64 nhid 16  encap seg6 mode encap segs 1 [ 2001:db8:2:2:2:: ] via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium)
+PASS: h7mv-pe2 vrf10 installs the remote service prefix dynamically (2001:db8:1000::/64 nhid 15  encap seg6 mode encap segs 1 [ 2001:db8:1:1:1:: ] via fe80::58cc:aaff:fed5:8e58 dev ul0 proto bgp metric 20 pref medium)
+PASS: h7mv-pe2 vrf20 installs the remote service prefix dynamically (2001:db8:1000::/64 nhid 16  encap seg6 mode encap segs 1 [ 2001:db8:1:1:2:: ] via fe80::58cc:aaff:fed5:8e58 dev ul0 proto bgp metric 20 pref medium)
+PASS: vrf10 encapsulation selects only its own remote SID (2001:db8:2000::/64 nhid 15  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium)
+PASS: vrf20 encapsulation selects only its own remote SID (2001:db8:2000::/64 nhid 16  encap seg6 mode encap segs 1 [ 2001:db8:2:2:2:: ] via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium)
+=== VPNv6 UPDATE WIRE CAPTURE (PREFIX-SID / SRv6 L3 SERVICE) ===
+-rw-r--r-- 1 tcpdump tcpdump 8066 Dec  4 05:30 /tmp/h7mv-bgp.pcap
+captured packets=24 updates=8 srv6_tlv=32
+  pe1->pe2: updates=4
+  pe2->pe1: updates=4
+  captured SID union=['2001:db8:1:1::', '2001:db8:2:2::'] behaviors=[18]
+PASS: VPNv6 UPDATEs were transmitted and received on the wire
+PASS: SRv6 L3 Service TLV is present in the UPDATEs
+PASS: the advertised locators match the configured SRv6 locators (['2001:db8:1:1::', '2001:db8:2:2::'])
+PASS: the advertised endpoint behavior is End.DT6 (18) ([18])
+=== BIDIRECTIONAL TCP/UDP THROUGH BOTH SERVICES ===
+FWD-R TCP_ACK UDP_ACK
+PASS: PE2 vrf10 to PE1 vrf10 TCP and UDP delivery (FWD-R TCP_ACK UDP_ACK | R TCP FWD-R-TCP from 2001:db8:2000::1 | R UDP FWD-R-UDP from 2001:db8:2000::1)
+FWD-B TCP_ACK UDP_ACK
+PASS: PE2 vrf20 to PE1 vrf20 TCP and UDP delivery (FWD-B TCP_ACK UDP_ACK | B TCP FWD-B-TCP from 2001:db8:2000::1 | B UDP FWD-B-UDP from 2001:db8:2000::1)
+REV-R TCP_ACK UDP_ACK
+PASS: PE1 vrf10 to PE2 vrf10 TCP and UDP delivery (REV-R TCP_ACK UDP_ACK | R TCP REV-R-TCP from 2001:db8:1000::1 | R UDP REV-R-UDP from 2001:db8:1000::1)
+REV-B TCP_ACK UDP_ACK
+PASS: PE1 vrf20 to PE2 vrf20 TCP and UDP delivery (REV-B TCP_ACK UDP_ACK | B TCP REV-B-TCP from 2001:db8:1000::1 | B UDP REV-B-UDP from 2001:db8:1000::1)
+=== SERVICE WITHDRAWAL, NON-DELIVERY AND RESTORATION ===
+PASS: red withdrawal removes the remote route from PE1
+Traceback (most recent call last):
+  File "/tmp/h7mv-cli.py", line 3, in <module>
+    s = socket.create_connection((addr, tport), timeout=10)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/socket.py", line 852, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.12/socket.py", line 837, in create_connection
+    sock.connect(sa)
+TimeoutError: timed out
+PASS: red service is not delivered after withdrawal (Traceback (most recent call last):
+  File "/tmp/h7mv-cli.py", line 3, in <module>
+    s = socket.create_connection((addr, tport), timeout=10)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/socket.py", line 852, in create_connection
+    raise exceptions[0]
+  File "/usr/lib/python3.12/socket.py", line 837, in create_connection
+    sock.connect(sa)
+TimeoutError: timed out)
+BLUE-STILL-UP TCP_ACK UDP_ACK
+PASS: blue service remains isolated and delivered after red withdrawal (BLUE-STILL-UP TCP_ACK UDP_ACK | B TCP BLUE-STILL-UP-TCP from 2001:db8:2000::1 | B UDP BLUE-STILL-UP-UDP from 2001:db8:2000::1)
+PASS: red restoration reinstalls the dynamic encapsulation (2001:db8:2000::/64 nhid 15  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium)
+RESTORED-RED TCP_ACK UDP_ACK
+PASS: red service delivery recovers after restoration (RESTORED-RED TCP_ACK UDP_ACK | R TCP RESTORED-RED-TCP from 2001:db8:2000::1 | R UDP RESTORED-RED-UDP from 2001:db8:2000::1)
+=== FRR bgpd RESTART AND SERVICE RECONVERGENCE ===
+PASS: PE2 bgpd restart re-establishes the BGP session
+PASS: dynamic remote encapsulation returns after PE2 bgpd restart
+PASS: service SIDs are reallocated and installed after PE2 restart ({'vrf10': '2001:db8:2:2:1::', 'vrf20': '2001:db8:2:2:2::'})
+RESTART-R TCP_ACK UDP_ACK
+PASS: vrf10 TCP and UDP delivery after PE2 restart (RESTART-R TCP_ACK UDP_ACK | R TCP RESTART-R-TCP from 2001:db8:2000::1 | R UDP RESTART-R-UDP from 2001:db8:2000::1)
+RESTART-B TCP_ACK UDP_ACK
+PASS: vrf20 TCP and UDP delivery after PE2 restart (RESTART-B TCP_ACK UDP_ACK | B TCP RESTART-B-TCP from 2001:db8:2000::1 | B UDP RESTART-B-UDP from 2001:db8:2000::1)
+PASS: PE1 bgpd restart re-establishes the BGP session
+RESTART-REV-R TCP_ACK UDP_ACK
+PASS: vrf10 reverse TCP and UDP delivery after PE1 restart (RESTART-REV-R TCP_ACK UDP_ACK | R TCP RESTART-REV-R-TCP from 2001:db8:1000::1 | R UDP RESTART-REV-R-UDP from 2001:db8:1000::1)
+RESTART-REV-B TCP_ACK UDP_ACK
+PASS: vrf20 reverse TCP and UDP delivery after PE1 restart (RESTART-REV-B TCP_ACK UDP_ACK | B TCP RESTART-REV-B-TCP from 2001:db8:1000::1 | B UDP RESTART-REV-B-UDP from 2001:db8:1000::1)
+=== FINAL CONTROL-PLANE AND DATAPLANE SNAPSHOT ===
+--- h7mv-pe1 daemons ---
+zebra bgpd
+--- h7mv-pe1 SRv6 SIDs ---
+SID               Behavior    Context        Daemon/Instance    Locator    AllocationType  
+ ----------------------------  -------------  -----------------  ---------  ----------------
+ 2001:db8:1:1:1::  End.DT6     VRF 'vrf10'    bgp(0)             LOC        dynamic         
+ 2001:db8:1:1:2::  End.DT6     VRF 'vrf20'    bgp(0)             LOC        dynamic
+--- h7mv-pe1 SRv6 locator ---
+Locator:
+Name                 ID      Prefix                   Status
+-------------------- ------- ------------------------ -------
+LOC                        1 2001:db8:1:1::/64        Up
+--- h7mv-pe1 seg6local routes ---
+2001:db8:1:1:1:: nhid 9  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium
+2001:db8:1:1:2:: nhid 10  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium
+--- h7mv-pe1 table 100 ---
+anycast 2001:db8:1000:: dev v1r proto kernel metric 0 pref medium
+local 2001:db8:1000::fe dev v1r proto kernel metric 0 pref medium
+2001:db8:1000::/64 dev v1r proto kernel metric 256 pref medium
+2001:db8:2000::/64 nhid 15  encap seg6 mode encap segs 1 [ 2001:db8:2:2:1:: ] via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium
+anycast fe80:: dev v1r proto kernel metric 0 pref medium
+local fe80::ecf0:58ff:febd:f798 dev v1r proto kernel metric 0 pref medium
+fe80::/64 dev v1r proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1r proto kernel metric 256 pref medium
+--- h7mv-pe1 table 200 ---
+anycast 2001:db8:1000:: dev v1b proto kernel metric 0 pref medium
+local 2001:db8:1000::fe dev v1b proto kernel metric 0 pref medium
+2001:db8:1000::/64 dev v1b proto kernel metric 256 pref medium
+2001:db8:2000::/64 nhid 16  encap seg6 mode encap segs 1 [ 2001:db8:2:2:2:: ] via fe80::f825:1ff:fe81:4a7b dev ul0 proto bgp metric 20 pref medium
+anycast fe80:: dev v1b proto kernel metric 0 pref medium
+local fe80::58e3:cbff:fe2e:773c dev v1b proto kernel metric 0 pref medium
+fe80::/64 dev v1b proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1b proto kernel metric 256 pref medium
+--- h7mv-pe1 VPNv6 summary ---
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 640 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::2  4      65002        10        10        2    0    0 00:00:08            2        4 N/A
+
+Total number of neighbors 1
+--- h7mv-pe2 daemons ---
+zebra bgpd
+--- h7mv-pe2 SRv6 SIDs ---
+SID               Behavior    Context        Daemon/Instance    Locator    AllocationType  
+ ----------------------------  -------------  -----------------  ---------  ----------------
+ 2001:db8:2:2:1::  End.DT6     VRF 'vrf10'    bgp(0)             LOC        dynamic         
+ 2001:db8:2:2:2::  End.DT6     VRF 'vrf20'    bgp(0)             LOC        dynamic
+--- h7mv-pe2 SRv6 locator ---
+Locator:
+Name                 ID      Prefix                   Status
+-------------------- ------- ------------------------ -------
+LOC                        1 2001:db8:2:2::/64        Up
+--- h7mv-pe2 seg6local routes ---
+2001:db8:2:2:1:: nhid 9  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium
+2001:db8:2:2:2:: nhid 10  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium
+--- h7mv-pe2 table 100 ---
+2001:db8:1000::/64 nhid 15  encap seg6 mode encap segs 1 [ 2001:db8:1:1:1:: ] via fe80::58cc:aaff:fed5:8e58 dev ul0 proto bgp metric 20 pref medium
+anycast 2001:db8:2000:: dev v1r proto kernel metric 0 pref medium
+local 2001:db8:2000::fe dev v1r proto kernel metric 0 pref medium
+2001:db8:2000::/64 dev v1r proto kernel metric 256 pref medium
+anycast fe80:: dev v1r proto kernel metric 0 pref medium
+local fe80::c880:c9ff:fe92:76fe dev v1r proto kernel metric 0 pref medium
+fe80::/64 dev v1r proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1r proto kernel metric 256 pref medium
+--- h7mv-pe2 table 200 ---
+2001:db8:1000::/64 nhid 16  encap seg6 mode encap segs 1 [ 2001:db8:1:1:2:: ] via fe80::58cc:aaff:fed5:8e58 dev ul0 proto bgp metric 20 pref medium
+anycast 2001:db8:2000:: dev v1b proto kernel metric 0 pref medium
+local 2001:db8:2000::fe dev v1b proto kernel metric 0 pref medium
+2001:db8:2000::/64 dev v1b proto kernel metric 256 pref medium
+anycast fe80:: dev v1b proto kernel metric 0 pref medium
+local fe80::6445:93ff:fe9b:95ac dev v1b proto kernel metric 0 pref medium
+fe80::/64 dev v1b proto kernel metric 256 pref medium
+multicast ff00::/8 dev v1b proto kernel metric 256 pref medium
+--- h7mv-pe2 VPNv6 summary ---
+BGP router identifier 10.0.0.2, local AS number 65002 VRF default vrf-id 0
+BGP table version 0
+RIB entries 4, using 640 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::1  4      65001        20        20        3    0    0 00:00:09            2        4 N/A
+
+Total number of neighbors 1
+=== DISPOSABLE LAB CLEANUP ===
+PASS: no disposable containers remain
+H7MODERN_RESULT pass=43 fail=0

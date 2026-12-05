@@ -1,0 +1,92 @@
+### uname -a
+uname -a; echo M1$?
+/bin/sh: can't access tty; job control turned off
+
+### ip -6 route show table all | head -40
+/ # uname -a; echo M1$?
+Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+M10
+/ # ip -6 route show table all | head -40; echo M2
+### /test/rtnlprobe add lo 100 2001:db8:ffff::10
+$?
+2001:db8:13::/64 dev eth1 proto kernel metric 256 pref medium
+2001:db8:aa::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth1 proto kernel metric 256 pref medium
+local ::1 dev lo table local proto kernel metric 0 pref medium
+ff00::/8 dev eth0 table local metric 256 pref medium
+ff00::/8 dev eth1 table local metric 256 pref medium
+M20
+/ # /test/rtnlprobe add lo 100 2001:db8:ffff::10; echo M3
+### ip -6 route show table 100
+$?
+?
+ACK nlmsg_type=NLMSG_ERROR error=0
+DUMP table=100 dst_len=128 type=7 encap_type=7 cacheinfo_error=4294967168 encap=present
+M30
+/ # ip -6 route show table 100; echo M4
+### /test/rtnlprobe add eth0 100 2001:db8:ffff::12
+$?
+?
+unreachable 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev lo proto static metric 1024 error 4294967168 pref medium
+M40
+/ # /test/rtnlprobe add eth0 100 2001:db8:ffff::12; echo M5$?
+
+### ip -6 route show table 100
+ip -6 route show table 100; echo M6$?
+ACK nlmsg_type=NLMSG_ERROR error=0
+DUMP table=100 dst_len=128 type=1 encap_type=7 cacheinfo_error=0 encap=present
+M50
+/ # ip -6 route show table 100; echo M6$?
+
+### ip -6 route show
+ip -6 route show; echo M7$?
+unreachable 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev lo proto static metric 1024 error 4294967168 pref medium
+2001:db8:ffff::12  encap seg6local action End.DT6 table 100 dev eth0 proto static metric 1024 pref medium
+M60
+/ # ip -6 route show; echo M7$?
+2001:db8:13::/64 dev eth1 proto kernel metric 256 pref medium
+2001:db8:aa::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth1 proto kernel metric 256 pref medium
+M70
+/ # 
+### dmesg | tail -30
+dmesg | tail -30; echo M8$?
+PCI: Enabling device 0000:00:14.0 (0000 -> 0003)
+random: fast init done
+e1000 0000:00:14.0 eth1: (PCI:33MHz:32-bit) 52:54:00:12:34:57
+e1000 0000:00:14.0 eth1: Intel(R) PRO/1000 Network Connection
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+
+### poweroff -f
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-11-30 21:40:10 UTC (1796074810)
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+spurious 8259A interrupt: IRQ7.
+NET: Registered protocol family 10
+Segment Routing with IPv6
+srv6_core: loading out-of-tree module taints kernel.
+IPv6: ADDRCONF(NETDEV_UP): eth0: link is not ready
+e1000: eth0 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): eth1: link is not ready
+e1000: eth1 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+IPv6: ADDRCONF(NETDEV_CHANGE): eth1: link becomes ready
+poweroff -f; echo M9$?
+M80
+/ # poweroff -f; echo M9$?
+
+QEMU_RC 0

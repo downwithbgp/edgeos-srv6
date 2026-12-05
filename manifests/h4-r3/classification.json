@@ -1,0 +1,294 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "source_runs": [
+    "manifests/h4-r3/regression.json#/runs/0",
+    "manifests/h4-r3/regression.json#/runs/1"
+  ],
+  "per_run": {
+    "PASS": 148,
+    "FAIL": 0,
+    "classified_total": 38
+  },
+  "categories": {
+    "resource_operational": {
+      "count": 34,
+      "status": "NOT_APPLICABLE",
+      "reason": "The Malta initramfs does not expose the ER-X storage floors; storage is enforced by the physical controller on the target, not by the reference guest.",
+      "breakdown": {
+        "starting": 2,
+        "pre_mutation": 2,
+        "runtime_pre_post_A_G": 28,
+        "post_teardown": 2
+      }
+    },
+    "resource_warnings": {
+      "count": 0,
+      "reason": "No runtime warning threshold was crossed in either final rehearsal; warnings are recorded as WARN and never abort."
+    },
+    "packet_behaviour_limitations": {
+      "count": 4,
+      "unsupported": 2,
+      "native_rejection": 1,
+      "not_qualified": 1
+    }
+  },
+  "items": [
+    {
+      "checkpoint": "",
+      "test": "resource gate starting rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "",
+      "test": "resource gate starting tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "",
+      "test": "resource gate pre-mutation rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "",
+      "test": "resource gate pre-mutation tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "A",
+      "test": "resource gate runtime pre-A rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "A",
+      "test": "resource gate runtime pre-A tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "A",
+      "test": "resource gate runtime post-A rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "A",
+      "test": "resource gate runtime post-A tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "B",
+      "test": "resource gate runtime pre-B rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "B",
+      "test": "resource gate runtime pre-B tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "B",
+      "test": "resource gate runtime post-B rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "B",
+      "test": "resource gate runtime post-B tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "C",
+      "test": "resource gate runtime pre-C rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "C",
+      "test": "resource gate runtime pre-C tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "C",
+      "test": "resource gate runtime post-C rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "C",
+      "test": "resource gate runtime post-C tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "D",
+      "test": "resource gate runtime pre-D rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "D",
+      "test": "resource gate runtime pre-D tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "D",
+      "test": "resource gate runtime post-D rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "D",
+      "test": "resource gate runtime post-D tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "E",
+      "test": "resource gate runtime pre-E rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "E",
+      "test": "resource gate runtime pre-E tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "E",
+      "test": "resource gate runtime post-E rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "E",
+      "test": "resource gate runtime post-E tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "F",
+      "test": "resource gate runtime pre-F rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "F",
+      "test": "resource gate runtime pre-F tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "F",
+      "test": "resource gate runtime post-F rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "F",
+      "test": "resource gate runtime post-F tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "G",
+      "test": "resource gate runtime pre-G rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "G",
+      "test": "resource gate runtime pre-G tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "G",
+      "test": "G: trusted SRH-bearing raw injection",
+      "status": "UNSUPPORTED",
+      "detail": "raw SRH frame accepted by the boundary but not decapped by either End.DT6; kernel-generated H4-B/C are the positive controls"
+    },
+    {
+      "checkpoint": "G",
+      "test": "G: trusted SRH-less raw injection",
+      "status": "UNSUPPORTED",
+      "detail": "raw SRH-less frame not decapped; recorded limitation"
+    },
+    {
+      "checkpoint": "G",
+      "test": "G: Destination Options header dropped after boundary allow",
+      "status": "NATIVE_REJECTION",
+      "detail": "boundary allowed the SID; no delivery; native rejection, not a policy-enforcement claim"
+    },
+    {
+      "checkpoint": "G",
+      "test": "G: Hop-by-Hop header dropped before boundary allow",
+      "status": "NOT_QUALIFIED",
+      "detail": "no delivery and no allow-counter increment"
+    },
+    {
+      "checkpoint": "G",
+      "test": "resource gate runtime post-G rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "G",
+      "test": "resource gate runtime post-G tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "",
+      "test": "resource gate post-teardown rootfs_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    },
+    {
+      "checkpoint": "",
+      "test": "resource gate post-teardown tmp_free_kb",
+      "status": "NOT_APPLICABLE",
+      "detail": "Malta initramfs does not expose the target storage floor"
+    }
+  ],
+  "physical_reconciliation": {
+    "raw_srh_bearing_authorized_sid": {
+      "physical": "OBSERVED delivered (H4-G; physical End.DT6 decapsulated, service received the marker)",
+      "reference": "UNSUPPORTED (boundary accepted, End.DT6 did not decap)",
+      "rule_and_counter": "h4-allow-<SID>; allow counter incremented in both",
+      "classification": "environment-specific difference (injector path and kernel build); not a security PASS"
+    },
+    "raw_srh_less_authorized_sid": {
+      "physical": "OBSERVED delivered",
+      "reference": "UNSUPPORTED (no decap)",
+      "rule_and_counter": "same allow rule/counter",
+      "classification": "same; not a security PASS"
+    },
+    "destination_options": {
+      "physical": "OBSERVED delivered",
+      "reference": "NATIVE_REJECTION (dropped after the boundary allow)",
+      "rule_and_counter": "allow counter incremented in both",
+      "classification": "extension-header implementation/harness difference; not a security PASS"
+    },
+    "hop_by_hop": {
+      "physical": "NOT_QUALIFIED (dropped before the boundary allow)",
+      "reference": "NOT_QUALIFIED (same)",
+      "rule_and_counter": "no allow-counter increment in either",
+      "classification": "not qualified; recorded limitation"
+    }
+  },
+  "preservation": "Physical OBSERVED deliveries and reference UNSUPPORTED/NATIVE_REJECTION are preserved as distinct environment-specific outcomes; no result is promoted to a security PASS and the stock-core validator residual remains unwaived.",
+  "no_security_pass": true
+}

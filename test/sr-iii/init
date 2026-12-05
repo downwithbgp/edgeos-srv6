@@ -1,0 +1,169 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# SR-III legacy guest init.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /tmp /var/run
+[ -d /sys/kernel/debug ] || mkdir -p /sys/kernel/debug 2>/dev/null || true
+mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null || true
+
+echo "SRIII_BOOT $(uname -a)"
+cat /proc/cmdline
+
+insmod /lib/modules/ipv6.ko || {
+	echo "SRIII_FAIL insmod ipv6"
+	dmesg
+	poweroff -f
+}
+echo "SRIII_IPV6_LOADED"
+KREL="$(uname -r)"
+for m in nf_reject_ipv6 ip6_tables ip6table_filter ip6table_mangle ip6table_raw 	 ip6t_REJECT ip6t_rt nf_tables_ipv6 nf_tables_inet; do
+	if [ -f "/lib/modules/$KREL/$m.ko" ]; then
+		insmod "/lib/modules/$KREL/$m.ko" 2>/tmp/sr3-nf-$m.err || \
+			echo "SRIII_NETfilter_LOAD_FAIL $m: $(cat /tmp/sr3-nf-$m.err)"
+	fi
+done
+
+# Negative controls must run before srv6_core and must gate the phase.
+/test/negative.sh
+NEG_RC=$?
+echo "SRIII_NEGATIVE_RC=$NEG_RC"
+if [ "$NEG_RC" -ne 0 ]; then
+	echo "SRIII_TEST_RC=1"
+	dmesg
+	poweroff -f
+fi
+
+# Lifecycle owns module load/unload and leaves the module unloaded.
+/test/lifecycle.sh
+LIFE_RC=$?
+echo "SRIII_LIFECYCLE_RC=$LIFE_RC"
+
+# Reload for data-plane suites.
+insmod /lib/modules/srv6_core.ko || {
+	echo "SRIII_FAIL insmod srv6_core"
+	dmesg
+	poweroff -f
+}
+echo "SRIII_SRV6_LOADED"
+cat /proc/modules | grep srv6_core || true
+
+PROFILE="$(cat /test/profile 2>/dev/null || echo functional)"
+case "$PROFILE" in
+functional)
+	/test/functional.sh
+	FUNC_RC=$?
+	ISOL_RC=2
+	REG_RC=2
+	NET_RC=2
+	;;
+isolation)
+	/test/isolation.sh
+	ISOL_RC=$?
+	FUNC_RC=2
+	REG_RC=2
+	NET_RC=2
+	;;
+g6)
+	/test/g6-repro.sh
+	ISOL_RC=$?
+	FUNC_RC=2
+	REG_RC=2
+	NET_RC=2
+	;;
+lifecycle)
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	NET_RC=2
+	PROBE_RC=2
+	;;
+probe)
+	/test/rtnl-probe.sh
+	PROBE_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	NET_RC=2
+	;;
+regression)
+	/test/regression.sh
+	REG_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	NET_RC=2
+	;;
+netfilter)
+	/test/functional.sh; FUNC_RC=$?
+	/test/isolation.sh; ISOL_RC=$?
+	/test/netfilter.sh; NET_RC=$?
+	/test/regression.sh; REG_RC=$?
+	;;
+netfilter_only)
+	/test/netfilter.sh; NET_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	;;
+netfilter_raw)
+	/test/netfilter-raw.sh; NET_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	;;
+allocation_fault)
+	/test/allocation-fault.sh
+	FAULT_RC=$?
+	FUNC_RC=2
+	ISOL_RC=2
+	REG_RC=2
+	NET_RC=2
+	PROBE_RC=2
+	;;
+full)
+	/test/functional.sh; FUNC_RC=$?
+	/test/isolation.sh; ISOL_RC=$?
+	/test/netfilter.sh; NET_RC=$?
+	/test/regression.sh; REG_RC=$?
+	;;
+*)
+	echo "unknown profile $PROFILE"
+	FUNC_RC=1; ISOL_RC=0; REG_RC=0; NET_RC=0
+	;;
+esac
+
+echo "SRIII_FUNCTIONAL_RC=${FUNC_RC:-2}"
+echo "SRIII_ISOLATION_RC=${ISOL_RC:-2}"
+echo "SRIII_NETFILTER_RC=${NET_RC:-2}"
+echo "SRIII_REGRESSION_RC=${REG_RC:-2}"
+echo "SRIII_FAULT_RC=${FAULT_RC:-2}"
+
+# Kmemleak, when present.
+if [ -e /sys/kernel/debug/kmemleak ]; then
+	echo scan > /sys/kernel/debug/kmemleak
+	sleep 2
+	if grep -q 'unreferenced object' /sys/kernel/debug/kmemleak; then
+		echo "SRIII_KMEMLEAK_FINDINGS"
+		cat /sys/kernel/debug/kmemleak
+	else
+		echo "SRIII_KMEMLEAK_CLEAN"
+	fi
+fi
+
+ISSUES="$(dmesg | grep -E 'BUG:|Oops|WARNING:|KASAN|general protection|refcount_t|possible circular locking|list_del corruption|use-after-free' | grep -v 'debug enabled' || true)"
+if [ -n "$ISSUES" ]; then
+	echo "SRIII_DMESG_ISSUES"
+	echo "$ISSUES"
+fi
+
+TOTAL=0
+for rc in "$NEG_RC" "$LIFE_RC" "${FUNC_RC:-2}" "${ISOL_RC:-2}" "${NET_RC:-2}" "${REG_RC:-2}" "${PROBE_RC:-2}" "${FAULT_RC:-2}"; do
+	[ "$rc" -eq 2 ] && continue
+	[ "$rc" -ne 0 ] && TOTAL=1
+done
+[ -n "$ISSUES" ] && TOTAL=1
+echo "SRIII_TEST_RC=$TOTAL"
+dmesg > /tmp/final-dmesg.txt
+poweroff -f

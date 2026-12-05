@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-IV-B",
+  "source_commit": "db57e5a8495936d2befaa7baa287425ccf1fa357",
+  "phase_head_at_freeze": "fb72f42a0fb2c8728c8cc8677072d582e79fcea0",
+  "vendor_candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT",
+    "depends": "ipv6",
+    "imports": 41,
+    "kernel_source": "vendor kernel tree used by SR-III-B (~/kernel_e50_v3rc9/kernel/kernel)",
+    "kernel_config_sha256": "c2008b1d06692eae2d1fff8ff6df07188bf47a5339ea509786113fb5566b1a52"
+  },
+  "runtime_artifacts": {
+    "kasan": {
+      "sha256": "f550e63f5a4ae9249dda1c3a0a4ac280972b02a3a4409bfe4c8a2f6a8854ea20",
+      "kernel": ".work/sr-iii/linux-kasan",
+      "vermagic": "4.14.54 SMP mod_unload"
+    },
+    "netfilter": {
+      "sha256": "163523ef102073d2d9b5ad70abb48b39f7fae8affd37b5f930563cf37664cbe1",
+      "kernel": ".work/sr-iii/linux-nf",
+      "vermagic": "4.14.54 SMP mod_unload"
+    },
+    "malta": {
+      "sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
+      "kernel": ".work/sr-iii-b/linux-malta",
+      "vermagic": "4.14.54 SMP mod_unload MIPS32_R2 32BIT"
+    }
+  },
+  "suites": {
+    "functional_kasan": {
+      "result": "70 PASS / 0 FAIL / 2 SKIP",
+      "evidence": "manifests/sr-iv-b/evidence/functional-kasan.log",
+      "sha256": "c03f65e79299d353dbe82b1e19812ef525b3417fc31d017e413907a809474f67"
+    },
+    "isolation_kasan": {
+      "result": "12 PASS / 0 FAIL; lifecycle 18/18; negative 2/2",
+      "evidence": "manifests/sr-iv-b/evidence/isolation-kasan.log",
+      "sha256": "d89f3724bd5e004d0cc73a283c9a169b2f8679f550c1be02c6cfd4f7b8c58c11"
+    },
+    "netfilter_raw": {
+      "result": "15 PASS / 4 FAIL / 1 SKIP; known HBH extension-header subgates",
+      "evidence": "manifests/sr-iv-b/evidence/netfilter-raw.log",
+      "sha256": "1438ee966bf12ee56d7cbcc0113abb03b72e6b6432f920176e5d234f65727b3a"
+    },
+    "malta_interop": {
+      "result": "11 PASS / 0 FAIL; MIPS End.DT6/End.X, connected legacy/modern interop, PMTUD/ICMPv6",
+      "evidence": "manifests/sr-iv-b/evidence/malta-interop.log",
+      "sha256": "f6106e2cd279f57d8262d98535c7fda2b8abdb1b35b663ab1938320e4061c6d7"
+    },
+    "lifecycle": {
+      "result": "18 PASS / 0 FAIL in the A2 and isolation runs",
+      "evidence": "manifests/sr-iv-b/evidence/allocation-fault.log",
+      "sha256": "e4feb0ec9002dbd564c3f51ba4bd87e2868777705fe9f07d97c0030cdf1171ba"
+    }
+  },
+  "notes": [
+    "The functional guest lifecycle flaked 17/18 (TIMEOUT port 5801); the functional suite itself is 70/0/2 and the lifecycle passes 18/18 in the A2 and isolation runs.",
+    "netfilter_raw HBH failures are the known SR-III-C G8 restricted-model limitation, not a new regression.",
+    "Physical MT7621 execution was not performed."
+  ]
+}

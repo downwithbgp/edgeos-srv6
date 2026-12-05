@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "firmware": "EdgeOS 3.0.1 build 5862409",
+    "kernel": "4.14.54-UBNT",
+    "module": {
+      "name": "srv6_core.ko",
+      "size": 19452,
+      "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32"
+    },
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "frr": {
+    "version": "10.7.1",
+    "runtime_prefix": "/usr/lib/edgeos-frr/10.7.1",
+    "config_dir": "/usr/lib/edgeos-frr/10.7.1/etc/frr",
+    "run_dir": "/run/edgeos-frr",
+    "daemons": [
+      "mgmtd",
+      "zebra",
+      "bgpd",
+      "staticd"
+    ],
+    "management": [
+      "vtysh"
+    ],
+    "service_units": false,
+    "operational_baseline": "H7-A reproduced in the Malta 4.14.54 reference guest"
+  },
+  "features": [
+    {
+      "id": "srv6-encapsulation",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "encap seg6; classic SRH"
+    },
+    {
+      "id": "end",
+      "status": "supported",
+      "evidence": "H6-P2",
+      "notes": "simple endpoint"
+    },
+    {
+      "id": "end-x",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv; H6-P2",
+      "notes": "NH6 honored; OIF silently ignored"
+    },
+    {
+      "id": "end-dt6",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "classic table-based End.DT6; FRR uDT6 flavor silently ignored"
+    },
+    {
+      "id": "table-termination",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "service-table / main table; no VRF"
+    },
+    {
+      "id": "vrf-termination",
+      "status": "unsupported",
+      "evidence": "docs/research/stock-capability-report.md",
+      "notes": "NET_VRF absent from the vendor kernel"
+    },
+    {
+      "id": "end-dt4",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv",
+      "notes": "action not in 4.14.54 action table"
+    },
+    {
+      "id": "end-dt46",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv",
+      "notes": "requires VRF and newer kernel"
+    },
+    {
+      "id": "full-length-sid",
+      "status": "supported",
+      "evidence": "H6-P2/H7-A",
+      "notes": "classic 128-bit SID"
+    },
+    {
+      "id": "next-csid",
+      "status": "unsupported",
+      "evidence": "H7-A; SR-IV-B flavor finding",
+      "notes": "no SEG6_LOCAL_FLAVORS in 4.14.54"
+    },
+    {
+      "id": "compressed-sid-flavors",
+      "status": "unsupported",
+      "evidence": "H7-A; SR-IV-B flavor finding",
+      "notes": "uSID/compressed flavors not represented in the legacy UAPI"
+    },
+    {
+      "id": "frr-uN",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uA",
+      "status": "supported-with-silent-oif-ignore",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDT6",
+      "status": "supported-with-silent-flavor-ignore",
+      "evidence": "H7-A; docs/phase-sr-iv-b/frr-sid.md",
+      "notes": "FRR RIB shows uDT6; kernel installs classic End.DT6"
+    },
+    {
+      "id": "frr-uDT4",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDT46",
+      "status": "unsupported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDX6",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDX4",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uDX2",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "frr-uB6ENCAPS",
+      "status": "supported",
+      "evidence": "manifests/frr-interop.csv"
+    },
+    {
+      "id": "bgp-locator-reachability",
+      "status": "supported",
+      "evidence": "H9 physical Option A (h9-physical-option-a.log)",
+      "notes": "isolated BGP peer; proto 186 FIB; delivery, withdrawal, restoration, bgpd restart"
+    },
+    {
+      "id": "bgp-srv6-service",
+      "status": "supported-off-device",
+      "frozen_kernel_status": "blocked",
+      "evidence": "manifests/h7/evidence/h9-modern-rfc9252.log; H7-D investigation",
+      "notes": "modern FRR per-VRF VPNv6 service SID path qualified off-device; frozen ER-X kernel lacks VRF/End.DT46, so the physical service plane remains global-table/native-static"
+    },
+    {
+      "id": "srv6-receive-gate",
+      "status": "physical-matrix-pass",
+      "evidence": "h9-seg6-receive-matrix.log",
+      "notes": "the out-of-tree module executes classic End.DT6 with all=0 and ingress=0; seg6_enabled does not gate the module; the boundary is the exposure control"
+    },
+    {
+      "id": "frr-lifecycle-physical",
+      "status": "pass",
+      "evidence": "h7p-physical-lifecycle.log",
+      "notes": "44/44; sequential readiness, per-daemon metrics, aggregate peak RSS 32.7 MB, watchdog release without SSH"
+    },
+    {
+      "id": "dynamic-global-table-service",
+      "status": "physical-control-plane-partial",
+      "evidence": "h7p-physical-option-c.log",
+      "notes": "dynamic SID, End.DT6 table 254 (main), Prefix-SID/Remote SID, filters and containment; peer encap/data plane blocked by an inaccessible next hop; no VPN/VRF claim"
+    },
+    {
+      "id": "shared-runtime-coexistence",
+      "status": "offdevice-pass",
+      "evidence": "h7p-coexistence-lab.log",
+      "notes": "one runtime 10.7.1+edgeos3.0.1.e50-1; separate h7/evpn0 pathspaces; 11/11"
+    },
+    {
+      "id": "physical-legacy-transport",
+      "status": "offdevice-only",
+      "evidence": "h9-legacy-transport.log",
+      "notes": "49/49 off-device; physical targeted run not executed"
+    }
+  ],
+  "netlink_attributes": {
+    "supported": [
+      "SEG6_LOCAL_NH6",
+      "SEG6_LOCAL_TABLE",
+      "SEG6_LOCAL_SRH",
+      "SEG6_LOCAL_OIF (silently ignored for End.X)"
+    ],
+    "unsupported": [
+      "SEG6_LOCAL_VRFTABLE",
+      "SEG6_LOCAL_FLAVORS",
+      "End.DT4/End.DT46 action set"
+    ],
+    "acknowledgement_is_not_proof": true
+  },
+  "silent_ignores": [
+    "FRR uDT6 NEXT_CSID flavor: netlink accepted, kernel installs classic End.DT6",
+    "FRR End.X OIF attribute: accepted, not used by 4.14.54 End.X"
+  ],
+  "blocked": [
+    "RFC 9252 per-VRF BGP SRv6 service SID on the frozen kernel without VRF/End.DT46",
+    "Full VRF/tenant multi-service isolation on the frozen kernel"
+  ],
+  "h7_continuation_observations": {
+    "modern_kernel_vrf_end_dt46": {
+      "status": "supported",
+      "evidence": "disposable container probe; VRF strict mode + SO_BINDTODEVICE receiver",
+      "notes": "End.DT46 vrftable 300 dev vrf300 decapsulated and delivered"
+    },
+    "modern_kernel_table_end_dt6_without_vrf": {
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-modern-rfc9252.log; manifests/h7/evidence/h9-option-c-global-table.log",
+      "notes": "table main without a VRF is demonstrated by Option C; table 100/200 with a VRF is demonstrated by the modern reference; the earlier probe lacked the receive gate/routes"
+    },
+    "legacy_frr_installed_classic_end_dt6": {
+      "status": "supported",
+      "evidence": "H7-B ownership qualification",
+      "notes": "uDT6 flavor installed as classic End.DT6, proto 196, dev sr0"
+    },
+    "frr_vpnv6_service_sid_control_plane": {
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-modern-rfc9252.log",
+      "notes": "per-VRF sid vpn export auto + export vpn + RD/RT; address-family ipv6 vpn; dynamic import and End.DT6 table 100/200; two overlapping-prefix services; restart"
+    },
+    "legacy_transport_without_vrf": {
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-legacy-transport.log",
+      "notes": "Malta 4.14.54 transit; transparent SRv6, End, End.X, dynamic locator reachability and end-to-end VPNv6; no VRF devices"
+    },
+    "legacy_frr_static_end_dt6_physical": {
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-physical-option-a.log",
+      "notes": "FRR static uDT6 installed classic End.DT6 table 254 dev sr0 proto 196 with the qualified module; packet delivery verified"
+    },
+    "bgp_locator_physical_option_a": {
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-physical-option-a.log",
+      "notes": "46/46 PASS; isolated FRR pathspace, native/FRR coexistence, delivery over learned locator, restart, boundary and restoration"
+    },
+    "physical_boundary": {
+      "status": "supported",
+      "evidence": "manifests/h7/evidence/h9-physical-boundary.log",
+      "notes": "26/26 PASS; trusted delivery, untrusted containment, aggregate limit, fail-closed withdraw, conflict scan, restoration"
+    },
+    "legacy_frr_global_table_service_sid": {
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-option-c-global-table.log",
+      "notes": "sid export auto in global IPv6 unicast; End.DT6 table main; neighbor encapsulation-srv6; dynamic peer ingress encapsulation; single global service namespace, not VPNv6"
+    },
+    "seg6_local_receive_minimum": {
+      "status": "source-level-established",
+      "evidence": "vendor net/ipv6/exthdrs.c ipv6_srh_rcv; H7 physical boundary 26/26",
+      "notes": "in-kernel ipv6_srh_rcv uses min(all.seg6_enabled, ingress.seg6_enabled); the qualified out-of-tree module executes local End/End.X in the Malta run with only the ingress interfaces at 1 and all at its default 0; exact physical module minimum not isolated; route-driven LWT and ordinary transit do not use the gate"
+    },
+    "frr_startup_lifecycle": {
+      "status": "supported-off-device",
+      "evidence": "manifests/h7/evidence/h9-frr-lifecycle-lab.log",
+      "notes": "resource gate, sequential readiness, per-daemon measurement, management checks, rollback and local watchdog; 23/23 PASS"
+    },
+    "production_baseline_change": {
+      "status": "observed-not-by-this-session",
+      "evidence": "docs/phase-h7/production-baseline-change.md",
+      "notes": "config hash changed from 92aaf640... to de58ca99... at 2026-12-04T04:47:30Z; physical mutation stopped; old physical verdicts remain scoped to the old baseline"
+    }
+  }
+}

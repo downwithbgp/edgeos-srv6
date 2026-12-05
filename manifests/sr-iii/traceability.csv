@@ -1,0 +1,57 @@
+requirement_id,gate,requirement,test_id,test_artifact,status,evidence,notes
+A1,none,SR-III branch from exact SR-II HEAD,audit-01,docs/phase-sr-iii/baseline-audit.md,PASS,docs/phase-sr-iii/baseline-audit.md,a06f2a3
+A2,none,Reproduce SR-II build and runtime,audit-02,docs/phase-sr-iii/baseline-audit.md,PASS,manifests/sr-iii/evidence/sr-ii-baseline-reproduction.log,19/19 reproduced
+A3,none,Audit harness false positives,audit-03,docs/phase-sr-iii/baseline-audit.md,PASS,docs/phase-sr-iii/baseline-audit.md,10 findings
+A4,none,Artifact/source hash correspondence,audit-04,docs/phase-sr-iii/baseline-audit.md,PASS,docs/phase-sr-iii/baseline-audit.md,rebuild matches 44c0e
+B1,G3b,Stock-core threat model,sec-01,docs/phase-sr-iii/threat-model.md,PASS,docs/phase-sr-iii/threat-model.md,CVE and adversary model
+B2,G3b,CVE/backport review,sec-02,docs/phase-sr-iii/backport-ledger.md,PASS,docs/phase-sr-iii/backport-ledger.md,CVE-2026-72400 not 4.14
+B3,G12,Strategy B feasibility,sec-03,docs/phase-sr-iii/strategy-b-feasibility.md,PASS,docs/phase-sr-iii/strategy-b-feasibility.md,assessment only
+C1,G7,KASAN kernel,inst-01,manifests/sr-iii/artifacts.json,PASS,manifests/sr-iii/evidence/kernel-kasan-build.log,8f7ed5f6
+C2,G7,lockdep/PROVE_RCU/debug kernel,inst-02,manifests/sr-iii/artifacts.json,PASS,manifests/sr-iii/evidence/kernel-debug-build.log,586f3acc
+C3,G7,kmemleak/slab/fault facilities,inst-03,manifests/sr-iii/artifacts.json,PASS,manifests/sr-iii/evidence/kernel-debug-build.log,facilities enabled
+C4,G7,Partial init rollback,life-01,test/sr-iii/lifecycle.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,conflict helper
+C5,G7,Registration conflicts,life-02,test/sr-iii/lifecycle.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,SEG6/SEG6LOCAL
+C6,G7,Unload refusal,life-03,test/sr-iii/lifecycle.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,active route
+C7,G7,Repeated load/unload,life-04,test/sr-iii/lifecycle.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,20 cycles
+C8,G7,Concurrency/fault injection,life-05,test/sr-iii/lifecycle.sh,NOT TESTED,,deferred
+C9,G7,Netns teardown/device removal,life-06,test/sr-iii/lifecycle.sh,NOT TESTED,,deferred
+D1,G4,SRv6 encap forwarding,fwd-01,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,encap
+D2,G4,End forwarding,fwd-02,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,End
+D3,G4,End.X forwarding,fwd-03,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,End.X
+D4,G4,End.T forwarding,fwd-04,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,End.T
+D5,G4,End.DX6 forwarding,fwd-05,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,End.DX6
+D6,G4,End.DT6 table forwarding,fwd-06,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,table 100
+D7,G4,Multi-segment path,fwd-07,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,two segments
+D8,G4,SRH/SL transitions,fwd-08,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,1->0
+D9,G4,TC/hop-limit behavior,fwd-09,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,tc=46 hlim=64
+D10,G4,PMTUD/fragmentation/headroom,fwd-10,test/sr-iii/functional.sh,NOT TESTED,,deferred
+D11,G4,Negative forwarding cases,fwd-11,test/sr-iii/functional.sh,PASS,manifests/sr-iii/evidence/qemu-kasan-functional-2.log,route/nh/attrs/hlim
+D12,G4,Behavior support matrix,fwd-12,docs/phase-sr-iii/functional-forwarding.md,PASS,docs/phase-sr-iii/functional-forwarding.md,matrix
+E1,G5,Connected legacy/modern topology,interop-01,docs/phase-sr-iii/interoperability.md,BLOCKED,docs/phase-sr-iii/interoperability.md,no harness
+E2,G5,Bidirectional traffic,interop-02,docs/phase-sr-iii/interoperability.md,BLOCKED,docs/phase-sr-iii/interoperability.md,no harness
+E3,G5,Multi-segment both directions,interop-03,docs/phase-sr-iii/interoperability.md,BLOCKED,docs/phase-sr-iii/interoperability.md,no harness
+E4,G5,Route/MTU/recovery,interop-04,docs/phase-sr-iii/interoperability.md,BLOCKED,docs/phase-sr-iii/interoperability.md,no harness
+E5,G5,Independent service tables,interop-05,docs/phase-sr-iii/interoperability.md,BLOCKED,docs/phase-sr-iii/interoperability.md,no harness
+F1,G8,Netfilter traversal,net-01,docs/phase-sr-iii/netfilter-report.md,BLOCKED,docs/phase-sr-iii/netfilter-report.md,no runtime
+F2,G8,Ip6tables enforcement,net-02,docs/phase-sr-iii/netfilter-report.md,BLOCKED,docs/phase-sr-iii/netfilter-report.md,no runtime
+F3,G8,Unauthorized SID/inner policy,net-03,docs/phase-sr-iii/netfilter-report.md,BLOCKED,docs/phase-sr-iii/netfilter-report.md,no runtime
+F4,G8,Netfilter assessment,net-04,docs/phase-sr-iii/netfilter-report.md,PASS,docs/phase-sr-iii/netfilter-report.md,build-only assessment
+G1,G10,Malta kernel,malta-01,docs/phase-sr-iii/mips-malta.md,BLOCKED,docs/phase-sr-iii/mips-malta.md,not built
+G2,G10,Malta module,malta-02,docs/phase-sr-iii/mips-malta.md,BLOCKED,docs/phase-sr-iii/mips-malta.md,not built
+G3,G10,Malta runtime,malta-03,docs/phase-sr-iii/mips-malta.md,BLOCKED,docs/phase-sr-iii/mips-malta.md,not run
+G4,G10,ABI differences,malta-04,docs/phase-sr-iii/mips-malta.md,BLOCKED,docs/phase-sr-iii/mips-malta.md,not measured
+H1,G9,FRR build/provenance,frr-01,docs/phase-sr-iii/frr-compatibility.md,BLOCKED,docs/phase-sr-iii/frr-compatibility.md,not built
+H2,G9,F1 Zebra dataplane,frr-02,docs/phase-sr-iii/frr-compatibility.md,BLOCKED,docs/phase-sr-iii/frr-compatibility.md,not run
+H3,G9,F2 SID lifecycle,frr-03,docs/phase-sr-iii/frr-compatibility.md,BLOCKED,docs/phase-sr-iii/frr-compatibility.md,not run
+H4,G9,End.X OIF handling,frr-04,docs/phase-sr-iii/frr-compatibility.md,BLOCKED,docs/phase-sr-iii/frr-compatibility.md,not run
+I1,G6,Overlapping/empty tables,iso-01,test/sr-iii/isolation.sh,NOT TESTED,,suite not run
+I2,G6,Main-table fallback,iso-02,test/sr-iii/isolation.sh,NOT TESTED,,suite not run
+I3,G6,Identical SIDs/teardown,iso-03,test/sr-iii/isolation.sh,NOT TESTED,,suite not run
+I4,G11,Stock regressions,reg-01,test/sr-iii/regression.sh,NOT TESTED,,suite not run
+J1,G1,Reproducible SR-III build,gate-01,manifests/sr-iii/artifacts.json,PASS,manifests/sr-iii/evidence/kernel-kasan-build.log,x86-64 builds
+J2,G2,Vendor ABI,gate-02,manifests/sr-ii/artifacts.json,PASS,manifests/sr-ii/artifacts.json,SR-II MIPS
+J3,G3a,Module backports,gate-03,docs/phase-sr-iii/backport-ledger.md,PASS,docs/phase-sr-iii/backport-ledger.md,module scope
+J4,G3b,Complete security posture,gate-04,docs/phase-sr-iii/threat-model.md,BLOCKED,docs/phase-sr-iii/threat-model.md,stock core/netfilter
+J5,G12,Residual security,gate-05,docs/architecture/ADR-0003-security-and-runtime-qualification.md,FAIL,docs/architecture/ADR-0003-security-and-runtime-qualification.md,no waiver
+K1,none,Independent review,review-01,docs/phase-sr-iii/review.md,PASS,docs/phase-sr-iii/review.md,substantive findings fixed/deferred
+K2,none,ADR-0003 decision,adr-01,docs/architecture/ADR-0003-security-and-runtime-qualification.md,PASS,docs/architecture/ADR-0003-security-and-runtime-qualification.md,option 1

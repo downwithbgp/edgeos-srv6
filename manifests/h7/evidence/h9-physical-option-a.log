@@ -1,0 +1,103 @@
+=== PREFLIGHT ===
+PASS: qualified module identity
+PASS: FRR 10.7.1 runtime tree present
+PASS: host root access (0)
+PASS: router root and kernel
+PASS: production configuration baseline
+PASS: router resource gate (>=100 MB available, load <= 2.0) (avail=132316kB load=1.77)
+PASS: no experiment state before mutation (['0', '0', '0', '0', '0', '0'])
+PASS: isolated FRR peer image present (evpn-frr-lab:10.7.1)
+PASS: vendor BGP listener present and left alone (LISTEN      0      5      0.0.0.0:179                0.0.0.0:*                   users:(("bgpd",pid=1224,fd=9)))
+=== STAGE ===
+RUNTIME_TAR_SHA256 23e1c25920901267f7b54a4da28ea20e1f08df91b60dbc33757cf8b1898ce2a7
+PASS: staged module identity
+PASS: isolated FRR runtime staged (/tmp/h7opt/root/usr/lib/edgeos-frr | zebra version 10.7.1)
+=== ISOLATED FRR ACTIVATION ===
+PASS: mgmtd/zebra/staticd/bgpd registered ( mgmtd zebra bgpd staticd | FRRouting 10.7.1 (EdgeRouter-X-5-Port) on Linux(4.14.54-UBNT).)
+PASS: FRR locator present (-------------------- ------- ------------------------ ------- | h7frr                      1 2001:db8:9001:500::/64   Up)
+=== DYNAMIC LOCATOR (isolated BGP peer) ===
+PASS: isolated BGP peer started (1887f871c55d98db797e481d8412f204f5c1015642a6bd6c632bd8c84dda125c)
+BGP_ROUTE 2001:db8:9001:400::/64 via fd42:900::2 dev vxlan900 proto 186 metric 20 pref medium
+PASS: dynamic locator in the kernel FIB (2001:db8:9001:400::/64 via fd42:900::2 dev vxlan900 proto 186 metric 20 pref medium)
+BGP_SUMMARY
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 1
+RIB entries 1, using 88 bytes of memory
+Peers 1, using 22 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+fd42:900::2     4      65002         5         5        1    0    0 00:00:04            1        1 N/A
+
+Total number of neighbors 1
+PASS: BGP session established and receiving the locator
+=== NATIVE/FRR COEXISTENCE ===
+PASS: native 0.1.8 packages installed inertly
+NATIVE_SID 2001:db8:9001:300::1  encap seg6local action End.DT6 table 300 dev h7nat0 proto 99 metric 1024 pref medium
+2001:db8:5000::/64  encap seg6 mode encap segs 1 [ 2001:db8:9001:400::1 ] dev vxlan900 proto 99 src fd42:900::1 metric 1024 pref medium
+PASS: native proto-99 SID installed (2001:db8:9001:300::1  encap seg6local action End.DT6 table 300 dev h7nat0 proto 99 metric 1024 pref medium
+2001:db8:5000::/64  encap seg6 mode encap segs 1 [ 2001:db8:9001:400::1 ] dev vxlan900 proto 99 src fd42:900::1 metric 1024 pref medium)
+PASS: disjoint locator domains
+=== HOST SRv6 ENDPOINT ===
+PASS: host far-end End.DT6 SID installed
+PASS: host receiver started
+=== SRv6 DELIVERY OVER THE DYNAMIC LOCATOR ===
+PASS: bidirectional packet path delivers through both SIDs (rx_delta=3)
+PATH_COUNTERS
+Chain PREROUTING (policy ACCEPT 9994 packets, 4177K bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+29981   11M VYATTA_FW_IN_HOOK  all      *      *       ::/0                 ::/0                
+2001:db8:9001:400::/64 via fd42:900::2 dev vxlan900 proto 186 metric 20 pref medium
+=== LOCATOR WITHDRAWAL / RESTORATION ===
+PASS: locator withdrawal removes the kernel FIB route
+PASS: non-delivery after withdrawal (rx=0)
+PASS: locator restoration reinstalls the FIB route (2001:db8:9001:400::/64 via fd42:900::2 dev vxlan900 proto 186 metric 20 pref medium)
+PASS: delivery recovers after restoration (rx=3)
+=== bgpd RESTART FROM PERSISTED CONFIG ===
+PERSISTED
+-rw-------    1 root     root           558 Dec  4 03:36 /usr/lib/edgeos-frr/10.7.1/etc/frr/h7/frr.conf
+92aaf640142ec42bf39f5debb57350b3bd75091d47f471c0ceedc4c8b6c174cd  /config/config.boot
+PASS: write memory stays in the isolated pathspace
+RESTART
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 1
+RIB entries 1, using 88 bytes of memory
+Peers 1, using 22 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+fd42:900::2     4      65002         6         6        1    0    0 00:00:07            1        1 N/A
+
+Total number of neighbors 1
+2001:db8:9001:400::/64 via fd42:900::2 dev vxlan900 proto 186 metric 20 pref medium
+PASS: session reconverges after restart (0    0 00:00:07            1        1 N/A |  | Total number of neighbors 1 | 2001:db8:9001:400::/64 via fd42:900::2 dev vxlan900 proto 186 metric 20 pref medium)
+PASS: FIB route returns after restart
+PASS: SRv6 delivery after restart (rx=3)
+PASS: production configuration unchanged by restart
+=== FRR-DOMAIN BOUNDARY AND AGGREGATE LIMIT ===
+BOUNDARY_INSTALL {
+  "ok": true,
+  "findings": []
+}
+PASS: FRR-domain boundary installs and verifies
+FRR_SID 2001:db8:9001:500:1::  encap seg6local action End.DT6 table 254 dev sr0 proto 196 metric 20 pref medium
+PASS: FRR static SID installed after protection (2001:db8:9001:500:1::  encap seg6local action End.DT6 table 254 dev sr0 proto 196 metric 20 pref medium)
+PASS: FRR static SID anchored on a usable device (2001:db8:9001:500:1::  encap seg6local action End.DT6 table 254 dev sr0 proto 196 metric 20 pref medium)
+PASS: native proto-99 and FRR proto-196 SIDs coexist
+PASS: trusted source delivered through the FRR SID (rx=1)
+PASS: untrusted source contained (rx_delta=0)
+LIMIT_COUNTERS
+Chain H7-FRR-LIMIT (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    9  1109 RETURN     all      *      *       ::/0                 ::/0                 limit: avg 20/sec burst 8 /* h7-frr-owned */
+   32  3966 DROP       all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+PASS: aggregate limiter counts more than the burst
+PASS: withdraw refuses while the SID is installed
+PASS: conflict scan reports unregistered FRR-domain state
+OVERLAP h7-frr: FRR locator 2001:db8:9001:300::/64 overlaps native locator 2001:db8:9001:300::1/128
+PASS: overlapping ownership is refused before mutation
+PASS: the existing boundary is still intact
+PASS: withdraw removes protection after the SID is gone
+=== CLEANUP AND RESTORATION ===
+PASS: production configuration restored
+PASS: no experiment state remains (['0', '0', '0', '0', '0', '0'])
+PASS: vendor BGP still running on 179 (LISTEN      0      5      0.0.0.0:179                0.0.0.0:*                   users:(("bgpd",pid=1224,fd=9)))
+H7OPTA_RESULT pass=46 fail=0

@@ -1,0 +1,39 @@
+# H4-R1 single-packet disposition trace (excerpts)
+
+These are excerpts from the diagnostic trace runs behind
+[`root-cause.md`](../../docs/phase-h4/root-cause.md). The original 37/27 rehearsal
+log is preserved in git history; the committed rehearsal logs are the final
+92-pass runs. The trace run is off-device and uses only documentation prefixes.
+
+## Pre-fix policy (the original defect)
+
+```
+send: SENT 7 bytes to 2001:db8:4000::21 port 5601 marker=h4-dbg2
+guest h4e1i capture: INNER_IPV6 src=2001:db8:4000::13 dst=2001:db8:4000::21 nexthdr=17
+                     INNER_UDP sport=... dport=5601 ...
+mangle PREROUTING h4-service-return: 1 packet / 55 bytes
+filter FORWARD h4-svc1-drop: 1 packet / 119 bytes   (55 inner + 40 outer + 24 SRH)
+guest eth0 capture: empty
+h4j0 mangle allow counter: 0->0
+lab h4j0u capture: no matching frame
+```
+
+The 119-byte FORWARD counter is the kernel-encapsulated outer packet; the
+service-egress catch-all in filter FORWARD dropped it after the seg6 input
+redirect.
+
+## Post-fix policy
+
+```
+kernel-generated C control: RECEIVED 6 bytes from 2001:db8:4000::21 port ...: h4-t6c
+guest h4-inner-svc1: 1->2 (post-decap FORWARD on the real ingress eth0)
+H4-E service-egress out/drop counters exercised:
+  h4-svc-out-h4e1i > 0
+  h4-svc-drop-h4e1i incremented for a non-service global destination
+H4-B/H4-C outer SRH and inner captures present; h4j0 allow counters increment
+```
+
+The two final clean rehearsals pass at 92 pass / 0 fail / 4 classified
+observations each. The four observations are two raw-injection `UNSUPPORTED`
+tool limitations, one `NATIVE_REJECTION` and one `NOT_QUALIFIED`
+extension-header case; none is a security PASS.

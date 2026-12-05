@@ -1,0 +1,41 @@
+H7 minimal SRv6 receive matrix
+host_kernel=6.8.0-149-generic
+prior={"all": "0", "default": "0", "ingress": "0", "enabled_interfaces": []}
+BOUNDARY_INSTALL {
+  "ok": true,
+  "findings": []
+}
+PASS: protection installs before receive processing is enabled
+=== control: no SID installed ===
+PASS: control: no delivery before the SID is installed (rx_delta=0)
+PASS: SID installed as End.DT6 table 300 (2001:db8:9001:600::1  encap seg6local action End.DT6 table 300 dev h7svc0 metric 1024 pref medium)
+=== case A-global0-ingress0: all=0 ingress=0 expect=measurement ===
+enabled interfaces: []
+PASS: A-global0-ingress0: measured delivered=True (rx_delta=1)
+=== case B-global0-ingress1: all=0 ingress=1 expect=measurement ===
+enabled interfaces: ['/proc/sys/net/ipv6/conf/vxlan900/seg6_enabled']
+PASS: B-global0-ingress1: measured delivered=True (rx_delta=1)
+=== case C-global1-ingress0: all=1 ingress=0 expect=measurement ===
+enabled interfaces: []
+PASS: C-global1-ingress0: measured delivered=True (rx_delta=1)
+=== case D-global1-ingress1: all=1 ingress=1 expect=delivery ===
+enabled interfaces: ['/proc/sys/net/ipv6/conf/vxlan900/seg6_enabled']
+PASS: D-global1-ingress1: receive processing works (rx_delta=1)
+=== case E-restored-0-0: all=0 ingress=0 expect=measurement ===
+enabled interfaces: []
+PASS: E-restored-0-0: measured delivered=True (rx_delta=1)
+=== measured module gate classification ===
+A-global0-ingress0 delivered=True
+B-global0-ingress1 delivered=True
+C-global1-ingress0 delivered=True
+D-global1-ingress1 delivered=True
+E-restored-0-0 delivered=True
+module executes the local End.DT6 action with both seg6_enabled knobs at 0; the in-kernel min() gate does not apply to the out-of-tree module
+the module's exposure is controlled by the installed FRR-domain boundary, not by seg6_enabled
+=== control: untrusted source ===
+PASS: untrusted source contained by the installed boundary (rx_delta=0)
+note: transparent transit, End and End.X are qualified in the physical legacy-transport campaign
+PASS: production configuration hash unchanged (de58ca9955423d733c7d5a84f8f80f1c73751e66191c6bab4947fc681089a2cc  /config/config.boot)
+PASS: no experiment forwarding, module or chains remain (['0', '0', '0', '0'])
+PASS: seg6_enabled values restored exactly (['0', '0', '0'])
+H7RECV_RESULT pass=22 fail=0

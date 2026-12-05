@@ -1,0 +1,58 @@
+H8-III fix (2026-12-04T21:48:04Z)
+host=jayne kernel=6.8.0-149-generic
+D2_GUARD=BUSY: RECOVERY:D2-RECOVERY-REQUIRED
+Correction: constrain the inner MTU at the sender-facing link
+=== PROBE BEFORE_FIX (-s 1400) ===
+PING BEFORE_FIX
+PING 2001:db8:100::1 (2001:db8:100::1) 1400 data bytes
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+ACCOUNTING BEFORE_FIX app=1400 icmpv6_payload=1408 inner_ipv6=1448 outer_ipv6=1512 overhead=64
+COUNTER_DELTA BEFORE_FIX h8pmtud-a-gwb Icmp6InPktTooBigs+1 Icmp6OutErrors+0 Icmp6OutPktTooBigs+1 Ip6FragCreates+0 Ip6FragFails+1 Ip6OutNoRoutes+0
+CAPTURE BEFORE_FIX h8pmtud-a-gwb
+21:48:12.412146 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 208) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb8d -> 0x29cb!] 0*- [0q] 4/0/0 USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e, e.0.a.d.6.2.e.f.f.f.2.5.8.f.0.b.0.0.0.0.0.0.0.0.0.0.0.0.0.8.e.f.ip6.arpa. (Cache flush) PTR jayne.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0 (200)
+21:48:13.714220 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 173) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb6a -> 0xee74!] 0*- [0q] 5/0/0 _services._dns-sd._udp.local. PTR _afpovertcp._tcp.local., _afpovertcp._tcp.local. PTR USBMIDI9 Dev._afpovertcp._tcp.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0, jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e (165)
+21:48:14.435526 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 208) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb8d -> 0x29cb!] 0*- [0q] 4/0/0 USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e, e.0.a.d.6.2.e.f.f.f.2.5.8.f.0.b.0.0.0.0.0.0.0.0.0.0.0.0.0.8.e.f.ip6.arpa. (Cache flush) PTR jayne.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0 (200)
+FLAGS BEFORE_FIX delivered=False ptb_client=False outer_emitted_at_headend=True
+INNER_MTU_SET client=1436 gateway=1436
+=== PROBE AFTER_FIX_OVERSIZE (-s 1400) ===
+PING AFTER_FIX_OVERSIZE
+PING 2001:db8:100::1 (2001:db8:100::1) 1400 data bytes
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+
+ping6: local error: message too long, mtu: 1436
+ACCOUNTING AFTER_FIX_OVERSIZE app=1400 icmpv6_payload=1408 inner_ipv6=1448 outer_ipv6=1512 overhead=64
+COUNTER_DELTA AFTER_FIX_OVERSIZE h8pmtud-a-gwb Icmp6InPktTooBigs+0 Icmp6OutErrors+0 Icmp6OutPktTooBigs+0 Ip6FragCreates+0 Ip6FragFails+0 Ip6OutNoRoutes+0
+CAPTURE AFTER_FIX_OVERSIZE h8pmtud-a-gwb
+21:48:12.412146 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 208) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb8d -> 0x29cb!] 0*- [0q] 4/0/0 USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e, e.0.a.d.6.2.e.f.f.f.2.5.8.f.0.b.0.0.0.0.0.0.0.0.0.0.0.0.0.8.e.f.ip6.arpa. (Cache flush) PTR jayne.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0 (200)
+21:48:13.714220 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 173) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb6a -> 0xee74!] 0*- [0q] 5/0/0 _services._dns-sd._udp.local. PTR _afpovertcp._tcp.local., _afpovertcp._tcp.local. PTR USBMIDI9 Dev._afpovertcp._tcp.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0, jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e (165)
+21:48:14.435526 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 208) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb8d -> 0x29cb!] 0*- [0q] 4/0/0 USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e, e.0.a.d.6.2.e.f.f.f.2.5.8.f.0.b.0.0.0.0.0.0.0.0.0.0.0.0.0.8.e.f.ip6.arpa. (Cache flush) PTR jayne.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0 (200)
+FLAGS AFTER_FIX_OVERSIZE delivered=False ptb_client=False outer_emitted_at_headend=True
+=== PROBE AFTER_FIX_FITTING (-s 1300) ===
+PING AFTER_FIX_FITTING
+PING 2001:db8:100::1 (2001:db8:100::1) 1300 data bytes
+1308 bytes from 2001:db8:100::1: icmp_seq=1 ttl=63 time=0.466 ms
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.466/0.466/0.466/0.000 ms
+ACCOUNTING AFTER_FIX_FITTING app=1300 icmpv6_payload=1308 inner_ipv6=1348 outer_ipv6=1412 overhead=64
+COUNTER_DELTA AFTER_FIX_FITTING h8pmtud-a-gwb Icmp6InPktTooBigs+0 Icmp6OutErrors+0 Icmp6OutPktTooBigs+0 Ip6FragCreates+0 Ip6FragFails+0 Ip6OutNoRoutes+0
+CAPTURE AFTER_FIX_FITTING h8pmtud-a-gwb
+21:48:12.412146 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 208) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb8d -> 0x29cb!] 0*- [0q] 4/0/0 USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e, e.0.a.d.6.2.e.f.f.f.2.5.8.f.0.b.0.0.0.0.0.0.0.0.0.0.0.0.0.8.e.f.ip6.arpa. (Cache flush) PTR jayne.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0 (200)
+21:48:13.714220 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 173) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb6a -> 0xee74!] 0*- [0q] 5/0/0 _services._dns-sd._udp.local. PTR _afpovertcp._tcp.local., _afpovertcp._tcp.local. PTR USBMIDI9 Dev._afpovertcp._tcp.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0, jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e (165)
+21:48:14.435526 IP6 (flowlabel 0x0c75d, hlim 255, next-header UDP (17) payload length: 208) fe80::b0f8:52ff:fe26:da0e.5353 > ff02::fb.5353: [bad udp cksum 0xdb8d -> 0x29cb!] 0*- [0q] 4/0/0 USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) TXT "", jayne.local. (Cache flush) AAAA fe80::b0f8:52ff:fe26:da0e, e.0.a.d.6.2.e.f.f.f.2.5.8.f.0.b.0.0.0.0.0.0.0.0.0.0.0.0.0.8.e.f.ip6.arpa. (Cache flush) PTR jayne.local., USBMIDI9 Dev._afpovertcp._tcp.local. (Cache flush) SRV jayne.local.:548 0 0 (200)
+FLAGS AFTER_FIX_FITTING delivered=True ptb_client=False outer_emitted_at_headend=True
+=== CLASSIFICATION ===
+PASS: before the correction the oversized probe is black-holed at the headend with no error at the sender (Icmp6InPktTooBigs+1 Icmp6OutErrors+0 Icmp6OutPktTooBigs+1 Ip6FragCreates+0 Ip6FragFails+1 Ip6OutNoRoutes+0)
+PASS: after the correction the oversized probe still does not deliver
+PASS: after the correction the sender is told locally, not black-holed (the inner MTU is visible to the sender) (PING 2001:db8:100::1 (2001:db8:100::1) 1400 data bytes
+
+--- 2001:db8:100::1 ping statistics ---
+1 packets transmitted, 0)
+PASS: after the correction the headend no longer silently drops an oversized encapsulated packet (Icmp6InPktTooBigs+0 Icmp6OutErrors+0 Icmp6OutPktTooBigs+0 Ip6FragCreates+0 Ip6FragFails+0 Ip6OutNoRoutes+0)
+PASS: a probe below the corrected inner MTU delivers again
+H8III_FIX_RESULT pass=5 fail=0

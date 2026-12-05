@@ -1,0 +1,36 @@
+H7-P shared-runtime coexistence lab (2026-12-04T13:32:17Z)
+image=evpn-frr-lab:10.7.1
+RUNTIME_MANIFEST package-version=10.7.1+edgeos3.0.1.e50-1 frr-version=10.7.1 target-profile=er-x-edgeos3.0.1-4.14.54-UBNT-mipsel architecture=mipsel daemons=mgmtd,zebra,bgpd,staticd
+EVPN_RUNTIME_DEPENDENCY 10.7.1+edgeos3.0.1.e50-1
+PASS: the shared runtime manifest is the EVPN-pinned version (10.7.1+edgeos3.0.1.e50-1)
+PASS: the runtime is the qualified FRR 10.7.1 build (10.7.1)
+PASS: the runtime payload carries the lifecycle hold tool (/home/vadim/edgeos-srv6/.work/sr-iv-b/malta-frr-runtime/usr/lib/edgeos-frr/10.7.1/bin/edgeos-frr-runtime-hold)
+HOLD_SHA256 e1367e43dede78826b31b0e2d13175d10903aa856295a96fc0313278058a3cea
+PASS: coexistence container started (fb478e2eb1f7e7f255a729e6698c8bd3477191116874d799f4e2c8aa80376a87)
+H7_DAEMONS
+mgmtd zebra bgpd staticd
+EVPN_DAEMONS
+mgmtd zebra bgpd
+PASS: h7 pathspace has its four daemons (mgmtd zebra bgpd staticd)
+PASS: evpn0 pathspace has its three daemons (mgmtd zebra bgpd)
+PASS: the pathspaces have separate running configurations
+LISTENERS
+0.0.0.0:1179
+0.0.0.0:1180
+[::]:1179
+[::]:1180
+PASS: the two BGP listeners are separate and no vendor port is bound
+PIDS
+/run/frr/evpn0/bgpd.pid
+/run/frr/evpn0/mgmtd.pid
+/run/frr/evpn0/zebra.pid
+/run/frr/h7/bgpd.pid
+/run/frr/h7/mgmtd.pid
+/run/frr/h7/staticd.pid
+/run/frr/h7/zebra.pid
+PASS: pid files live in separate pathspace directories
+RSS_KB h7=41536, evpn0=34836
+PASS: both instances report a measurable RSS (76372)
+COMBINED_GATE_KB h7=41536 evpn0=34836 combined=76372 gate_h7_plus_margin=71536
+PASS: the EVPN set fits beside the measured H7 envelope (34836)
+H7COEXISTENCE_RESULT pass=11 fail=0

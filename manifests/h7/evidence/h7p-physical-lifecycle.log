@@ -1,0 +1,143 @@
+H7-P physical FRR lifecycle (2026-12-04T12:21:46Z)
+host_kernel=6.8.0-149-generic
+image=evpn-frr-lab:10.7.1
+=== PREFLIGHT ===
+PASS: qualified module identity
+PASS: qualified FRR runtime tree present
+PASS: isolated FRR peer image present (evpn-frr-lab:10.7.1)
+PASS: router root and frozen kernel
+PASS: production configuration baseline (de58ca9955423d733c7d5a84f8f80f1c73751e66191c6bab4947fc681089a2cc  /config/config.boot)
+PASS: no experiment state before mutation (['0', '0', '0', '0', '0', '0'])
+PASS: management listeners present (2)
+PASS: vendor BGP listener present and left alone (LISTEN      0      5      0.0.0.0:179                0.0.0.0:*                   users:(("bgpd",pid=1224,fd=9)))
+MEASURE {"load1": 2.19, "mem_available_kb": 114312, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "pre-staging", "tmp_avail_kb": 126044}
+PASS: router resource gate (pre-staging) (avail=114312 load=2.19)
+=== STAGE ===
+RUNTIME_TAR_SHA256 23e1c25920901267f7b54a4da28ea20e1f08df91b60dbc33757cf8b1898ce2a7
+PASS: staged module identity (25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32  /tmp/h7life/srv6_core.ko
+19452)
+PASS: runtime extracted and linked
+PASS: staged FRR is 10.7.1 (bgpd version 10.7.1)
+PASS: qualified module loaded before the daemon set (1)
+MEASURE {"load1": 2.28, "mem_available_kb": 114200, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-staging", "tmp_avail_kb": 126044}
+PASS: post-staging resources available (avail=114200)
+=== GUARD START ===
+PASS: guard process started (18831)
+PASS: guard reached running state (running)
+GUARD_METRICS
+pre-start-mgmtd resources mem_available_kb=113064 load1=2.28 tmp_avail_kb=126044
+start mgmtd pid=18873 rss_kb=7080 vsize_kb=11796 threads=1
+ready mgmtd pid=18873 rss_kb=7080 vsize_kb=11928 threads=1
+post-ready-mgmtd resources mem_available_kb=110724 load1=2.34 tmp_avail_kb=126040
+pre-start-zebra resources mem_available_kb=110656 load1=2.34 tmp_avail_kb=126040
+start zebra pid=18953 rss_kb=9532 vsize_kb=40312 threads=4
+ready zebra pid=18953 rss_kb=9532 vsize_kb=40312 threads=4
+post-ready-zebra resources mem_available_kb=106908 load1=2.34 tmp_avail_kb=126036
+pre-start-staticd resources mem_available_kb=106940 load1=2.34 tmp_avail_kb=126036
+start staticd pid=19005 rss_kb=5072 vsize_kb=9396 threads=1
+ready staticd pid=19005 rss_kb=5072 vsize_kb=9552 threads=1
+post-ready-staticd resources mem_available_kb=103632 load1=2.34 tmp_avail_kb=126020
+pre-start-bgpd resources mem_available_kb=103496 load1=2.34 tmp_avail_kb=126020
+start bgpd pid=19117 rss_kb=10876 vsize_kb=44140 threads=4
+ready bgpd pid=19117 rss_kb=10876 vsize_kb=44140 threads=4
+post-ready-bgpd resources mem_available_kb=98792 load1=2.47 tmp_avail_kb=126028
+all-ready resources mem_available_kb=98716 load1=2.47 tmp_avail_kb=126028
+final mgmtd pid=18873 rss_kb=7080 vsize_kb=11928 threads=1
+final zebra pid=18953 rss_kb=9676 vsize_kb=77176 threads=8
+final staticd pid=19005 rss_kb=5072 vsize_kb=9552 threads=1
+final bgpd pid=19117 rss_kb=10876 vsize_kb=44140 threads=4
+MEASURE {"load1": 2.47, "mem_available_kb": 97376, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-start", "tmp_avail_kb": 126020}
+PASS: post-start resources above the derived running floor (avail=97376 floor=70000)
+PASS: all four daemons ready ( mgmtd zebra bgpd staticd)
+PASS: management listeners remain reachable after startup (2)
+=== CONFIGURATION REPLAY ===
+PASS: write memory stays in the isolated pathspace ( ownership may be incorrect, or write may fail.
+
+Building Configuration...
+Integrated configuration saved to /usr/lib/edgeos-frr/10.7.1/etc/frr/h7/frr.conf
+[OK])
+PASS: persisted configuration replays (28|staticd] sending configuration
+Waiting for children to finish applying config...
+[19412|mgmtd] done
+[19428|staticd] done
+[19413|zebra] done
+[19419|bgpd] done)
+MEASURE {"load1": 2.52, "mem_available_kb": 97292, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-config-replay", "tmp_avail_kb": 126020}
+PASS: post-replay memory above the derived running floor (avail=97292 floor=70000)
+=== ISOLATED BGP PEER ===
+PASS: isolated BGP peer started (d483db07daaee75fde71cfc639d062c516ff0db2f25f3fdd372e4e4831fd418a)
+BGP_SUMMARY
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 1
+RIB entries 1, using 88 bytes of memory
+Peers 1, using 22 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+fd42:900::2     4      65002         4         4        1    0    0 00:00:03            1        1 N/A
+
+Total number of neighbors 1
+PASS: BGP session established
+PASS: learned locator installed in the kernel FIB (2001:db8:9001:900::/64 via fd42:900::2 dev vxlan900 proto 186 metric 20 pref medium)
+MEASURE {"load1": 2.44, "mem_available_kb": 97596, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-bgp-establishment", "tmp_avail_kb": 126020}
+PASS: post-BGP memory above the derived running floor (avail=97596 floor=70000)
+PASS: production observation after BGP unchanged
+=== STEADY STATE ===
+MEASURE {"load1": 1.92, "mem_available_kb": 97436, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "steady-state", "tmp_avail_kb": 126020}
+PASS: steady-state memory above the derived running floor (avail=97436 floor=70000)
+PASS: management listeners remain reachable in steady state (2)
+STEADY_METRICS
+pre-start-mgmtd resources mem_available_kb=113064 load1=2.28 tmp_avail_kb=126044
+start mgmtd pid=18873 rss_kb=7080 vsize_kb=11796 threads=1
+ready mgmtd pid=18873 rss_kb=7080 vsize_kb=11928 threads=1
+post-ready-mgmtd resources mem_available_kb=110724 load1=2.34 tmp_avail_kb=126040
+pre-start-zebra resources mem_available_kb=110656 load1=2.34 tmp_avail_kb=126040
+start zebra pid=18953 rss_kb=9532 vsize_kb=40312 threads=4
+ready zebra pid=18953 rss_kb=9532 vsize_kb=40312 threads=4
+post-ready-zebra resources mem_available_kb=106908 load1=2.34 tmp_avail_kb=126036
+pre-start-staticd resources mem_available_kb=106940 load1=2.34 tmp_avail_kb=126036
+start staticd pid=19005 rss_kb=5072 vsize_kb=9396 threads=1
+ready staticd pid=19005 rss_kb=5072 vsize_kb=9552 threads=1
+post-ready-staticd resources mem_available_kb=103632 load1=2.34 tmp_avail_kb=126020
+pre-start-bgpd resources mem_available_kb=103496 load1=2.34 tmp_avail_kb=126020
+start bgpd pid=19117 rss_kb=10876 vsize_kb=44140 threads=4
+ready bgpd pid=19117 rss_kb=10876 vsize_kb=44140 threads=4
+post-ready-bgpd resources mem_available_kb=98792 load1=2.47 tmp_avail_kb=126028
+all-ready resources mem_available_kb=98716 load1=2.47 tmp_avail_kb=126028
+final mgmtd pid=18873 rss_kb=7080 vsize_kb=11928 threads=1
+final zebra pid=18953 rss_kb=9676 vsize_kb=77176 threads=8
+final staticd pid=19005 rss_kb=5072 vsize_kb=9552 threads=1
+final bgpd pid=19117 rss_kb=10876 vsize_kb=44140 threads=4
+=== DAEMON ADMISSION BUDGET ===
+observed_peak_rss_kb {"bgpd": 10876, "mgmtd": 7080, "staticd": 5072, "zebra": 9676}
+observed_total_peak_rss_kb 32704
+recommended_mem_available_floor_kb 62704 (observed 32704 + 30 MB margin)
+PASS: aggregate daemon RSS measured (32704)
+PASS: pre-start gate covers the observed set (gate=100000 recommended=62704)
+PASS: derived running floor covers the observed set (floor=70000 recommended=62704)
+=== LOCAL WATCHDOG TEST (no SSH dependency) ===
+PASS: guard pid recorded (18831)
+guard 18831 killed; waiting for the local watchdog
+WATCHDOG_LOG
+1796387042 WATCHDOG_TRIGGERED reason=stale-heartbeat age=17s
+1796387042 stopping pid=19117 from /run/edgeos-frr/h7/bgpd.pid
+1796387043 stopping pid=18873 from /run/edgeos-frr/h7/mgmtd.pid
+1796387045 stopping pid=19005 from /run/edgeos-frr/h7/staticd.pid
+1796387046 stopping pid=18953 from /run/edgeos-frr/h7/zebra.pid
+1796387047 running cleanup: sh /tmp/h7life/watchdog-cleanup.sh
+1796387047 watchdog cleanup done
+1796387047 WATCHDOG_EXIT
+PASS: watchdog triggered on stale heartbeat
+PASS: watchdog cleanup marker present
+PASS: watchdog stopped the experiment daemons
+PASS: watchdog removed the experiment runtime link (gone)
+PASS: watchdog unloaded the experiment module (0)
+MEASURE {"load1": 1.78, "mem_available_kb": 114140, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-watchdog", "tmp_avail_kb": 126044}
+PASS: router remains manageable after watchdog release (114140)
+=== CLEANUP AND RESTORATION ===
+MEASURE {"load1": 1.72, "mem_available_kb": 113524, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-teardown", "tmp_avail_kb": 126044}
+PASS: teardown returns memory (avail=113524)
+PASS: production configuration restored (de58ca9955423d733c7d5a84f8f80f1c73751e66191c6bab4947fc681089a2cc  /config/config.boot)
+PASS: no experiment state remains (['0', '0', '0', '0', '0'])
+PASS: vendor BGP still running on 179 (LISTEN      0      5      0.0.0.0:179                0.0.0.0:*                   users:(("bgpd",pid=1224,fd=9)))
+PASS: management listeners restored (2)
+H7LIFECYCLE_PHYSICAL_RESULT pass=44 fail=0

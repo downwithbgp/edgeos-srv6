@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4",
+  "mode": "physical",
+  "execution_head": "d95587805bb66e4237f650fd93df0473aae15bbd",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "changed": false
+  },
+  "harness": {
+    "path": "test/h4/h4-legacy.sh",
+    "sha256": "f46d16cc46e2114ae5e9df3ae19298d9337aeb62d2232b7c0e132d902fa430b1"
+  },
+  "transport": "existing isolated lab VXLAN (VNI 900) used unmodified; namespace-confined macvlan private h4j0u; no VXLAN configuration change; no initial-namespace forwarding/accept_ra/default-route/H4_HOSTFWD change",
+  "authorization": {
+    "owner_confirmed": true,
+    "maintenance_window": true,
+    "owner_present": true,
+    "local_power_access": true,
+    "independent_wired_recovery": true,
+    "independent_observer": true,
+    "single_peer_overlay_confirmed": true,
+    "recovery_package_verified": true,
+    "recovery_rehearsed": false,
+    "erx_production_firewall_authorized": true,
+    "validator_residual_authorized": true,
+    "jayne_macvlan_attach_authorized": true
+  },
+  "module": {
+    "insmod": "PASS",
+    "insmod_rc": 0,
+    "rmmod": "PASS",
+    "rmmod_rc": 0,
+    "forced": false,
+    "refs_at_removal": 0,
+    "taint_before": 4097,
+    "taint_after": 4097
+  },
+  "checkpoints": {
+    "H4-A": {
+      "pass": 16,
+      "fail": 1,
+      "detail": "ER-X to Jayne underlay ICMPv6 invocation rejected by the EdgeOS ping6 (-W unsupported); the reverse direction and the other H4-A checks passed"
+    },
+    "H4-B": {
+      "pass": 7,
+      "fail": 0
+    },
+    "H4-C": {
+      "pass": 7,
+      "fail": 0
+    },
+    "H4-D": {
+      "pass": 5,
+      "fail": 0
+    },
+    "H4-E": {
+      "pass": 27,
+      "fail": 0
+    },
+    "H4-F": {
+      "pass": 15,
+      "fail": 0
+    },
+    "H4-G": {
+      "pass": 30,
+      "fail": 0,
+      "observations": 4
+    },
+    "teardown": {
+      "pass": 25,
+      "fail": 0
+    }
+  },
+  "totals": {
+    "pass": 132,
+    "fail": 1,
+    "observations": 4
+  },
+  "failure": {
+    "checkpoint": "H4-A",
+    "assertion": "guest->experimental underlay ICMPv6",
+    "classification": "HARNESS_INVOCATION_PORTABILITY",
+    "detail": "The ER-X ping6 rejected -W as 'Invalid command'; no packets were sent. The reverse direction passed and H4-B through H4-G bidirectional SRv6 traffic passed. The mandatory bidirectional ICMPv6 assertion is not satisfied.",
+    "mandatory_assertion_satisfied": false
+  },
+  "decision": "FAIL",
+  "decision_reason": "H4-A mandatory bidirectional underlay ICMPv6 assertion was not satisfied because the EdgeOS ping6 rejected the harness -W option; additionally, MemAvailable fell below the 96 MB H3 starting floor (minimum 74072 kB) without an OOM or kernel diagnostic. The H4 PASS criteria require all mandatory assertions.",
+  "teardown": "PASS",
+  "production_invariants": "PASS",
+  "invariants": {
+    "erx_pre_post": "INVARIANTS PASS",
+    "jayne_initial_namespace": "PASS",
+    "teardown_checks": "25/25 PASS",
+    "observer_samples": 161,
+    "observer_down_intervals": 0
+  },
+  "resources": {
+    "mem_available_kb_min": 74072,
+    "mem_available_kb_final": 82248,
+    "rootfs_free_kb_min": 127220,
+    "tmp_free_kb_min": 94636,
+    "load_max": 2.97,
+    "starting_floors": {
+      "mem_available_kb": 98304,
+      "rootfs_free_kb": 102400,
+      "tmp_free_kb": 65536,
+      "load": 6
+    },
+    "floor_breach": "MemAvailable minimum 74072 kB is below the 98304 kB H3 starting floor. No OOM, allocation failure or kernel diagnostic occurred. The physical adapter recorded the resource samples but did not gate the checkpoint sequence on this floor."
+  },
+  "kernel_diagnostics": "none: no BUG, Oops, WARNING, KASAN, refcount, lockdep or use-after-free diagnostic",
+  "observations": [
+    {
+      "checkpoint": "H4-G",
+      "class": "OBSERVED",
+      "detail": "trusted SRH-bearing raw injection delivered; not a security PASS"
+    },
+    {
+      "checkpoint": "H4-G",
+      "class": "OBSERVED",
+      "detail": "trusted SRH-less raw injection delivered; not a security PASS"
+    },
+    {
+      "checkpoint": "H4-G",
+      "class": "OBSERVED",
+      "detail": "Destination Options header delivered; not a boundary-enforcement PASS"
+    },
+    {
+      "checkpoint": "H4-G",
+      "class": "NOT_QUALIFIED",
+      "detail": "Hop-by-Hop header dropped before the boundary allow; not qualified"
+    }
+  ],
+  "security_waiver": false,
+  "stock_core_residual": "unwaived",
+  "production_ready": false,
+  "h5_started": false,
+  "publication_evidence": [
+    "docs/phase-h4/results.md",
+    "manifests/h4/physical.json"
+  ],
+  "limitations": [
+    "H4-A ER-X to Jayne underlay ICMPv6 invocation is not satisfied because the EdgeOS ping6 rejected the harness -W option; the reverse direction and B-G SRv6 traffic passed.",
+    "MemAvailable fell below the 96 MB H3 starting floor (minimum 74072 kB); no OOM or kernel diagnostic occurred, and the adapter did not gate the checkpoints on the floor.",
+    "Four H4-G observations are classified, not security PASS: two raw-injection deliveries, one Destination Options delivery and one Hop-by-Hop NOT_QUALIFIED case.",
+    "The lab VXLAN is a single-peer trusted segment and is not authenticated.",
+    "The macvlan attach raises the parent promiscuity to 1 while present and returns to 0; no initial-namespace forwarding, accept_ra, default-route or H4_HOSTFWD change was made.",
+    "The stock-core SRH validator residual remains unwaived and no security waiver is granted.",
+    "The recovery package was verified but recovery was not rehearsed.",
+    "Not production readiness; no H5, merge, tag, release, persistent installation or production deployment; no automatic retry."
+  ]
+}

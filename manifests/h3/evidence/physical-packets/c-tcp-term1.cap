@@ -1,0 +1,7 @@
+FRAME iface=h3t1 len=94 eth_proto=0x86dd
+FRAME iface=h3t1 len=94 eth_proto=0x86dd
+FRAME iface=h3t1 len=86 eth_proto=0x86dd
+FRAME iface=h3t1 len=100 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=6 hlim=63 tc=0 flow=0xca415 plen=46
+ INNER_TCP sport=34518 dport=5304 seq=2439904394 ack=3982108738
+SNIFF_RESULT matched=1 wanted=1

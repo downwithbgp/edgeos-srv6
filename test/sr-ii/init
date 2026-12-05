@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# SR-II legacy QEMU init.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /tmp /var/run
+
+echo "SRII_BOOT $(uname -a)"
+
+insmod /lib/modules/ipv6.ko || {
+	echo "SRII_FAIL insmod ipv6"
+	dmesg
+	poweroff -f
+}
+echo "SRII_IPV6_LOADED"
+
+# Negative control: with the stock-equivalent IPv6 module only, the
+# seg6local route must be rejected.
+/test/negative.sh
+
+insmod /lib/modules/srv6_core.ko || {
+	echo "SRII_FAIL insmod srv6_core"
+	dmesg
+	poweroff -f
+}
+echo "SRII_SRV6_LOADED"
+cat /proc/modules | grep srv6_core || true
+
+/test/run.sh
+RC=$?
+echo "SRII_TEST_RC=$RC"
+dmesg | grep -E 'BUG:|Oops|WARNING:|KASAN|general protection|refcount' && echo "SRII_DMESG_ISSUES" || true
+poweroff -f

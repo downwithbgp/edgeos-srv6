@@ -1,0 +1,32 @@
+H8-IV exact proposed selftest — before/after
+Date: 2026-12-05
+
+Test artefact:
+  commit 7c9f69f21:tools/testing/selftests/net/srv6_lwt_pmtu.sh
+  SHA-256 aae172f38e6baefef2220cd4326d5a0682228baf0a23bb53f94645bc5b39482d
+
+Kernel config SHA-256:
+  b8f7b18d62e8262905921afdf6b1986f3eb41ef72977df9f23699fcf5690b581
+
+Kernels:
+  unmodified baseline: commit 02c5f0a67, bzImage 0abd3777b4c931fee557d3aec0296362f34fe28456b07ec9f8362717175f9d0e
+  Condition A only:    commit 42c40bb4b, bzImage eceec591055955e064b5c89b7598d1636259cd18c8d264c6b1e5f5e6fe30cc98
+  Condition A+B:       commit 594c28b17, bzImage 45fdda1bd8a807ed4ba64c3cd8354291a656dc90e03dff6063c822aab24b72c5
+
+Results (same test file, rootfs, tools and QEMU parameters):
+  baseline: A FAIL (no PTB / no 1436); B main FAIL (no PTB / no 1336);
+            B VRF FAIL; SRV6_LWT_PMTU_RESULT fail=1
+  A-only:   A PASS (PTB 1436); B main FAIL; B VRF FAIL;
+            SRV6_LWT_PMTU_RESULT fail=1
+  A+B:      A PASS (1436); B main PASS (1336); B VRF PASS;
+            SRV6_LWT_PMTU_RESULT fail=0
+
+The A-only console result line is split by a veth-r1 kernel message
+("Failed to cycle device veth-r1"); the final H8V_VM_TEST_RC=1 and the A/B
+assertions are intact in the log.  The A+B kernel is the complete
+final-series kernel; the test commit is userspace-only.
+
+Logs:
+  evidence/selftest-h8iv-baseline.log
+  evidence/selftest-h8iv-a-only.log
+  evidence/selftest-h8iv-ab.log

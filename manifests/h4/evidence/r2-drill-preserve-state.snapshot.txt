@@ -1,0 +1,56 @@
+=== ip netns list ===
+h4host
+h4decoy
+h4j2
+h4j1
+h4j0
+h4lab
+=== qemu ===
+788002 qemu-system-mipsel -M malta -cpu 34Kf -m 512 -display none -no-reboot -kernel /home/vadim/edgeos-srv6/.work/sr-iii-b/linux-malta/vmlinux -initrd /home/vadim/edgeos-srv6/.work/h4/malta-h4.cpio.gz -append console=ttyS0 panic=-1 loglevel=7 -netdev tap,id=n0,ifname=tap-h4,script=no,downscript=no -device e1000,netdev=n0 -serial unix:/home/vadim/edgeos-srv6/.work/h4/serial.sock,server=on,wait=off -monitor none
+=== h4j0u link ===
+4: h4j0u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 22:2b:33:ef:a1:23 brd ff:ff:ff:ff:ff:ff link-netns h4host promiscuity 0  allmulti 0 minmtu 68 maxmtu 65535 
+    macvlan mode private bcqueuelen 1000 usedbcqueuelen 1000 addrgenmode none numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 
+=== H4_BOUNDARY ===
+-N H4_BOUNDARY
+-A H4_BOUNDARY -s 2001:db8:9000::1/128 -d 2001:db8:9001:200::1/128 -i h4j0u -m comment --comment "h4-allow-2001:db8:9001:200::1" -j ACCEPT
+-A H4_BOUNDARY -s 2001:db8:9000::1/128 -d 2001:db8:9001:200::3/128 -i h4j0u -m comment --comment "h4-allow-2001:db8:9001:200::3" -j ACCEPT
+-A H4_BOUNDARY -s 2001:db8:9000::1/128 -d 2001:db8:9001:200::2/128 -i h4j0u -m comment --comment "h4-allow-2001:db8:9001:200::2" -j ACCEPT
+-A H4_BOUNDARY -s 2001:db8:9000::3/128 -d 2001:db8:9001:100::1/128 -i h4j0u -m comment --comment "h4-nextseg-2001:db8:9001:100::1" -j ACCEPT
+-A H4_BOUNDARY -s 2001:db8:9000::3/128 -d 2001:db8:9001:100::3/128 -i h4j0u -m comment --comment "h4-nextseg-2001:db8:9001:100::3" -j ACCEPT
+-A H4_BOUNDARY -d 2001:db8:9001:200::/64 -i h4j0u -m comment --comment h4-locator-drop -j DROP
+-A H4_BOUNDARY -d 2001:db8:9001:200::/64 ! -i h4j0u -m comment --comment h4-untrusted-drop -j DROP
+-A H4_BOUNDARY -d 2001:db8:9001:100::/64 -m comment --comment h4-remote-locator-drop -j DROP
+-A H4_BOUNDARY -d 2001:db8:9000::3/128 -m comment --comment h4-underlay-local -j RETURN
+-A H4_BOUNDARY -d 2001:db8:9000::1/128 -m comment --comment h4-underlay-peer -j RETURN
+-A H4_BOUNDARY -d 2001:db8:4000::/64 -i h4j1i -m comment --comment h4-svc-out-h4j1i -j ACCEPT
+-A H4_BOUNDARY -d ff00::/8 -i h4j1i -m comment --comment h4-svc-mcast-h4j1i -j ACCEPT
+-A H4_BOUNDARY -d fe80::/10 -i h4j1i -m comment --comment h4-svc-ll-h4j1i -j ACCEPT
+-A H4_BOUNDARY -d 2001:db8:4000::/64 -i h4j2i -m comment --comment h4-svc-out-h4j2i -j ACCEPT
+-A H4_BOUNDARY -d ff00::/8 -i h4j2i -m comment --comment h4-svc-mcast-h4j2i -j ACCEPT
+-A H4_BOUNDARY -d fe80::/10 -i h4j2i -m comment --comment h4-svc-ll-h4j2i -j ACCEPT
+-A H4_BOUNDARY -d 2001:db8:4000::/64 -i h4decoyi -m comment --comment h4-svc-out-h4decoyi -j ACCEPT
+-A H4_BOUNDARY -d ff00::/8 -i h4decoyi -m comment --comment h4-svc-mcast-h4decoyi -j ACCEPT
+-A H4_BOUNDARY -d fe80::/10 -i h4decoyi -m comment --comment h4-svc-ll-h4decoyi -j ACCEPT
+-A H4_BOUNDARY -d 2001:db8:4a01::/64 -i h4j1i -m comment --comment h4-svc-link-h4j1i -j ACCEPT
+-A H4_BOUNDARY -d 2001:db8:4a02::/64 -i h4j2i -m comment --comment h4-svc-link-h4j2i -j ACCEPT
+-A H4_BOUNDARY -d 2001:db8:4d00::/64 -i h4decoyi -m comment --comment h4-svc-link-h4decoyi -j ACCEPT
+-A H4_BOUNDARY -i h4j1i -m comment --comment h4-svc-drop-h4j1i -j DROP
+-A H4_BOUNDARY -i h4j2i -m comment --comment h4-svc-drop-h4j2i -j DROP
+-A H4_BOUNDARY -i h4decoyi -m comment --comment h4-svc-drop-h4decoyi -j DROP
+-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN
+-A H4_BOUNDARY -i h4j0u -p ipv6-icmp -m icmp6 --icmpv6-type 135 -m comment --comment h4-nd-solicit -j RETURN
+-A H4_BOUNDARY -s 2001:db8:9000::1/128 -i h4j0u -m comment --comment h4-source-contain -j DROP
+=== H4_INNER ===
+-N H4_INNER
+-A H4_INNER -d 2001:db8:4000::/64 -i h4j0u -o h4j1i -m comment --comment h4-inner-h4j1i -j ACCEPT
+-A H4_INNER -d 2001:db8:4000::/64 -i h4j0u -o h4j2i -m comment --comment h4-inner-h4j2i -j ACCEPT
+-A H4_INNER -d 2001:db8:4000::/64 -i h4j0u -o h4decoyi -m comment --comment h4-inner-h4decoyi -j ACCEPT
+-A H4_INNER -d 2001:db8:9001:200::/64 -i h4j0u -m comment --comment h4-inner-outer -j ACCEPT
+-A H4_INNER -d 2001:db8:9001:100::/64 -i h4j0u -m comment --comment h4-inner-outer-remote -j ACCEPT
+-A H4_INNER -i h4j0u -m comment --comment h4-inner-drop -j DROP
+=== vx900j parent ===
+info: Using default fan map value (33)
+2: vx900j: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether 72:f1:2d:db:25:5b brd ff:ff:ff:ff:ff:ff promiscuity 1  allmulti 0 minmtu 68 maxmtu 65535 
+    vxlan id 900 remote 2001:db8:9f00::1 local 2001:db8:9f00::2 dev vx-j srcport 0 0 dstport 4789 ttl auto ageing 300 udpcsum noudp6zerocsumtx noudp6zerocsumrx addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 524280 tso_max_segs 65535 gro_max_size 65536 

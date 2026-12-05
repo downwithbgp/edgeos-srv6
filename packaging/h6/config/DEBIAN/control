@@ -1,0 +1,11 @@
+Package: edgeos-srv6
+Version: 0.1.0
+Architecture: all
+Maintainer: Vadim Petrov <vadim@vadimpetrov.com>
+Section: net
+Priority: optional
+Depends: edgeos-srv6-kmod (= 0.1.0), perl, iproute2, vyatta-cfg-system
+Description: Native EdgeOS SRv6 extension
+ Adds the native service srv6 configuration subtree, transactional
+ reconciler, owned firewall boundary, commit post-hook and show commands.
+ Installation does not activate routes or expose SIDs.

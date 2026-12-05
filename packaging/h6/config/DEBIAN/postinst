@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+[ "$1" = "configure" ] || exit 0
+
+# Installation installs files and the commit post-hook only.  It does not
+# load the module, apply routes/SIDs or expose external SID state.
+exit 0

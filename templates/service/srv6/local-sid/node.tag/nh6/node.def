@@ -1,0 +1,3 @@
+type: ipv6
+help: End.X next hop
+val_help: <ipv6-address>; Next hop

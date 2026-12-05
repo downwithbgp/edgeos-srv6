@@ -1,0 +1,31 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -e
+
+[ "$1" = "configure" ] || exit 0
+
+ROOT=${EDGEOS_SRV6_TEST_ROOT:-}
+MODULE=${EDGEOS_SRV6_MODULE:-$ROOT/lib/modules/4.14.54-UBNT/extra/srv6_core.ko}
+EXPECTED_SHA256=25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32
+EXPECTED_SIZE=19452
+
+if [ ! -f "$MODULE" ]; then
+    echo "edgeos-srv6-kmod: module not found: $MODULE" >&2
+    exit 1
+fi
+
+ACTUAL_SIZE=$(wc -c < "$MODULE" | tr -d ' ')
+ACTUAL_SHA=$(sha256sum "$MODULE" | awk '{print $1}')
+
+if [ "$ACTUAL_SIZE" != "$EXPECTED_SIZE" ] || [ "$ACTUAL_SHA" != "$EXPECTED_SHA256" ]; then
+    rm -f "$MODULE"
+    echo "edgeos-srv6-kmod: module failed hash/size verification and was removed" >&2
+    exit 1
+fi
+
+if [ -z "$EDGEOS_SRV6_TEST_ROOT" ] && command -v depmod >/dev/null 2>&1; then
+    depmod -a 4.14.54-UBNT
+fi
+
+# The package never loads or activates the module.
+exit 0

@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4",
+  "mode": "rehearsal",
+  "candidate": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+  "malta_module": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486",
+  "malta_kernel": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
+  "exact_artifact_malta": "REJECTED relocation overflow; fallback used; not forced",
+  "transport": "macvlan",
+  "guest_env": "",
+  "inject": "host-boundary-set",
+  "preserve": false,
+  "aborted": false,
+  "drill_fail": "",
+  "results": [
+    {
+      "test": "A: experimental->guest underlay ICMPv6",
+      "status": "PASS",
+      "detail": "3 ms\n\n--- 2001:db8:9000::1 ping statistics ---\n3 packets transmitted, 3 received, 0% packet loss, time 2007ms\nrtt min/avg/max/mdev = 1.429/5.446/11.263/4.211 ms"
+    },
+    {
+      "test": "A: guest->experimental underlay ICMPv6",
+      "status": "PASS",
+      "detail": "ng statistics ---\r\n3 packets transmitted, 3 packets received, 0% packet loss\r\nround-trip min/avg/max = 1.635/6.716/16.747 ms\r\n/ # echo QZ706029X4$?\r\nQZ706029X40"
+    },
+    {
+      "test": "A: macvlan transport MTU/mode/link-local suppression",
+      "status": "PASS",
+      "detail": "4: h4j0u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000\n    link/ether d6:a1:8d:9d:52:c4 brd ff:ff:"
+    },
+    {
+      "test": "A: macvlan experimental address without link-local",
+      "status": "PASS",
+      "detail": "4: h4j0u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP group default qlen 1000 link-netns h4host\n    inet6 2001:db8:9000::3/64 scope gl"
+    },
+    {
+      "test": "A: experimental route to ER-X locator",
+      "status": "PASS",
+      "detail": "2001:db8:9001:100::/64 via 2001:db8:9000::1 dev h4j0u proto openr metric 1024 pref medium"
+    },
+    {
+      "test": "A: guest underlay MTU 1430",
+      "status": "PASS",
+      "detail": "/ # ip link show eth0\r\n2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc pfifo_fast state UP mode DEFAULT group "
+    },
+    {
+      "test": "A: guest route to Jayne locator",
+      "status": "PASS",
+      "detail": "ip -6 route show 2001:db8:9001:200::/64\r\necho QZ706029X6$?\r\n/ # ip -6 route show 2001:db8:9001:200::/64\r\n2001:db8:9001:200::/64 via 2001:db8:9000::3 dev eth0 pr"
+    },
+    {
+      "test": "A: stand-in keeps its existing VXLAN address",
+      "status": "PASS",
+      "detail": "2: vx900j: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN group default qlen 1000\n    inet6 2001:db8:9000::2/64 scope global nodad \n    "
+    },
+    {
+      "test": "A: stand-in has no default route",
+      "status": "PASS",
+      "detail": "none"
+    },
+    {
+      "test": "A: stand-in forwarding unchanged",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "test": "A: stand-in FORWARD sentinel never incremented",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "test": "A: no H4_HOSTFWD chain on the stand-in",
+      "status": "PASS",
+      "detail": "absent"
+    },
+    {
+      "test": "A: legacy boundary/SID state",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "test": "teardown guest experimental state",
+      "status": "PASS",
+      "detail": " eth0 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX\r\nH4_LEGACY_CLEANUP PASS\r\n/ # echo QZ706029X8$?\r\nQZ706029X80"
+    },
+    {
+      "test": "teardown module drain",
+      "status": "PASS",
+      "detail": "0 references"
+    },
+    {
+      "test": "teardown module removal",
+      "status": "PASS",
+      "detail": "echo H4_MOD\r\r\nULE_ABSENT\r\nH4_MODULE_ABSENT\r\n/ # echo QZ706029X11$?\r\nQZ706029X110"
+    },
+    {
+      "test": "teardown host SID/service routes removed",
+      "status": "PASS",
+      "detail": "exact routes absent"
+    },
+    {
+      "test": "teardown host SIDs not invocable",
+      "status": "PASS",
+      "detail": "no End/End.X route remains"
+    },
+    {
+      "test": "teardown host remaining forwarding state removed",
+      "status": "PASS",
+      "detail": "no proto 99 route"
+    },
+    {
+      "test": "teardown host settings restored under the boundary",
+      "status": "PASS",
+      "detail": "all.forwarding=0"
+    },
+    {
+      "test": "teardown host experiment interfaces removed",
+      "status": "PASS",
+      "detail": "macvlan removed before the namespace"
+    },
+    {
+      "test": "teardown host macvlan parent promiscuity restored",
+      "status": "PASS",
+      "detail": "info: Using default fan map value (33)\n2: vx900j: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000\n  "
+    },
+    {
+      "test": "teardown host boundary set verified",
+      "status": "FAIL",
+      "detail": "rule-set mismatch; boundary retained"
+    },
+    {
+      "test": "teardown host",
+      "status": "RETAINED",
+      "detail": "protective boundary retained (rule-set mismatch)"
+    },
+    {
+      "test": "teardown",
+      "status": "FAIL",
+      "detail": "residual state"
+    }
+  ],
+  "pass": 22,
+  "fail": 2,
+  "other": 1
+}

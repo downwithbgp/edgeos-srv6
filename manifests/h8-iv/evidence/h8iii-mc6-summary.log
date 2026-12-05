@@ -1,0 +1,28 @@
+# H8-III aggregate `make check` — final result
+
+commit: fa3224034cc1c6e03bbc2f69a2386af4b1ac2e71
+worktree: /home/vadim/edgeos-srv6 (clean at commit time)
+log: /tmp/h8iii/mc6.out
+log_mtime: 2026-12-04T22:41:36Z (after the commit time 22:34:02Z)
+log_sha256: bb13561ba373759842ae70e182fd9c5b82c21867f7979e95f991017cde7238ae
+result: MAKE_RC=0
+
+## Stage summary (verbatim excerpts)
+manifest check: OK (23 checks)
+SR-II manifest check: OK (10 checks)
+SR-III manifest check passed
+SR-III-C manifest check passed
+SR-IV manifest check passed
+SR-IV-B manifest check passed
+H3 manifest check passed (physical)
+H4 manifest check passed (physical execution FAIL at H4-A; H4-B through H4-G PASS; teardown/invariants PASS; decision FAIL)
+H7 manifest check passed
+H8 manifest check passed
+H8-II manifest check passed
+H8-III manifest check passed
+release manifest check passed
+PASS delivered (DELIVERED)
+PASS no-reply (NO_REPLY)
+...
+## Final line
+MAKE_RC=0

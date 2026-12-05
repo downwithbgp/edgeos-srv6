@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "phase": "H3",
+  "decision_gate": "docs/phase-h3/results.md",
+  "baseline_commit": "15265b753da5640598399553c8d653f26339f63f",
+  "branch": "sr-iv-b/h2-readiness",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "manifest": "manifests/h3/candidate.json"
+  },
+  "gates": {
+    "H3_SPEC": {
+      "status": "PASS",
+      "scope": "requirements, design, insertion gates, checkpoint definitions and teardown policy",
+      "evidence": "spec/h3/requirements.md,spec/h3/design.md,spec/h3/tasks.md"
+    },
+    "H3_HARNESS": {
+      "status": "PASS",
+      "scope": "four-namespace veth harness, fail-closed namespace guards, resource bounds, abort drill and Malta runner",
+      "evidence": "test/h3/h3-forwarding.sh,test/h3/abort-drill.sh,test/h3/preserve-drill.sh,scripts/h3/run-malta-h3.sh,scripts/h3/build-tools.sh"
+    },
+    "H3_REHEARSAL": {
+      "status": "PASS",
+      "scope": "Malta 4.14.54 reference with the exact EdgeOS ip; H3-A to H3-E 146 pass / 0 fail / 6 storage skips; abort drill, preserve-mode drill and normal removal PASS",
+      "evidence": "docs/phase-h3/rehearsal.md,manifests/h3/evidence/malta-h3.log,manifests/h3/evidence/abort-drill.log,manifests/h3/evidence/preserve-drill.log"
+    },
+    "H3_EDGEOS_COMPAT": {
+      "status": "PASS",
+      "scope": "iproute2 ss171113, primary veth grammar, seg6/seg6local/End/End.X/End.DT6, netns, tunsrc and utility record",
+      "evidence": "docs/phase-h3/edgeos-compatibility.md"
+    },
+    "H3_INVARIANT_TOOLING": {
+      "status": "PASS",
+      "scope": "read-only capture/comparison validated against production pre/pre-repeat and every physical checkpoint/post snapshot",
+      "evidence": "scripts/h3/capture-invariants.sh,scripts/h3/compare-invariants.py,manifests/h3/physical.json"
+    },
+    "H3_RUNBOOK": {
+      "status": "PASS",
+      "scope": "committed P0/P1/checkpoint/monitoring/abort/removal runbook executed",
+      "evidence": "docs/phase-h3/runbook.md,docs/phase-h3/physical-results.md"
+    },
+    "H3_P0": {
+      "status": "PASS",
+      "scope": "exact target, candidate, recovery package, resources, names, concurrency and observer confirmed; read-only baseline captured",
+      "evidence": "manifests/h3/physical.json,docs/phase-h3/physical-results.md"
+    },
+    "H3_P1": {
+      "status": "PASS",
+      "scope": "one ordinary insmod; refcount 0; taint recorded; no seg6 routes, sysctl, configuration or invariant change",
+      "evidence": "manifests/h3/physical.json,docs/phase-h3/physical-results.md"
+    },
+    "H3_A": {
+      "status": "PASS",
+      "scope": "baseline namespace forwarding: 9 pass / 0 fail; invariants PASS",
+      "evidence": "manifests/h3/physical.json,manifests/h3/evidence/physical-h3.log"
+    },
+    "H3_B": {
+      "status": "PASS",
+      "scope": "single-segment End.DT6 delivery: 23 pass / 0 fail; outer SRH, decapsulation and application delivery captured; invariants PASS",
+      "evidence": "manifests/h3/physical.json,manifests/h3/evidence/physical-h3.log"
+    },
+    "H3_C": {
+      "status": "PASS",
+      "scope": "multi-segment End/End.X and TCP: 38 pass / 0 fail; DA/SL transitions captured; invariants PASS",
+      "evidence": "manifests/h3/physical.json,manifests/h3/evidence/physical-h3.log"
+    },
+    "H3_D": {
+      "status": "PASS",
+      "scope": "table isolation, withdrawal/recovery and source-dependent routing: 43 pass / 0 fail; invariants PASS",
+      "evidence": "manifests/h3/physical.json,manifests/h3/evidence/physical-h3.log"
+    },
+    "H3_E": {
+      "status": "PASS",
+      "scope": "MTU/PMTUD and ICMPv6 errors: 19 pass / 0 fail; invariants PASS",
+      "evidence": "manifests/h3/physical.json,manifests/h3/evidence/physical-packets/e-ptb-src.cap"
+    },
+    "H3_TEARDOWN": {
+      "status": "PASS",
+      "scope": "namespaces/interfaces absent; refs 0; one normal rmmod; module/sysfs absent; post invariants PASS; no persistence",
+      "evidence": "manifests/h3/physical.json,docs/phase-h3/physical-results.md"
+    },
+    "H3_DECISION": {
+      "status": "PASS",
+      "scope": "actual physical forwarding, discriminating isolation, normal removal and preservation of production invariants; isolated experiment only",
+      "evidence": "docs/phase-h3/physical-results.md,manifests/h3/physical.json"
+    },
+    "H3_PREFLIGHT_PRESERVE_DRILL": {
+      "status": "PASS",
+      "scope": "Malta preserve path leaves namespaces, SID state and logs in place; explicit evidence-preserving cleanup drains references and verifies absence",
+      "evidence": "manifests/h3/evidence/preserve-drill.log,docs/phase-h3/rehearsal.md"
+    },
+    "H3_PREFLIGHT_OFF_DEVICE": {
+      "status": "PASS",
+      "scope": "make check, candidate identity manifest, harness audit, invariant tooling self-test and preserve-mode drill",
+      "evidence": "manifests/h3/candidate.json,docs/phase-h3/rehearsal.md"
+    },
+    "H3_PREFLIGHT_PRODUCTION": {
+      "status": "PASS",
+      "scope": "fresh production baseline, kernel/veth, concurrency, resource, storage and name checks completed",
+      "evidence": "docs/phase-h3/physical-results.md,manifests/h3/physical.json"
+    },
+    "H3_OWNER_GATE": {
+      "status": "PASS",
+      "scope": "owner confirmations, recovery package, maintenance window, observer and shared-kernel risk acceptance recorded",
+      "evidence": "manifests/h3/physical.json"
+    }
+  },
+  "decision": "h3_pass_isolated_experiment",
+  "h3_performed": true,
+  "physical_execution": true,
+  "owner_confirmed": true,
+  "recovery_rehearsed": false,
+  "security_waiver": false,
+  "stock_core_residual": "unwaived",
+  "production_ready": false,
+  "physical_mt7621": "PERFORMED"
+}

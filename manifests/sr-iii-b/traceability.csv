@@ -1,0 +1,30 @@
+requirement_id,gate,requirement,test_id,test_artifact,status,evidence,notes
+A1,none,Branch from 978464a and audit resources,audit-01,docs/phase-sr-iii-b/baseline.md,PASS,docs/phase-sr-iii-b/baseline.md,20 CPUs 49.8GB
+A2,G1,Rebuild exact candidate,xbuild-01,manifests/sr-iii-b/evidence/module-mips-build.log,PASS,manifests/sr-iii-b/evidence/module-mips-build.log,MIPS hash unchanged
+A3,G2,Vendor MIPS ABI,abi-01,manifests/sr-iii-b/evidence/module-mips-build.log,PASS,manifests/sr-iii-b/evidence/module-mips-build.log,41 imports exact vermagic
+B1,G6,Isolation suite execution,iso-01,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,FAIL,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,7 pass 2 fail
+B2,G6,Empty-table/fallback/teardown subset,iso-02,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,PASS,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,subtests
+B3,G6,Route re-add recovery,iso-03,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,FAIL,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,route present delivery failed
+B4,G6,Source-dependent negative,iso-04,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,FAIL,manifests/sr-iii-b/evidence/qemu-isolation-kasan.log,nonmatching source delivered
+C1,G8,Netfilter traversal counters,nf-01,manifests/sr-iii-b/evidence/qemu-netfilter.log,PASS,manifests/sr-iii-b/evidence/qemu-netfilter.log,outer prerouting 1 inner forward 1
+C2,G8,Outer PREROUTING boundary,nf-02,manifests/sr-iii-b/evidence/qemu-netfilter.log,PASS,manifests/sr-iii-b/evidence/qemu-netfilter.log,drop and locator filter
+C3,G8,Inner FORWARD policy,nf-03,manifests/sr-iii-b/evidence/qemu-netfilter.log,PASS,manifests/sr-iii-b/evidence/qemu-netfilter.log,inner drop works
+C4,G8,SRH-less local SID policy,nf-04,docs/phase-sr-iii-b/results.md,NOT TESTED,docs/phase-sr-iii-b/results.md,not exercised
+C5,G11,IPv4/IPv6/ND/oversize regressions,reg-01,manifests/sr-iii-b/evidence/qemu-regression-kasan.log,PASS,manifests/sr-iii-b/evidence/qemu-regression-kasan.log,3 pass
+C6,G11,VXLAN regression,reg-02,manifests/sr-iii-b/evidence/qemu-regression-kasan.log,NOT TESTED,manifests/sr-iii-b/evidence/qemu-regression-kasan.log,unsupported
+D1,G10,Malta kernel build,malta-01,manifests/sr-iii-b/evidence/kernel-malta-build.log,PASS,manifests/sr-iii-b/evidence/kernel-malta-build.log,vmlinux 1148b496
+D2,G10,Malta module build,malta-02,manifests/sr-iii-b/evidence/module-malta-build.log,PASS,manifests/sr-iii-b/evidence/module-malta-build.log,5f934840
+D3,G10,Malta boot/network/module,malta-03,manifests/sr-iii-b/evidence/qemu-malta-3.log,PASS,manifests/sr-iii-b/evidence/qemu-malta-3.log,boot ping modules
+D4,G10,End.X route install,malta-04,manifests/sr-iii-b/evidence/qemu-malta-3.log,PASS,manifests/sr-iii-b/evidence/qemu-malta-3.log,accepted
+D5,G10,End.DT6 route install/forwarding,malta-05,manifests/sr-iii-b/evidence/qemu-malta-3.log,FAIL,manifests/sr-iii-b/evidence/qemu-malta-3.log,unreachable error
+E1,G9,FRR exact package,frr-01,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,PASS,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,10.7.1 package
+E2,G9,zebra/staticd start,frr-02,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,PASS,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,processes started
+E3,G9,Locator Up,frr-03,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,PASS,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,MAIN Up
+E4,G9,SID programming F1/F2,frr-04,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,BLOCKED,manifests/sr-iii-b/evidence/qemu-malta-frr-6.log,no SID/route
+IOP-01,G5,Connected interop,interop-01,docs/phase-sr-iii-b/results.md,NOT TESTED,docs/phase-sr-iii-b/results.md,not attempted
+STRATB-01,none,Strategy B prototype,strat-b-01,docs/phase-sr-iii-b/results.md,NOT TESTED,docs/phase-sr-iii-b/results.md,not attempted
+LIFE-01,G7,Expanded lifecycle/concurrency,life-01,docs/phase-sr-iii-b/results.md,NOT TESTED,docs/phase-sr-iii-b/results.md,not attempted
+SEC-01,G3b,Stock core residual,sec-01,docs/phase-sr-iii/threat-model.md,BLOCKED,docs/phase-sr-iii/threat-model.md,no waiver
+SEC-02,G12,Residual security decision,sec-02,docs/phase-sr-iii/threat-model.md,FAIL,docs/phase-sr-iii/threat-model.md,no waiver; ADR-0004 option C
+H1,none,Independent review,review-01,docs/phase-sr-iii-b/review.md,PASS,docs/phase-sr-iii-b/review.md,findings recorded
+H2,none,ADR-0004 decision,adr-01,docs/architecture/ADR-0004-sr-iii-b-execution-decision.md,PASS,docs/architecture/ADR-0004-sr-iii-b-execution-decision.md,option C

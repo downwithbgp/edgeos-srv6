@@ -1,0 +1,10 @@
+6d5465964568927c9fff26bfb3e69fe2224310473a5b8c2338d0f6b4c4d9aed4  .work/sr-iii-b/module-debug/srv6_core.ko
+433e003b3ea5a4a05e1a6de5febbb070edab0133684eab35d7655cd4b7c5b1e5  .work/sr-iii-b/module-kasan/srv6_core.ko
+25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32  .work/sr-iii-b/module-mips/srv6_core.ko
+163523ef102073d2d9b5ad70abb48b39f7fae8affd37b5f930563cf37664cbe1  .work/sr-iii-b/module-nf/srv6_core.ko
+44c0e70bfdf140f1fe70a61472601698eb115961f059cfdd7bb2fde347ab97b5  .work/sr-iii-b/module-x86/srv6_core.ko
+c347c5cfefc9c18a497e2b8b834e2e38aae5f2b03baf1b0246d04e64a5b96bcc  manifests/sr-iii-b/evidence/module-debug-build.log
+cb1db5e696f783a36c97658a1814bd45422ca59f36e929448597b671a0b8c923  manifests/sr-iii-b/evidence/module-kasan-build.log
+33be63b0d1c41ce8bb7a61e5aad91e6c7b8bdc5b633f4306f7c43308f854765b  manifests/sr-iii-b/evidence/module-mips-build.log
+415748968355c70877cf48d35e0592e86b1742546361a2b3ae6082c2bc2fa6c0  manifests/sr-iii-b/evidence/module-nf-build.log
+4ab8d3d76926c6754186361b4539e5ef6a7d6bf7dc5463158c63de687815e5b2  manifests/sr-iii-b/evidence/module-x86-build.log

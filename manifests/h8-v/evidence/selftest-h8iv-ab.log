@@ -1,0 +1,148 @@
+SRV6_LWT_PMTU_START kernel=7.4.0-rc5-g594c28b17a72
+=== CONDITION A vrf=0 transit_mtu=1500 probe=1400 fit=1388 ===
+[   10.483148] ip (84) used greatest stack depth: 12120 bytes left
+CONTROL_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1200 data bytes
+1208 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.203 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.203/0.203/0.203/0.000 ms
+PASS: A control delivered
+[   10.878116] veth-s: entered promiscuous mode
+OVERSIZE_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+CAPTURE_A
+07:08:26.814595 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+07:08:27.411370 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 135, seq 1, length 1408
+07:08:27.411437 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+07:08:27.838410 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+07:08:28.094437 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+
+COUNTERS_h8iv-rtr
+[   12.892194] veth-s: left promiscuous mode
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+COUNTERS_h8iv-tr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	0
+OBSERVED_A delivered=no ptb=yes mtu_ok=yes
+PASS: A oversized not delivered
+PASS: A PTB reached the sender
+PASS: A PTB advertises 1436
+FIT_A_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.308 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.308/0.308/0.308/0.000 ms
+PASS: A subsequent fitting packet delivered
+=== CONDITION B vrf=0 transit_mtu=1400 probe=1300 fit=1288 ===
+CONTROL_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1200 data bytes
+1208 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.120 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.120/0.120/0.120/0.000 ms
+PASS: B control delivered
+[   13.693061] veth-s: entered promiscuous mode
+OVERSIZE_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1336
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+CAPTURE_B
+07:08:29.630595 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+07:08:30.190388 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+07:08:30.232387 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 213, seq 1, length 1308
+07:08:30.232483 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 1176
+07:08:30.654337 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+
+COUNTERS_h8iv-rtr
+[   15.822131] veth-s: left promiscuous mode
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	1
+Icmp6OutPktTooBigs              	1
+COUNTERS_h8iv-tr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+OBSERVED_B delivered=no ptb=yes mtu_ok=yes
+PASS: B oversized not delivered
+PASS: B PTB reached the sender
+PASS: B PTB advertises 1336
+FIT_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1288 data bytes
+1296 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.162 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.162/0.162/0.162/0.000 ms
+PASS: B subsequent fitting packet delivered
+=== CONDITION B vrf=1 transit_mtu=1400 probe=1300 fit=1288 ===
+CONTROL_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1200 data bytes
+1208 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.124 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.124/0.124/0.124/0.000 ms
+PASS: B control delivered
+[   16.623777] veth-s: entered promiscuous mode
+OVERSIZE_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1336
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+CAPTURE_B
+07:08:32.766461 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+07:08:32.854512 IP6 :: > ff02::1:ff00:12: ICMP6, neighbor solicitation, who has fe80::ff:fe00:12, length 32
+07:08:33.159592 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 296, seq 1, length 1308
+07:08:33.159783 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1336, length 1176
+07:08:33.790454 IP6 fe80::ff:fe00:11 > ff02::2: ICMP6, router solicitation, length 16
+
+COUNTERS_h8iv-rtr
+[   18.779185] veth-s: left promiscuous mode
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	0
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	1
+Icmp6OutPktTooBigs              	1
+COUNTERS_h8iv-tr
+Ip6OutNoRoutes                  	0
+Ip6FragFails                    	1
+Ip6FragCreates                  	0
+Icmp6InPktTooBigs               	0
+Icmp6OutPktTooBigs              	1
+OBSERVED_B delivered=no ptb=yes mtu_ok=yes
+PASS: B oversized not delivered
+PASS: B PTB reached the sender
+PASS: B PTB advertises 1336
+FIT_B_PING
+PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1288 data bytes
+1296 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.114 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.114/0.114/0.114/0.000 ms
+PASS: B subsequent fitting packet delivered
+[   19.016570] veth-r1: Failed to cycle device veth-r1; route tables might be wrong!
+SRV6_LWT_PMTU_RESULT fail=0

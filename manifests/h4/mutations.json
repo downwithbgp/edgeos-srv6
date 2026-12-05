@@ -1,0 +1,564 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4",
+  "mode": "physical-mutation-plan",
+  "status": "EXECUTED - H4 FAIL (H4-A invocation portability; B-G PASS; teardown/invariants PASS)",
+  "physical_executed": true,
+  "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "transport": {
+    "selected": "macvlan private on vxlan900c, moved into h4j0 as h4j0u",
+    "rejected": "IPvlan L2 \u2014 cannot deliver SID-addressed transit frames (ipvlan_handle_mode_l2 dispatches by destination L3 address)",
+    "evidence": "manifests/h4/evidence/r2-transport-selection.log",
+    "vxlan_configuration_changed": false,
+    "initial_ns_forwarding_changed": false,
+    "initial_ns_default_route_changed": false,
+    "initial_ns_accept_ra_changed": false,
+    "initial_ns_sid_or_locator_routes": false,
+    "h4_hostfwd_chain": false
+  },
+  "placeholders": {
+    "PROTECTED": "private lab ULA/link/parent values, supplied to the owner outside Git; never committed",
+    "ERX_UNDERLAY": "ER-X experimental underlay interface (eth0)",
+    "ERX_UL_LOCAL": "ER-X experimental underlay address (<PROTECTED>/64)",
+    "ERX_UL_PEER": "experimental underlay peer = the Jayne macvlan address",
+    "JAYNE_OVERLAY": "Jayne h4j0u macvlan address in the existing lab /64",
+    "JAYNE_PARENT": "existing vxlan900c lab address (unchanged)",
+    "SID": "authorized ER-X SID under the experimental locator (/128); SID1/SID3 are the concrete End.DT6 instances, SID4 the unreachable-drill instance",
+    "SIDX": "ER-X multi-segment End.X SID under the experimental locator (/128)",
+    "JSID": "authorized Jayne SID under the experimental locator (/128); JSID1/JSID3 are the concrete End.DT6 instances",
+    "JSIDX": "Jayne multi-segment End.X SID under the experimental locator (/128)",
+    "SERVICE": "service prefix 2001:db8:4000::/64 reachable only through the SIDs",
+    "SELFTEST": "table-less-SID self-test SID under the experimental locator (/128, table 254, H4-E only)"
+  },
+  "mutations": [
+    {
+      "id": "X1-module-load",
+      "target": "erx",
+      "namespace": "initial",
+      "object": "kernel-module",
+      "identity": "srv6_core.ko (exact candidate)",
+      "before": "module not loaded",
+      "intended": "insmod the exact candidate after the artifact/vermagic check",
+      "ownership": "experiment",
+      "security": "the standalone SRv6 implementation becomes reachable; no SID/route/service exists yet",
+      "cleanup": "rmmod srv6_core after reference drainage; never forced",
+      "failure": "abort before any SID/route; leave the module state recorded",
+      "authorization": "owner: module load/remove on the production ER-X",
+      "rehearsal": [
+        "build_initramfs",
+        "start_guest",
+        "cleanup_guest"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "X2-sysctl",
+      "target": "erx",
+      "namespace": "initial",
+      "object": "sysctl",
+      "identity": "net.ipv6.conf.all.forwarding, net.ipv6.conf.ERX_UNDERLAY.forwarding (seg6_enabled and default.* recorded, unchanged)",
+      "before": "recorded verbatim (values supplied outside Git)",
+      "intended": "all.forwarding=1 and ERX_UNDERLAY.forwarding=1; all.seg6_enabled and ERX_UNDERLAY.seg6_enabled unchanged (matrix S0 0/0 passes every path; no global SRH reception is needed); default.* never changed",
+      "ownership": "experiment (restored)",
+      "security": "global IPv6 forwarding is enabled on the ER-X while the exact boundary is installed; no global SRH-reception exposure; the stock-core residual remains unwaived",
+      "cleanup": "restore every recorded value while the boundary remains",
+      "failure": "RETAIN the boundary and stop; report TEARDOWN_RETAINED",
+      "authorization": "owner: global IPv6 forwarding exposure",
+      "rehearsal": [
+        "setup_sysctls",
+        "restore_settings"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "X3-tunsrc",
+      "target": "erx",
+      "namespace": "initial",
+      "object": "tunnel-source",
+      "identity": "ip sr tunsrc",
+      "before": "recorded (shared state)",
+      "intended": "unchanged (matrix: tunsrc unset passes every path; the rehearsal sets it as the maximum superset)",
+      "ownership": "experiment (shared state, restored)",
+      "security": "no shared tunnel-source state is changed",
+      "cleanup": "verify the recorded value is unchanged",
+      "failure": "abort if the recorded value cannot be read",
+      "authorization": "owner: none (no change)",
+      "rehearsal": [
+        "setup_sysctls",
+        "restore_settings"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "X4-overlay-mtu",
+      "target": "erx",
+      "namespace": "initial",
+      "object": "link-mtu",
+      "identity": "ERX_UNDERLAY mtu",
+      "before": "recorded (fragment size)",
+      "intended": "1430 while the experiment runs",
+      "ownership": "experiment (restored)",
+      "security": "none beyond the underlay link itself",
+      "cleanup": "restore the recorded MTU; verify",
+      "failure": "RETAIN and stop",
+      "authorization": "owner: production link MTU change",
+      "rehearsal": [
+        "setup_sysctls",
+        "restore_settings"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "X5-topology",
+      "target": "erx",
+      "namespace": "h4e1,h4e2,h4decoy,h4u",
+      "object": "namespaces+veths",
+      "identity": "h4e1,h4e2,h4decoy,h4u; h4e1i/h4e1s,h4e2i/h4e2s,h4decoyi/h4decoys,h4u0/h4u1,h4a0/h4a1",
+      "before": "absent",
+      "intended": "created for the experiment only",
+      "ownership": "experiment",
+      "security": "disposable endpoints; no production interface is a member",
+      "cleanup": "delete namespaces and veths after their forwarding state is gone",
+      "failure": "RETAIN and stop",
+      "authorization": "owner: temporary namespaces/links on the production ER-X",
+      "rehearsal": [
+        "create_topology",
+        "cleanup_topology"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "X6-addresses",
+      "target": "erx",
+      "namespace": "h4e1,h4e2,h4decoy,h4u",
+      "object": "address",
+      "identity": "service /128s 2001:db8:4000::{11,12,13,21,22,99}, link /64s, experimental underlay address",
+      "before": "absent",
+      "intended": "assigned to the experiment-owned interfaces only",
+      "ownership": "experiment",
+      "security": "documentation/test prefixes only",
+      "cleanup": "removed with their interfaces/namespaces",
+      "failure": "RETAIN and stop",
+      "authorization": "owner: temporary addresses",
+      "rehearsal": [
+        "create_topology"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "X7-routes-sids",
+      "target": "erx",
+      "namespace": "initial",
+      "object": "route",
+      "identity": "SID /128 seg6local (End.DT6 x2, End.X), service encap routes, locator/outer route, tables 100/101 (+102 unreachable drill)",
+      "before": "absent",
+      "intended": "installed only after the exact boundary is verified",
+      "ownership": "experiment",
+      "proto": 99,
+      "security": "the SIDs become invocable; the boundary is already in place",
+      "cleanup": "exact per-prefix delete; verify absence before the boundary goes",
+      "failure": "RETAIN and stop",
+      "authorization": "owner: SRv6 SID/route installation",
+      "rehearsal": [
+        "install_routes",
+        "remove_service_routes",
+        "verify_sids_absent",
+        "remove_remaining_routes"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "X8-boundary",
+      "target": "erx",
+      "namespace": "initial",
+      "object": "firewall",
+      "identity": "mangle H4_BOUNDARY + PREROUTING jump",
+      "before": "absent",
+      "intended": "installed and verified before any SID route",
+      "ownership": "experiment",
+      "security": "the only containment for the experimental SID surface",
+      "cleanup": "delete the saved exact rule set after forwarding exposure is eliminated; retain on any mismatch",
+      "failure": "retain; never remove while routes remain",
+      "authorization": "owner: new production mangle chain and jump",
+      "rehearsal": [
+        "install_boundary",
+        "verify_boundary",
+        "remove_boundary"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
+      "rules": [
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -d SELFTEST/128 -m comment --comment h4-selftest-allow -j ACCEPT",
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -d SID/128 -m comment --comment h4-allow-SID -j ACCEPT   (SID1,SID3,SIDX,SID4)",
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -d 2001:db8:9001:100::/64 -m comment --comment h4-locator-drop -j DROP",
+        "-A H4_BOUNDARY ! -i ERX_UNDERLAY -d 2001:db8:9001:100::/64 -m comment --comment h4-untrusted-drop -j DROP",
+        "-A H4_BOUNDARY -d 2001:db8:9001:200::/64 -m comment --comment h4-remote-locator-drop -j DROP",
+        "-A H4_BOUNDARY -d ERX_UL_LOCAL/128 -m comment --comment h4-underlay-local -j RETURN",
+        "-A H4_BOUNDARY -d ERX_UL_PEER/128 -m comment --comment h4-underlay-peer -j RETURN",
+        "-A H4_BOUNDARY -i h4e1i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4e1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e1i -d ff00::/8 -m comment --comment h4-svc-mcast-h4e1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e1i -d fe80::/10 -m comment --comment h4-svc-ll-h4e1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e1i -d 2001:db8:4e01::/64 -m comment --comment h4-svc-link-h4e1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e2i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4e2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e2i -d ff00::/8 -m comment --comment h4-svc-mcast-h4e2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e2i -d fe80::/10 -m comment --comment h4-svc-ll-h4e2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e2i -d 2001:db8:4e02::/64 -m comment --comment h4-svc-link-h4e2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d ff00::/8 -m comment --comment h4-svc-mcast-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d fe80::/10 -m comment --comment h4-svc-ll-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -m comment --comment h4-svc-link-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4e1i    -m comment --comment h4-svc-drop-h4e1i -j DROP",
+        "-A H4_BOUNDARY -i h4e2i    -m comment --comment h4-svc-drop-h4e2i -j DROP",
+        "-A H4_BOUNDARY -i h4decoyi -m comment --comment h4-svc-drop-h4decoyi -j DROP",
+        "-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN",
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -p ipv6-icmp --icmpv6-type 135 -m comment --comment h4-nd-solicit -j RETURN",
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -m comment --comment h4-source-contain -j DROP"
+      ],
+      "jumps": [
+        "-I PREROUTING 1 -j H4_BOUNDARY"
+      ],
+      "temporary_rules": [
+        "-A H4_BOUNDARY -i ERX_UNDERLAY -s ERX_UL_PEER -d SELFTEST/128 -m comment --comment h4-selftest-allow -j ACCEPT   (inserted at position 1 only for the H4-E self-test and removed afterwards)",
+        "-6 route add SELFTEST/128 encap seg6local action End.DT6 table 254 dev h4a0 proto 99   (H4-E only)"
+      ]
+    },
+    {
+      "id": "X9-inner",
+      "target": "erx",
+      "namespace": "initial",
+      "object": "firewall",
+      "identity": "filter H4_INNER + FORWARD jump",
+      "before": "absent",
+      "intended": "post-decapsulation inner policy",
+      "ownership": "experiment",
+      "security": "inner packets may only reach the service prefix and locators",
+      "cleanup": "exact saved rule set, after the outer boundary is gone",
+      "failure": "retain and stop",
+      "authorization": "owner: new production filter chain and jump",
+      "rehearsal": [
+        "install_boundary",
+        "remove_boundary"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
+      "rules": [
+        "-A H4_INNER -i ERX_UNDERLAY -d 2001:db8:4000::/64 -o h4e1i -m comment --comment h4-inner-svc1 -j ACCEPT",
+        "-A H4_INNER -i ERX_UNDERLAY -d 2001:db8:4000::/64 -o h4e2i -m comment --comment h4-inner-svc2 -j ACCEPT",
+        "-A H4_INNER -i ERX_UNDERLAY -d 2001:db8:4000::/64 -o h4decoyi -m comment --comment h4-inner-decoy -j ACCEPT",
+        "-A H4_INNER -i ERX_UNDERLAY -d 2001:db8:9001:100::/64 -m comment --comment h4-inner-outer -j ACCEPT",
+        "-A H4_INNER -i ERX_UNDERLAY -d 2001:db8:9001:200::/64 -m comment --comment h4-inner-outer-remote -j ACCEPT",
+        "-A H4_INNER -i ERX_UNDERLAY -m comment --comment h4-inner-drop -j DROP",
+        "-A H4_INNER -i h4u0 -m comment --comment h4-untrusted-fwd -j DROP"
+      ],
+      "jumps": [
+        "-I FORWARD 1 -j H4_INNER"
+      ]
+    },
+    {
+      "id": "J1-macvlan",
+      "target": "jayne",
+      "namespace": "initial -> h4j0",
+      "object": "interface",
+      "identity": "macvlan private on vxlan900c -> h4j0u, mtu 1430, addrgenmode none",
+      "before": "absent",
+      "intended": "created on the existing VXLAN and moved into h4j0",
+      "ownership": "experiment",
+      "security": "transient parent promiscuity 1; the macvlan path runs below the parent netfilter, so the host firewall does not see it; bounded by the single-peer lab trust",
+      "cleanup": "delete h4j0u after the h4j0 forwarding state; verify the parent promiscuity returns to 0",
+      "failure": "abort before any SRv6 state",
+      "authorization": "owner: temporary interface on the production VXLAN",
+      "rehearsal": [
+        "transport_cmds",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "J2-namespaces",
+      "target": "jayne",
+      "namespace": "h4j0,h4j1,h4j2,h4decoy,h4host,h4lab",
+      "object": "namespaces+links",
+      "identity": "h4j0/h4j1/h4j2/h4decoy + service veths; h4host/h4lab are rehearsal-only",
+      "before": "absent",
+      "intended": "disposable experiment namespaces",
+      "ownership": "experiment",
+      "security": "all SRv6 processing is confined to h4j0",
+      "cleanup": "delete after the forwarding state and boundary are gone",
+      "failure": "retain and stop",
+      "authorization": "owner: temporary namespaces on Jayne",
+      "rehearsal": [
+        "setup_host",
+        "cleanup_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "J3-h4j0-sysctl",
+      "target": "jayne",
+      "namespace": "h4j0",
+      "object": "sysctl",
+      "identity": "h4j0 all.forwarding/seg6_enabled, h4j0u forwarding/seg6_enabled",
+      "before": "absent (new namespace defaults 0)",
+      "intended": "1 inside h4j0 only",
+      "ownership": "experiment",
+      "security": "confined to the disposable namespace; the initial namespace value is unchanged",
+      "cleanup": "restore 0 while the boundary remains, then delete the namespace",
+      "failure": "RETAIN and stop",
+      "authorization": "owner: none beyond the namespace itself",
+      "rehearsal": [
+        "setup_host",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "J4-h4j0-tunsrc",
+      "target": "jayne",
+      "namespace": "h4j0",
+      "object": "tunnel-source",
+      "identity": "ip sr tunsrc in h4j0",
+      "before": "absent (::)",
+      "intended": "the h4j0u experimental address",
+      "ownership": "experiment (namespace-local)",
+      "security": "namespace-local; no initial-namespace tunsrc change",
+      "cleanup": "reset to :: with the namespace teardown",
+      "failure": "RETAIN and stop",
+      "authorization": "owner: none beyond the namespace",
+      "rehearsal": [
+        "setup_host",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "J5-h4j0-routes",
+      "target": "jayne",
+      "namespace": "h4j0",
+      "object": "route",
+      "identity": "Jayne SID /128 seg6local (End.DT6 x2, End.X), service encap routes, tables 200/201, locator + underlay outer routes, decoy",
+      "before": "absent",
+      "intended": "installed after the boundary is verified",
+      "ownership": "experiment",
+      "proto": 99,
+      "security": "the Jayne SIDs become invocable inside h4j0 only",
+      "cleanup": "exact per-prefix delete, then verify no proto-99 route",
+      "failure": "RETAIN and stop",
+      "authorization": "owner: none beyond the namespace",
+      "rehearsal": [
+        "setup_host",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "J6-h4j0-boundary",
+      "target": "jayne",
+      "namespace": "h4j0",
+      "object": "firewall",
+      "identity": "mangle H4_BOUNDARY (+ PREROUTING jump) in h4j0",
+      "before": "absent",
+      "intended": "installed and verified before the SIDs",
+      "ownership": "experiment",
+      "security": "namespace-local containment of the experimental SID surface",
+      "cleanup": "delete the saved exact rule set after the routes; retain on mismatch",
+      "failure": "retain and stop",
+      "authorization": "owner: none beyond the namespace",
+      "rehearsal": [
+        "setup_host",
+        "save_h4j0_rules",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
+      "rules": [
+        "-A H4_BOUNDARY -i h4j0u -s ERX_UL_PEER -d JSID/128 -m comment --comment h4-allow-JSID -j ACCEPT  (JSID1,JSID3,JSIDX)",
+        "-A H4_BOUNDARY -i h4j0u -s JAYNE_OVERLAY -d SID/128 -m comment --comment h4-nextseg-SID -j ACCEPT  (SID1,SID3)",
+        "-A H4_BOUNDARY -i h4j0u -d 2001:db8:9001:200::/64 -m comment --comment h4-locator-drop -j DROP",
+        "-A H4_BOUNDARY ! -i h4j0u -d 2001:db8:9001:200::/64 -m comment --comment h4-untrusted-drop -j DROP",
+        "-A H4_BOUNDARY -d 2001:db8:9001:100::/64 -m comment --comment h4-remote-locator-drop -j DROP",
+        "-A H4_BOUNDARY -d JAYNE_OVERLAY/128 -m comment --comment h4-underlay-local -j RETURN",
+        "-A H4_BOUNDARY -d ERX_UL_PEER/128 -m comment --comment h4-underlay-peer -j RETURN",
+        "-A H4_BOUNDARY -i h4j1i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4j1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j1i -d ff00::/8 -m comment --comment h4-svc-mcast-h4j1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j1i -d fe80::/10 -m comment --comment h4-svc-ll-h4j1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j2i -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4j2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j2i -d ff00::/8 -m comment --comment h4-svc-mcast-h4j2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j2i -d fe80::/10 -m comment --comment h4-svc-ll-h4j2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4000::/64 -m comment --comment h4-svc-out-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d ff00::/8 -m comment --comment h4-svc-mcast-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d fe80::/10 -m comment --comment h4-svc-ll-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j1i -d 2001:db8:4a01::/64 -m comment --comment h4-svc-link-h4j1i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j2i -d 2001:db8:4a02::/64 -m comment --comment h4-svc-link-h4j2i -j ACCEPT",
+        "-A H4_BOUNDARY -i h4decoyi -d 2001:db8:4d00::/64 -m comment --comment h4-svc-link-h4decoyi -j ACCEPT",
+        "-A H4_BOUNDARY -i h4j1i -m comment --comment h4-svc-drop-h4j1i -j DROP",
+        "-A H4_BOUNDARY -i h4j2i -m comment --comment h4-svc-drop-h4j2i -j DROP",
+        "-A H4_BOUNDARY -i h4decoyi -m comment --comment h4-svc-drop-h4decoyi -j DROP",
+        "-A H4_BOUNDARY -d 2001:db8:4000::/64 -m comment --comment h4-service-return -j RETURN",
+        "-A H4_BOUNDARY -i h4j0u -p ipv6-icmp --icmpv6-type 135 -m comment --comment h4-nd-solicit -j RETURN",
+        "-A H4_BOUNDARY -i h4j0u -s ERX_UL_PEER -m comment --comment h4-source-contain -j DROP"
+      ],
+      "jumps": [
+        "-I PREROUTING 1 -j H4_BOUNDARY"
+      ]
+    },
+    {
+      "id": "J7-h4j0-inner",
+      "target": "jayne",
+      "namespace": "h4j0",
+      "object": "firewall",
+      "identity": "filter H4_INNER (+ FORWARD jump) in h4j0",
+      "before": "absent",
+      "intended": "installed and verified before the SIDs",
+      "ownership": "experiment",
+      "security": "post-decapsulation inner policy: only the service prefix and the locators are reachable from the underlay",
+      "cleanup": "delete the saved exact rule set after the routes; retain on mismatch",
+      "failure": "retain and stop",
+      "authorization": "owner: none beyond the namespace",
+      "rehearsal": [
+        "setup_host",
+        "save_h4j0_rules",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
+      "rules": [
+        "-A H4_INNER -i h4j0u -d 2001:db8:4000::/64 -o h4j1i -m comment --comment h4-inner-h4j1i -j ACCEPT",
+        "-A H4_INNER -i h4j0u -d 2001:db8:4000::/64 -o h4j2i -m comment --comment h4-inner-h4j2i -j ACCEPT",
+        "-A H4_INNER -i h4j0u -d 2001:db8:4000::/64 -o h4decoyi -m comment --comment h4-inner-h4decoyi -j ACCEPT",
+        "-A H4_INNER -i h4j0u -d 2001:db8:9001:200::/64 -m comment --comment h4-inner-outer -j ACCEPT",
+        "-A H4_INNER -i h4j0u -d 2001:db8:9001:100::/64 -m comment --comment h4-inner-outer-remote -j ACCEPT",
+        "-A H4_INNER -i h4j0u -m comment --comment h4-inner-drop -j DROP"
+      ],
+      "jumps": [
+        "-I FORWARD 1 -j H4_INNER"
+      ]
+    },
+    {
+      "id": "J7-sentinel",
+      "target": "jayne",
+      "namespace": "h4host (rehearsal stand-in for the initial namespace)",
+      "object": "firewall-assertion",
+      "identity": "filter FORWARD policy DROP + counted sentinel h4-host-fwd-sentinel",
+      "before": "rehearsal-only",
+      "intended": "prove no H4 traffic is forwarded by the initial namespace",
+      "ownership": "rehearsal only \u2014 NOT a physical mutation",
+      "security": "assertion of the confinement claim",
+      "cleanup": "with the stand-in namespace",
+      "failure": "n/a (assertion fails the rehearsal)",
+      "authorization": "none (not applied physically)",
+      "rehearsal": [
+        "transport_cmds",
+        "test_a",
+        "teardown_host"
+      ],
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "A1",
+      "target": "jayne",
+      "object": "initial-ns forwarding",
+      "identity": "net.ipv6.conf.all.forwarding, default.forwarding",
+      "claim": "unchanged from the recorded value",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "A2",
+      "target": "jayne",
+      "object": "initial-ns accept_ra",
+      "identity": "net.ipv6.conf.all/default.accept_ra",
+      "claim": "unchanged",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "A3",
+      "target": "jayne",
+      "object": "initial-ns default route",
+      "identity": "ip -6 route show default (RA-volatile fields normalised)",
+      "claim": "unchanged",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "A4",
+      "target": "jayne",
+      "object": "initial-ns SID/locator/forward chain",
+      "identity": "no 2001:db8:9001 route, no H4_HOSTFWD chain",
+      "claim": "absent",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "A5",
+      "target": "jayne",
+      "object": "vxlan900c",
+      "identity": "flags, promiscuity, MTU, addresses, permanent FDB",
+      "claim": "unchanged (promiscuity is transient while the macvlan exists)",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "A6",
+      "target": "jayne",
+      "object": "stand-in FORWARD sentinel",
+      "identity": "h4-host-fwd-sentinel counter",
+      "claim": "never increments",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "A7",
+      "target": "erx",
+      "object": "production policy",
+      "identity": "pre-existing chains/policies outside H4_*",
+      "claim": "unchanged; no blanket flush and no positional deletion",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    },
+    {
+      "id": "A8",
+      "target": "erx",
+      "object": "module reference drainage",
+      "identity": "/proc/modules refcount for srv6_core",
+      "claim": "0 before the normal rmmod; never forced",
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log"
+    }
+  ],
+  "cleanup_order": [
+    "1 stop experimental senders/receivers/injectors and remove temp files",
+    "2 remove the exact experiment-owned service and SID routes",
+    "3 verify the SID/service routes are absent and no SID is locally invocable",
+    "4 remove the remaining experiment-owned forwarding state (tables, decoy, transfer, outer)",
+    "5 restore recorded seg6/forwarding/tunsrc/MTU values while the boundary remains",
+    "6 remove experiment-owned interfaces, veths and namespaces",
+    "7 verify no experimental forwarding exposure remains",
+    "8 delete the saved exact boundary/inner rule sets (verify the set first; retain and stop on mismatch)",
+    "9 verify the module reference count has drained",
+    "10 perform one normal module removal (never forced)",
+    "11 compare production invariants and complete cleanup"
+  ],
+  "failure_behaviour": {
+    "route_removal_failure": "retain the boundary, stop, TEARDOWN_RETAINED",
+    "sysctl_restoration_failure": "retain the boundary, stop, TEARDOWN_RETAINED",
+    "boundary_set_mismatch": "retain the boundary, stop, TEARDOWN_RETAINED",
+    "module_reference_not_drained": "do not remove; report and stop",
+    "partial_setup": "ordered teardown from the observed state; never skip the boundary removal guard",
+    "abort_mode": "ordered teardown; the abort is a FAIL, not a success",
+    "preserve_mode": "retain the lab state for inspection; not a cleanup PASS",
+    "drain_failure": "RETAIN propagates as a failed cleanup; never converted to success by a generic handler"
+  },
+  "evidence": {
+    "full_macvlan_rehearsal": "manifests/h4/evidence/r2-qualify-full-1.log",
+    "transport_selection": "manifests/h4/evidence/r2-transport-selection.log",
+    "attachment_qualification": "manifests/h4/evidence/r2-vxlan-attachment.log",
+    "guest_teardown": "manifests/h4/evidence/r2-guest-teardown.log",
+    "direct_mode_reference": "manifests/h4/evidence/r2-full-direct.log"
+  },
+  "failure_evidence": {
+    "route_removal_failure": "manifests/h4/evidence/r2-drill-route-host.log",
+    "sysctl_restoration_failure": "manifests/h4/evidence/r2-drill-sysctl-host.log",
+    "boundary_set_mismatch": "manifests/h4/evidence/r2-drill-boundary-host.log",
+    "module_reference_not_drained": "manifests/h4/evidence/r2-drill-drain.log",
+    "partial_setup": "manifests/h4/evidence/r2-drill-partial-after.log",
+    "abort_mode": "manifests/h4/evidence/r2-drill-abort.log",
+    "preserve_mode": "manifests/h4/evidence/r2-drill-preserve.log",
+    "drain_failure": "manifests/h4/evidence/r2-drill-drain.log"
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4",
+  "mode": "rehearsal",
+  "status": "PASS",
+  "baseline_commit": "e4dc4b879d65d1d597b7c1628fb4f3eb744c751a",
+  "h3_execution_head": "032f4899f96ccf628d3ca32b9dcf65f0c542219f",
+  "execution_head": "6d3672e3a1962b1db3c1e2f6cce2583acf112a31",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "vermagic": "4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT"
+  },
+  "candidate_changed": false,
+  "root_cause": {
+    "classification": "harness-policy-placement",
+    "implementation_changed": false,
+    "first_failing_transition": "T4",
+    "summary": "The kernel marks seg6 ENCAP lwtunnels with LWTUNNEL_STATE_INPUT_REDIRECT, so a forwarded service packet is encapsulated by seg6_input() before netfilter FORWARD. The harness had placed the service-egress policy in filter FORWARD; its -i h4e1i/-i h4j1i catch-all dropped the already-encapsulated outer packet (119 bytes = 55 inner + 40 outer + 24 SRH). The policy is now in mangle PREROUTING with ND/MLD/link-local allowances; the post-decap inner chain is anchored on the real ingress (eth0/h4j0u), not the h4a0 anchor.",
+    "evidence": "docs/phase-h4/root-cause.md,manifests/h4/evidence/root-cause-trace.log,manifests/h4/evidence/minimal-t0.log,manifests/h4/evidence/minimal-t1.log,manifests/h4/evidence/minimal-probe.log,manifests/h4/evidence/rehearsal.log"
+  },
+  "exact_artifact_malta": {
+    "kernel": "4.14.54-UBNT (separate H4 build tree)",
+    "kernel_vmlinux_sha256": "9e142bff128f03019c58b33ebc583349849425118b4e5666c2001c7066ef2af9",
+    "kernel_ipv6_sha256": "a948d09b34321b37ea81aa09b43c46cc36df6b021aa49a2267918effbfebd881",
+    "kernel_config_sha256": "b66b2d1cdb86118e0c6356f151ce96d4995789f1e002a525bc5ae19c80a99a96",
+    "probe_result": "REJECTED by the Malta loader: relocation overflow; insmod rc 1; not forced",
+    "forced": false
+  },
+  "fallback": {
+    "reason": "exact vendor artifact cannot load on Malta without forcing; documented fallback used, matching H3",
+    "kernel": "H3 Malta reference 4.14.54",
+    "kernel_vmlinux_sha256": "1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d",
+    "kernel_ipv6_sha256": "064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5",
+    "module": "H3-qualified Malta reference srv6_core.ko",
+    "module_sha256": "5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486"
+  },
+  "runtime": {
+    "initramfs_sha256": "per-run; see evidence logs",
+    "edgeos_ip_sha256": "a60e853dd0652bad0ed1557e90d89c904a196fac43993dcb4557a32e01142c15",
+    "edgeos_xtables_multi_sha256": "066b447c5c2165523724de7f71774d241ada7e9af8bafc2da55a61fa131dfc80",
+    "udp6_sha256": "2d4abfacc32cf3a5aa706fad5a0fe846a40493879a75f62bdafda73a3a1c6801",
+    "tcp6_sha256": "12e220b82b9b2b0f3774529dfd57f23869684cfabf1649d22ec909f074b26ac4",
+    "srv6sniff_sha256": "4011e136c4be7f6f72140a57f31f96977194c687a7dab17d7d4c62eebce2681b",
+    "sr6inject_sha256": "2d1266228e355c3a5f6d841fa9753666b76f15e96073559030e3dec250abd6ef",
+    "initramfs_sha256_by_run": {
+      "full_run": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
+      "repeat_run": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
+      "receiver_stress": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
+      "abort_drill": "1797188748cbc2c7109b26e6db0b190a0e3b58436b8589df774ca65eabf6cd31"
+    }
+  },
+  "results": {
+    "full_run": {
+      "pass": 131,
+      "fail": 0,
+      "other": 4,
+      "evidence": "manifests/h4/evidence/r2-qualify-full-1.log",
+      "evidence_sha256": "584917faa39816b9f927884c45b900f51cd1f3644e9965ad2aa3e16ecb16ff88"
+    },
+    "repeat_run": {
+      "pass": 131,
+      "fail": 0,
+      "other": 4,
+      "evidence": "manifests/h4/evidence/r2-qualify-full-2.log",
+      "evidence_sha256": "d2c5a77e07fa998b24f691337bc66c767fdf6ad0eb2db5fe7f1b9e6f513fd47a"
+    },
+    "pre_hardening_runs": {
+      "full_run": {
+        "pass": 92,
+        "fail": 0,
+        "other": 4,
+        "evidence": "manifests/h4/evidence/rehearsal.log",
+        "evidence_sha256": "5733b45e07347d6c2531fc0b6400d02c7e910c48c80e06d38cb1ca6a968eda51"
+      },
+      "repeat_run": {
+        "pass": 92,
+        "fail": 0,
+        "other": 4,
+        "evidence": "manifests/h4/evidence/rehearsal-repeat.log",
+        "evidence_sha256": "8180ab201c98aa3f59890351de440aed0f9a5cf450799c2563b3700c19ca59bc"
+      }
+    },
+    "receiver_stress": {
+      "iterations": 12,
+      "checkpoint_records": 180,
+      "teardown_records": 4,
+      "pass": 184,
+      "fail": 0,
+      "other": 0,
+      "evidence": "manifests/h4/evidence/rehearsal-f-stress.log",
+      "evidence_sha256": "6fd033bd9aedd51ed6868503ea3997e393432a792691db39ae33d65e58ace3da",
+      "result": "12/12 H4-F checkpoints; 180 H4-F records plus 4 teardown records = 184 pass / 0 fail; every negative case produced an explicit TIMEOUT with exit status 1 and an independent ICMPv6 capture"
+    },
+    "flake_reproduction": {
+      "type": "root-cause reproduction with a deliberately delayed receiver start",
+      "driver": "scripts/h4/run-recv-delay-repro.py",
+      "delay_seconds": 12,
+      "initramfs_sha256": "e6ac3afc49a6018e3efd8631c9f545140c3ba29185ded28f0621997cdb38ce97",
+      "evidence": "manifests/h4/evidence/rehearsal-flake-repro.log",
+      "evidence_sha256": "49a9cf7cf71cc45346515204c7f4f7dbf32217fa4cd75e3862e6fe2c1727912b",
+      "result": "both the PTB and unreachable cases returned an empty receiver file at the old 14.4-14.5s poll; the receiver wrote TIMEOUT about 2.1s later; the independent ICMPv6 type 2/type 1 controls passed. This is a mechanism reproduction, not a qualification run."
+    },
+    "exact_artifact_probe": {
+      "evidence": "manifests/h4/evidence/exact-artifact-probe.log",
+      "evidence_sha256": "404ffe22e4742148a0c5dd815e61027fe9dcb5873dffc699a1647e2452c25661"
+    },
+    "minimal_reproduction": {
+      "t0": {
+        "pass": 5,
+        "fail": 0,
+        "evidence": "manifests/h4/evidence/minimal-t0.log",
+        "evidence_sha256": "f195f6874325d7990fb9b68587e16c12c1da5cbe538bbaf3ac62481b6ccb638c"
+      },
+      "t1": {
+        "pass": 7,
+        "fail": 0,
+        "evidence": "manifests/h4/evidence/minimal-t1.log",
+        "evidence_sha256": "28cf0b69f492cc18f9e9883a84993d365c6f23b201d64ee0cd117fe4938c2da7"
+      },
+      "probe": {
+        "pass": 6,
+        "fail": 0,
+        "evidence": "manifests/h4/evidence/minimal-probe.log",
+        "evidence_sha256": "177b7a0654f9ca78d5b5b7c74956d03f8af3625110097f79747708b841c6151e"
+      }
+    },
+    "abort_drill": {
+      "pass": 45,
+      "fail": 1,
+      "expected_fail": 1,
+      "evidence": "manifests/h4/evidence/r2-drill-abort.log",
+      "evidence_sha256": "323fc51ba8cb0c71f7e38485ff012ebd925818faeffed1636ad02fba2558afa6",
+      "markers": [
+        "H4_ABORTED checkpoint=H4-B",
+        "teardown (all experimental state removed)"
+      ]
+    },
+    "flakes": [
+      {
+        "attempt": "second final-harness clean attempt",
+        "pass": 90,
+        "fail": 2,
+        "other": 4,
+        "evidence": "manifests/h4/evidence/rehearsal-flake.log",
+        "evidence_sha256": "ccc5959c4c33ca2e69590c0edb997e7f5e9d5cd88d49e3e215d5bc097399babc",
+        "initramfs_sha256": "ca928b4a96766ed1855d15a0cae9c192c6c911d5533a28746bf2328180330c61",
+        "classification": "harness negative-receiver/serial flake in H4-F; the PTB and unreachable ICMPv6 controls passed; the negative receiver files were empty. Not counted as a PASS; the pre-hardening clean runs are 92/0/4, and the pre-R2 hardened runs are 98/0/4 plus 12 repeated H4-F checkpoints at 184/0. The readiness/output residual is resolved and the flake is reproduced with a deliberately delayed receiver start."
+      }
+    ],
+    "drills": {
+      "partial_setup_before_boundary": {
+        "pass": 27,
+        "fail": 1,
+        "evidence": "manifests/h4/evidence/r2-drill-partial-before.log",
+        "evidence_sha256": "a8b7094cf0852667a34f21db1a4055db2fada4e1b782b8dfe55fb1071217d2eb"
+      },
+      "partial_setup_after_boundary": {
+        "pass": 27,
+        "fail": 1,
+        "evidence": "manifests/h4/evidence/r2-drill-partial-after.log",
+        "evidence_sha256": "bebdf6e3a3b60e711de1b364344707d5d25c007960ef5fe35bde7c9045c38686"
+      },
+      "route_removal_guest": {
+        "pass": 36,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-route-guest.log",
+        "evidence_sha256": "4fd1b75992277dca232c329435fcc2deb7ca2af9eacf2a76606cefb71c04bac5"
+      },
+      "route_removal_host": {
+        "pass": 16,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-route-host.log",
+        "evidence_sha256": "d0905e1dffc027518af918d7cb4756bccabd0aebdfe051d90e21245001ad5159"
+      },
+      "sysctl_restoration_guest": {
+        "pass": 36,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-sysctl-guest.log",
+        "evidence_sha256": "9675537dc765f1a8a35ee4e11acce5b5d4c85e8b2c8e502140b737acca0f0710"
+      },
+      "sysctl_restoration_host": {
+        "pass": 19,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-sysctl-host.log",
+        "evidence_sha256": "a0fb9aad74540adc910fa85a4e3e4b97b0f23396a5ea8f56b0a5fe4f11c5e336"
+      },
+      "boundary_set_mismatch_guest": {
+        "pass": 36,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-boundary-guest.log",
+        "evidence_sha256": "6ecc3f43a43f6a4e14ac425d3d0d3010d6dcaf94547c7f35504e0b13231ff343"
+      },
+      "boundary_set_mismatch_host": {
+        "pass": 22,
+        "fail": 2,
+        "evidence": "manifests/h4/evidence/r2-drill-boundary-host.log",
+        "evidence_sha256": "eb49babd741cf8fe2e87d8eabcb7a0dca275c0f72fc683c0f7380d90af43a311"
+      },
+      "module_drain_failure": {
+        "pass": 37,
+        "fail": 3,
+        "evidence": "manifests/h4/evidence/r2-drill-drain.log",
+        "evidence_sha256": "da8821b109b710da86320a10ad162ec08d9e27ea81068b3c9ffec8e79aa68a82"
+      }
+    },
+    "preserve_drill": {
+      "pass": 13,
+      "fail": 0,
+      "exit_status": 3,
+      "evidence": "manifests/h4/evidence/r2-drill-preserve.log",
+      "evidence_sha256": "ead40dbd709c3890c8e5a09a575c6d8569bc32230ead0fa3376ec93ae2f94ab1",
+      "state_snapshot": "manifests/h4/evidence/r2-drill-preserve-state.snapshot.txt",
+      "state_snapshot_sha256": "56327d700babc539f867ccc013c12d4ce11d8e400572313f1dd1ef5c4481946d",
+      "markers": [
+        "PRESERVED: teardown (preserve mode)",
+        "H4_DRILL_EXIT rc=3"
+      ]
+    },
+    "sysctl_matrix": {
+      "cases": [
+        "S0",
+        "S1",
+        "S2",
+        "S3",
+        "F00-T1",
+        "F11-T1",
+        "F11-T0"
+      ],
+      "evidence": "manifests/h4/evidence/r2-sysctl-matrix.log",
+      "evidence_sha256": "f65b088d57358b0f699a3da0f891fed2e4274dc646cbde8b5055a3cb7b279ded",
+      "markers": [
+        "MATRIX_RESULT S0",
+        "MATRIX_RESULT S3",
+        "MATRIX_RESULT F00-T1",
+        "MATRIX_RESULT F11-T0"
+      ]
+    },
+    "transport_selection": {
+      "selected": "macvlan_private",
+      "evidence": "manifests/h4/evidence/r2-transport-selection.log",
+      "evidence_sha256": "f8a8d3a7df5f27e20c0f5c4947026494cd00478885c6de42ea3624cab0f79b80",
+      "markers": [
+        "VXSEL_RESULT selected=macvlan_private"
+      ]
+    }
+  },
+  "observations": [
+    "UNSUPPORTED: hand-built SRH-bearing raw injection is accepted by the legacy boundary but not decapsulated by the legacy End.DT6; the modern raw injection did not reach the modern End.DT6; kernel-generated H4-B/H4-C are the positive controls",
+    "UNSUPPORTED: hand-built SRH-less raw injection is not decapsulated by the legacy End.DT6; the SRH-less boundary allow/capture was not measured independently",
+    "NATIVE_REJECTION: Destination Options frame dropped after boundary allow; no security PASS",
+    "NOT_QUALIFIED: Hop-by-Hop frame dropped before boundary allow; no security PASS"
+  ],
+  "working": [
+    "H4-A underlay ICMPv6, neighbour discovery, MTU 1430 and locator routes",
+    "H4-B ER-X to Jayne UDP/TCP delivery with outer SRH and inner capture",
+    "H4-C Jayne to ER-X UDP/TCP delivery with outer SRH, allow counter and inner capture",
+    "H4-D multi-segment End.X delivery and DA/SL transitions",
+    "H4-E selected SID/table, service 1/2 isolation, main-table decoy, empty table, withdrawal and reverse delivery",
+    "H4-F route withdrawal/recovery, PTB/PMTUD and ICMPv6 unreachable",
+    "H4-G kernel-generated authorized-SID positive, inner counter and inner drop, untrusted/spoofed/locator/doc negatives with counters, sender-fragmented authorized and unauthorized cases",
+    "boundary locator-prefix, spoofed-source, documentation-locator and untrusted SID drops with counters",
+    "normal module removal, verified guest/host teardown and host-namespace preservation"
+  ],
+  "blocked": [],
+  "harness_fixes": [
+    "service-egress policy moved to mangle PREROUTING with ND/MLD/link-local allowances",
+    "post-decap inner chain anchored on the real ingress (eth0/h4j0u), not h4a0",
+    "all host-side state in h4lab/h4j0/h4j1/h4j2/h4decoy namespaces; no host route/firewall/forwarding change",
+    "exact rule/route deletion, no positional deletes or blanket proto-99 flush",
+    "teardown verifies guest state, module absence, host namespaces, sysctl/tunsrc read-back and residual routes/links",
+    "service isolation uses SID/table/decoy/marker assertions and empty-table/no-fallback checks",
+    "extension headers classified OBSERVED/NATIVE_REJECTION/NOT_QUALIFIED, never security PASS",
+    "injection existence/execution/INJECTED checks with kernel-generated positive and counter-backed negatives",
+    "SID4 authorized for the unreachable test; main-table self-test uses table 254; sender fragmentation uses DF=0; tunsrc prior parsing fixed",
+    "H4-F receivers publish READY only after the port appears in the target namespace's UDP6 socket table; the sender waits for READY",
+    "unique per-test receiver IDs in file names, payload markers and sniff markers",
+    "a watchdog bounds the receiver lifetime, targets the receiver process directly and records LIFETIME_EXCEEDED explicitly",
+    "the receiver wrapper records the child exit status; outcomes are classified as TIMEOUT, MISSING_OUTPUT, COLLECTOR_FAILURE, RECEIVER_STARTUP_FAILURE, RECEIVER_LIFETIME_EXCEEDED, DELIVERED or EXIT_STATUS_MISMATCH",
+    "negative PASS requires explicit TIMEOUT + exit status 1 plus an independent ICMPv6 type/destination/marker capture; missing output is never counted as non-delivery",
+    "host-side H4-F receivers are readiness-gated and their real exit status is collected; --repeat-f repeats the checkpoint"
+  ],
+  "assessment": "The off-device H4 rehearsal passes two clean R2 macvlan/VXLAN full runs at 131 pass / 0 fail / 4 classified observations each, plus 12 repeated H4-F checkpoints at 184 pass / 0 fail (180 H4-F records plus 4 teardown records). The negative-receiver readiness/output residual is resolved: every receiver publishes READY only after bind, has a unique identifier and a bounded lifetime, records its exit status, and is classified explicitly; missing output is never counted as non-delivery. A deliberately delayed-start reproduction reproduces the original flake signature (empty file at the old poll; TIMEOUT about 2.1s later; ICMPv6 controls passing), confirming the mechanism defect. The candidate is unchanged; the exact artifact was rejected by Malta and the H3 reference fallback was used, not forced. Physical execution is not authorized.",
+  "next_required": [
+    "Owner authorization of the existing isolated lab VXLAN, the temporary ER-X boundary rules, the temporary macvlan attach (transient parent promiscuity) and the maintenance window",
+    "Physical H4 execution under the prepared runbook; no physical action in this phase",
+    "Refresh the candidate identity if any implementation change is later required"
+  ],
+  "physical_authorized": false,
+  "security_waiver": false,
+  "production_ready": false
+}

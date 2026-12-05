@@ -1,0 +1,138 @@
+{
+  "schema_version": "1.0",
+  "phase": "H8-II",
+  "status": "two-increments-executed-off-device",
+  "base_commit": "36b203332e6313e5256931589164aa9fc65d7951",
+  "date": "2026-12-04",
+  "datapath": {
+    "evidence": "manifests/h8-ii/evidence/h8ii-cilium-datapath.log",
+    "result_line": "H8II_CILIUM_DATAPATH_RESULT pass=31 fail=0",
+    "pass": 31,
+    "fail": 0,
+    "verdict": "PASS",
+    "vip": "2001:db8:500::/128",
+    "source_behavior": "backend sees a pod-network source; consumer sees the VIP; Cilium IPTables IPv6 masquerading + native routing",
+    "manual_remote_service_route": false
+  },
+  "pmtud": {
+    "evidence_a": "manifests/h8-ii/evidence/h8ii-pmtud-a.log",
+    "evidence_b": "manifests/h8-ii/evidence/h8ii-pmtud-b.log",
+    "result_a": "H8II_PMTUD_A_RESULT pass=3 fail=1",
+    "result_b": "H8II_PMTUD_B_RESULT pass=3 fail=1",
+    "verdict": "FAIL",
+    "conditions": {
+      "A": "headend egress MTU exceeded; 1400-byte DF probe dropped; no ICMPv6 PTB at the client",
+      "B": "not independently evaluable; the same headend drop occurs before the transit"
+    },
+    "first_failing_transition": "SRv6 headend encapsulation/egress: the 1512-byte outer packet is dropped before leaving the headend and no ICMPv6 PTB is generated for the original sender",
+    "capture_artifact": false,
+    "inner_1400_payload_bytes": 1408,
+    "outer_1200_payload_bytes": 1272,
+    "srv6_overhead_bytes": 64,
+    "root_cause": {
+      "verdict": "PARTIAL",
+      "source_analysis": "Linux 6.8 seg6_output_core() encapsulates, then dst_output(); the MTU check in __ip6_finish_output()/ip6_fragment() therefore runs on the already-encapsulated skb, and fail_toobig calls icmp6_send() on the outer header, so the PTB is addressed to the outer (tunnel) source instead of the inner sender. Ordinary forwarding and ip6ip6 raise the PTB in ip6_forward()/ip6_tnl_xmit() against the inner packet.",
+      "evidence": "manifests/h8-ii/evidence/h8ii-pmtud-rootcause-a.log",
+      "reproducer": "scripts/h8/pmtud_rootcause.py",
+      "reproducer_result": "H8II_PMTUD_ROOTCAUSE_A_RESULT pass=8 fail=1",
+      "established": [
+        "with a 1400-byte egress and an oversized inner packet, plain forwarding and ip6ip6 both deliver a PTB to the original sender",
+        "with a 1500-byte egress the same probe fits and is delivered by plain forwarding and ip6ip6",
+        "no missing-PTB result was reproduced for the SRv6 LWT route in this reduced topology"
+      ],
+      "not_established": "the reduced reproducer did not reproduce the headend drop observed in h8ii-pmtud-a.log, so the kernel-level confirmation of the miss-addressed PTB remains open; the real-lab drop is still recorded as FAIL"
+    }
+  },
+  "two_site_core": {
+    "evidence": "manifests/h8-ii/evidence/h8ii-twosite.log",
+    "result_line": "H8II_TWOSITE_RESULT pass=88 fail=0",
+    "pass": 88,
+    "fail": 0,
+    "verdict": "PASS",
+    "scope": "two independent IPv6-only kind clusters, Cilium 1.20.3 BGP, FRR site PEs, VPNv6/SRv6, bidirectional workload and external-namespace TCP/UDP, return path, red/blue service-domain separation and decoy rejection",
+    "manual_remote_service_route": false
+  },
+  "isolation": {
+    "evidence": "manifests/h8-ii/evidence/h8ii-twosite.log",
+    "verdict": "PASS",
+    "scope": "PE-level service-domain separation: the red VRF imports only the remote red service, the blue VRF only the remote blue prefix, and a real but unadvertised decoy VIP is unreachable from the remote site by both workload pods and external namespaces",
+    "boundary": "PE-level routing-context test, not a multi-tenant Kubernetes isolation claim",
+    "global_table_fallback": "none: no remote service-domain prefix appears in the PE main table"
+  },
+  "lifecycle": {
+    "evidence": "manifests/h8-ii/evidence/h8ii-lifecycle.log",
+    "result_line": "H8II_LIFECYCLE_RESULT pass=17 fail=0",
+    "pass": 17,
+    "fail": 0,
+    "verdict": "PASS",
+    "external_traffic_policy": "Cluster",
+    "endpoint_driven_withdrawal": "retained: the service prefix stays advertised while the endpoint set is empty",
+    "convergence_seconds": {
+      "endpoint-removal-to-nondelivery": 29.8,
+      "backend-replacement-to-delivery": 0.4,
+      "service-deletion-to-vpn-withdrawal": 1.3,
+      "service-deletion-to-encap-withdrawal": 0.1,
+      "service-deletion-to-nondelivery": 1.4,
+      "service-restoration-to-delivery": 0.3,
+      "cilium-agent-restart-to-delivery": 12.2,
+      "pe-bgpd-restart-to-delivery": 3.7,
+      "locator-withdrawal-to-nondelivery": 1.4,
+      "locator-recovery-to-delivery": 0.3
+    },
+    "locator_withdrawal": "the VPNv6 service route stays; the FIB encapsulation is withdrawn because the locator is unresolved",
+    "stale_forwarding": "none observed after withdrawal beyond the measured intervals"
+  },
+  "application_mtu": {
+    "evidence": "manifests/h8-ii/evidence/h8ii-mtu.log",
+    "result_line": "H8II_MTU_RESULT pass=10 fail=0",
+    "pass": 10,
+    "fail": 0,
+    "verdict": "PASS",
+    "scope": "boundary-sized UDP/TCP, sustained TCP, underlay MTU reduction and recovery, isolation preservation",
+    "measured": {
+      "pod_mtu": 1500,
+      "underlay_mtu": 1500,
+      "srv6_overhead_bytes": 64,
+      "effective_inner_mtu": 1436,
+      "udp_largest_delivering_payload": 1288,
+      "udp_first_failing_payload": 1388,
+      "tcp_sustained_payload": 1200,
+      "tcp_first_failing_transfer": 1376
+    },
+    "pmtud_interaction": "the deficits above are the application-visible consequence of the PMTUD defect, not a separate fault",
+    "deployment_constraint": "a conservative 1200-byte application payload is the demonstrated working constraint; this is a deployment limit, not a PMTUD fix"
+  },
+  "verdicts": {
+    "control_plane": "PASS",
+    "dataplane": "PASS",
+    "source_behavior": "PASS",
+    "two_site_core": "PASS",
+    "two_site": "PASS",
+    "isolation": "PASS",
+    "application_recovery": "PASS",
+    "application_mtu": "PASS",
+    "pmtud": "FAIL"
+  },
+  "deferred": {
+    "pmtud_root_cause": "the precise kernel failure point, the standalone reproducer and independent condition B are not yet executed",
+    "upstream_relevance": "affected-version survey and upstream regression test not started",
+    "erx_optional_integration": "no physical mutation while D2 RECOVERY_REQUIRED"
+  },
+  "historical_h8": {
+    "preserved": true,
+    "fabric_result": "53/54 PASS",
+    "cilium_full_service_path": "NOT_TESTED"
+  },
+  "boundaries": {
+    "production_cluster_used": false,
+    "production_routing_used": false,
+    "public_service_exposed": false,
+    "physical_erx_contacted": false,
+    "ipv4_nat64_dns64_data_plane": false,
+    "management_plane_ipv4_used": true,
+    "d2_recovery_required": true,
+    "tag_release_merge": false,
+    "production_deployment": false,
+    "security_waiver": false
+  }
+}

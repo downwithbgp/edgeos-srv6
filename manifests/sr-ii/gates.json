@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-II",
+  "decision_gate": "ADR-0002",
+  "gates": {
+    "G1_reproducible_build": {
+      "status": "PASS",
+      "scope": "MIPS and x86-64 module builds; committed source/build script"
+    },
+    "G2_abi_compatibility": {
+      "status": "PASS",
+      "scope": "MIPS build; all 41 imports exported by vendor Module.symvers; exact vermagic; no stock-target load"
+    },
+    "G3a_mandatory_dataplane_backports": {
+      "status": "PASS",
+      "scope": "module data-plane copies only; see ledger"
+    },
+    "G3b_complete_security_posture": {
+      "status": "FAIL",
+      "scope": "stock seg6.c core residual; HMAC/netfilter/VRF not carried"
+    },
+    "G4_basic_forwarding": {
+      "status": "PASS",
+      "scope": "native IPv6 control + End.DT6 UDP + SRH capture; other actions installation-only"
+    },
+    "G5_modern_interoperability": {
+      "status": "BLOCKED",
+      "scope": "modern native reference PASS; no connected legacy/modern peer"
+    },
+    "G6_isolation": {
+      "status": "NOT TESTED",
+      "scope": "table isolation PASS (200 unreachable vs 100); namespace isolation NOT TESTED"
+    },
+    "G7_lifecycle_concurrency": {
+      "status": "NOT TESTED",
+      "scope": "tested subset PASS (duplicate/refcount/cleanup/repeat/route replacement); partial-init, netns teardown, device removal, KASAN/lockdep NOT TESTED"
+    },
+    "G8_netfilter_boundary": {
+      "status": "BLOCKED",
+      "scope": "no SRv6 hooks; no firewall runtime fixture"
+    },
+    "G9_frr": {
+      "status": "BLOCKED",
+      "scope": "source-level matrix only; no x86 FRR runtime"
+    },
+    "G10_mips": {
+      "status": "BLOCKED",
+      "scope": "MIPS build PASS; MIPS runtime blocked (no MT7621 QEMU/hardware)"
+    },
+    "G11_regression": {
+      "status": "NOT TESTED",
+      "scope": "native IPv6 forwarding/UDP PASS; IPv4/VXLAN/firewall/ND/PMTUD regression NOT TESTED"
+    },
+    "G12_residual_security": {
+      "status": "FAIL",
+      "scope": "stock-core residual unresolved; no production security readiness"
+    }
+  }
+}

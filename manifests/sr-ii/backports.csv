@@ -1,0 +1,37 @@
+commit,component,issue,applicability,disposition,regression,residual
+bb986a50421a,seg6_validate_srh,slab OOB / reduced SRH,applies,carried in module validator; stock core residual,validator tests,stock setsockopt path
+0cb7498f234e,seg6_validate_srh,RFC 8754 validation,applies,carried in module validator; stock core residual,validator tests,stock setsockopt path
+a75d99f46bf2,seg6_validate_srh,length before fixed fields,applies,carried,malformed input,stock core path
+fbbc5bc2ab8c,seg6_local,segments_left/skip RH,applies,carried,End.DT6 forwarding,none known
+8ae3f4067ba4,seg6_local,writable SRH/DA,applies,carried,forwarding,needs cloned-skb test
+44930446dde4,seg6_local,IPv4 control block,applies,carried,code review,needs DX4 runtime
+f967455fb2a5,seg6_local,IP6CB after decap,applies,carried,code review,needs DT6 runtime
+7632fedb266d,seg6_local,nexthop exact length,applies,carried,code review,malformed attr test
+df8386d13ea2,seg6_iptunnel,payload_len/checksum,applies,carried,SRH capture,none known
+5447f9708d9e,seg6_iptunnel,skb leak,applies,carried,code review,needs fault injection
+c0b98ac1cc10,seg6_iptunnel,BH dst_cache,applies,carried,stress smoke,needs lockdep
+c3812651b522,seg6_iptunnel,separate dst caches,applies,carried,forwarding/stress,needs concurrency instrumentation
+1b4e5ad5d6b9,seg6_iptunnel,flowi6 zero init,applies,carried,build+runtime,none known
+3ee593adbbb4,seg6_iptunnel,rol32 hash,not applicable,feature absent in 4.14.54,source inspection,none
+ef489749aae5,seg6_iptunnel,IP6CB clear + iif,applies,carried,build,needs IPv4 encap test
+267762538705,seg6 L2,IANA Ethernet 143,applies,carried local define,build,End.DX2 not tested
+92191dd10730,seg6_iptunnel,dst ref loop,applies,carried input/output guard,route stress,needs kmemleak
+c71a192976de,seg6_iptunnel,dst refleak,partial,not carried; 4.14 error path reviewed,route stress,needs analysis
+c64a0727f9b1,seg6_iptunnel,dst ref loop input,applies,carried input guard,route stress,needs kmemleak
+f9c52a6ba978,seg6_iptunnel,NOREF dst,applies,carried skb_dst_force,build,needs PREEMPT_RT
+5838f10563d5,seg6_local,inner IPv4 IHL,applies to DX4,carried; DT4 absent,installation-only DX4,needs DX4 forwarding
+40475b63761a,seg6_iptunnel,2-realloc,optional,deferred,none,performance
+ae68d93354e5,seg6_iptunnel,iif after IP6CB clear,applies,carried with ef489749aae5,build,needs IPv4 encap test
+300a0fd8afb1,seg6_local,attribute bitmap hardening,not applicable,deferred; SEG6_LOCAL_MAX=7,source inspection,parser extra-attr gap
+5559cea2d5aa,seg6.c,pernet/genl ordering,core-only,residual for A,source inspection,stock core
+160e9d275218,seg6.c,unregister error path,core-only,residual for A,source inspection,stock core
+6e370a771d29,seg6.c,unregister order,core-only,residual for A,source inspection,stock core
+3321687e3213,seg6.c,missing seg6_local_exit,core-only,residual for A,source inspection,stock core
+2d959c75c27f,seg6.c,SEG6_ATTR_DST length,core-only,residual for A,source inspection,stock core
+84a53580c5d2,seg6_hmac,HMAC OOB,conditional,HMAC off; B only,source inspection,HMAC
+7a3f5b0de364,SRv6 netfilter,hooks,core/feature,not backported,source inspection,G8 blocked
+9a3bc8d16e0a,seg6_local,NF_HOOK params,not applicable without hooks,not carried,source inspection,G8 blocked
+549484dd3e80,SRv6 netfilter,continuations,not applicable without hooks,not carried,source inspection,G8 blocked
+20a081b7984c,seg6_local,VRF End.DT6,not in 4.14.54,deferred,source inspection,requires C
+8b532109bf88,seg6_local,End.DT46,not in 4.14.54,deferred,source inspection,requires C
+664d6f86868b,seg6_local,End.DT4,not in 4.14.54,deferred,source inspection,requires C

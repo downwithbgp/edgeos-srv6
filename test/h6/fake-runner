@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Test-only argv runner for the H6 reconciler.
+exec python3 "$(dirname "$0")/fake_runner.py" "$@"

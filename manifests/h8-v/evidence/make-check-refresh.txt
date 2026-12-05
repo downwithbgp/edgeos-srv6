@@ -1,0 +1,18 @@
+H8-V fresh full verification
+Date: 2026-12-05
+Command: make check
+Tree: af3cdc2 plus the staged H8-V refresh (upstream-refresh.md, exact
+      H8-IV evidence and summary, README link)
+Result: RC=0
+Log: .work/h8v-upstream-refresh-check2.log (not published; contains lab
+     evidence)
+
+Full-check results:
+  Publication audit: objects=2990 blobs=1488 high=0 total=129
+  Documentation check: passed (585 relative links)
+  License check: passed (GPL-2.0=130, GPL-2.0 original header=2, MIT=27)
+
+The earlier full check returned RC=2 because the three new H8-IV evidence
+logs contained trailing whitespace.  The logs were sanitized and the full
+check was rerun to RC=0.  A post-summary publication/docs check is recorded
+separately in the commit verification.

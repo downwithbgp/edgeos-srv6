@@ -1,0 +1,6 @@
+tag:
+priority: 500
+type: txt
+help: Segment-list name
+val_help: <name>; Segment-list name
+syntax:expression: pattern $VAR(@) "^[A-Za-z0-9][A-Za-z0-9_.-]{0,31}$" ; "invalid segment-list name"

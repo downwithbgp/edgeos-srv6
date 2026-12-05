@@ -1,0 +1,587 @@
+Linux version 4.14.54 (root@a12833949d85) (gcc version 6.3.0 20170516 (Debian 6.3.0-18)) #1 SMP Mon Nov 30 20:59:54 UTC 2026
+earlycon: uart8250 at I/O port 0x3f8 (options '38400n8')
+bootconsole [uart8250] enabled
+CPU0 revision is: 00019500 (MIPS 34Kc)
+FPU revision is: 00739500
+MIPS: machine is mti,malta
+Software DMA cache coherency enabled
+Determined physical RAM map:
+ memory: 10000000 @ 00000000 (usable)
+ memory: 10000000 @ 90000000 (usable)
+Initial ramdisk at: 0x8fc10000 (4032629 bytes)
+Detected 0 available secondary CPU(s)
+Primary instruction cache 2kB, VIPT, 2-way, linesize 16 bytes.
+Primary data cache 2kB, 2-way, VIPT, no aliases, linesize 16 bytes
+Zone ranges:
+  DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+  Normal   [mem 0x0000000001000000-0x000000000fffffff]
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000000000-0x000000000fffffff]
+Initmem setup node 0 [mem 0x0000000000000000-0x000000000fffffff]
+percpu: Embedded 4 pages/cpu @8108c000 s33104 r8192 d24240 u65536
+Built 1 zonelists, mobility grouping on.  Total pages: 16352
+Kernel command line: rd_start=0xffffffff8fc10000 rd_size=4032629 console=ttyS0 panic=-1 loglevel=7
+PID hash table entries: 1024 (order: -2, 4096 bytes)
+Dentry cache hash table entries: 32768 (order: 3, 131072 bytes)
+Inode-cache hash table entries: 16384 (order: 2, 65536 bytes)
+Writing ErrCtl register=00000000
+Readback ErrCtl register=00000000
+Memory: 249184K/262144K available (5245K kernel code, 286K rwdata, 1020K rodata, 352K init, 190K bss, 12960K reserved, 0K cma-reserved)
+Hierarchical RCU implementation.
+	RCU event tracing is enabled.
+	RCU restricting CPUs from NR_CPUS=8 to nr_cpu_ids=1.
+RCU: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+NR_IRQS: 256
+CPU frequency 320.00 MHz
+clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 11945325977 ns
+sched_clock: 32 bits at 160MHz, resolution 6ns, wraps every 13421714428ns
+Console: colour dummy device 80x25
+Calibrating delay loop... 723.76 BogoMIPS (lpj=3618816)
+pid_max: default: 32768 minimum: 301
+Mount-cache hash table entries: 4096 (order: 0, 16384 bytes)
+Mountpoint-cache hash table entries: 4096 (order: 0, 16384 bytes)
+Hierarchical SRCU implementation.
+smp: Bringing up secondary CPUs ...
+smp: Brought up 1 node, 1 CPU
+devtmpfs: initialized
+random: get_random_u32 called from bucket_table_alloc+0x118/0x290 with crng_init=0
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+futex hash table entries: 256 (order: 0, 16384 bytes)
+NET: Registered protocol family 16
+clocksource: pit: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1601818034827 ns
+vgaarb: loaded
+SCSI subsystem initialized
+PCI host bridge to bus 0000:00
+pci_bus 0000:00: root bus resource [mem 0x10000000-0x17ffffff]
+pci_bus 0000:00: root bus resource [io  0x1000-0x1fffff]
+pci_bus 0000:00: root bus resource [??? 0x00000000 flags 0x0]
+pci_bus 0000:00: No busn resource found for root bus, will use [bus 00-ff]
+pci 0000:00:00.0: [Firmware Bug]: reg 0x14: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x18: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x1c: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x20: invalid BAR (can't size)
+pci 0000:00:00.0: [Firmware Bug]: reg 0x24: invalid BAR (can't size)
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+pci 0000:00:0a.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+pci 0000:00:0a.3: quirk: [io  0x1000-0x103f] claimed by PIIX4 ACPI
+pci 0000:00:0a.3: quirk: [io  0x1100-0x110f] claimed by PIIX4 SMB
+pci 0000:00:12.0: vgaarb: VGA device added: decodes=io+mem,owns=none,locks=none
+pci 0000:00:12.0: BAR 0: assigned [mem 0x10000000-0x11ffffff pref]
+pci 0000:00:0b.0: BAR 6: assigned [mem 0x12000000-0x1207ffff pref]
+pci 0000:00:12.0: BAR 6: assigned [mem 0x12080000-0x1208ffff pref]
+pci 0000:00:12.0: BAR 1: assigned [mem 0x12090000-0x12090fff]
+pci 0000:00:0a.2: BAR 4: assigned [io  0x1040-0x105f]
+pci 0000:00:0b.0: BAR 0: assigned [io  0x1060-0x107f]
+pci 0000:00:0b.0: BAR 1: assigned [mem 0x12091000-0x1209101f]
+pci 0000:00:0a.1: BAR 4: assigned [io  0x1080-0x108f]
+clocksource: Switched to clocksource MIPS
+VFS: Disk quotas dquot_6.6.0
+VFS: Dquot-cache hash table entries: 4096 (order 0, 16384 bytes)
+NET: Registered protocol family 2
+TCP established hash table entries: 4096 (order: 0, 16384 bytes)
+TCP bind hash table entries: 4096 (order: 1, 32768 bytes)
+TCP: Hash tables configured (established 4096 bind 4096)
+UDP hash table entries: 512 (order: 0, 16384 bytes)
+UDP-Lite hash table entries: 512 (order: 0, 16384 bytes)
+NET: Registered protocol family 1
+RPC: Registered named UNIX socket transport module.
+RPC: Registered udp transport module.
+RPC: Registered tcp transport module.
+RPC: Registered tcp NFSv4.1 backchannel transport module.
+PCI: Enabling device 0000:00:0a.2 (0000 -> 0001)
+Trying to unpack rootfs image as initramfs...
+Freeing initrd memory: 3936K
+workingset: timestamp_bits=30 max_order=14 bucket_order=0
+Installing knfsd (copyright (C) 1996 okir@monad.swb.de).
+Block layer SCSI generic (bsg) driver version 0.4 loaded (major 253)
+io scheduler noop registered
+io scheduler deadline registered
+io scheduler cfq registered (default)
+io scheduler mq-deadline registered
+io scheduler kyber registered
+PCI: Enabling device 0000:00:12.0 (0000 -> 0002)
+cirrusfb 0000:00:12.0: Cirrus Logic chipset on PCI bus, RAM (4096 kB) at 0x10000000
+Console: switching to colour frame buffer device 80x30
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+console [ttyS0] disabled
+serial8250.0: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+console [ttyS0] enabled
+console [ttyS0] enabled
+bootconsole [uart8250] disabled
+bootconsole [uart8250] disabled
+serial8250.0: ttyS1 at I/O 0x2f8 (irq = 3, base_baud = 115200) is a 16550A
+serial8250.0: ttyS2 at MMIO 0x1f000900 (irq = 20, base_baud = 230400) is a 16550A
+cacheinfo: Failed to find cpu0 device node
+cacheinfo: Unable to detect cache hierarchy for CPU 0
+brd: module loaded
+PCI: Enabling device 0000:00:0a.1 (0000 -> 0001)
+scsi host0: ata_piix
+scsi host1: ata_piix
+ata1: PATA max UDMA/33 cmd 0x1f0 ctl 0x3f6 bmdma 0x1080 irq 14
+ata2: PATA max UDMA/33 cmd 0x170 ctl 0x376 bmdma 0x1088 irq 15
+1e000000.flash: Found 1 x32 devices at 0x0 in 32-bit bank. Manufacturer ID 0x000000 Chip ID 0x000000
+Intel/Sharp Extended Query Table at 0x0031
+Using buffer write method
+3 ofpart partitions found on MTD device 1e000000.flash
+Creating 3 MTD partitions on "1e000000.flash":
+0x000000000000-0x000000100000 : "YAMON"
+0x000000100000-0x0000003e0000 : "User FS"
+0x0000003e0000-0x000000400000 : "Board Config"
+pcnet32: pcnet32.c:v1.35 21.Apr.2008 tsbogend@alpha.franken.de
+PCI: Enabling device 0000:00:0b.0 (0000 -> 0003)
+pcnet32: PCnet/PCI II 79C970A at 0x1060, 52:54:00:12:34:56 assigned IRQ 11
+pcnet32: eth0: registered as PCnet/PCI II 79C970A
+pcnet32: 1 cards_found
+e1000: Intel(R) PRO/1000 Network Driver - version 7.3.21-k8-NAPI
+e1000: Copyright (c) 1999-2006 Intel Corporation.
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-12-01 10:21:55 UTC (1796120515)
+ata2.00: ATAPI: QEMU DVD-ROM, 2.5+, max UDMA/100
+ata2.00: configured for UDMA/33
+scsi 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+cdrom: Uniform CD-ROM driver Revision: 3.20
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+random: fast init done
+H3_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+H3_KERNEL_RELEASE 4.14.54
+H3_EDGEOS_RUNTIME PASS
+H3_IP_VERSION ip utility, iproute2-ss171113
+NET: Registered protocol family 10
+Segment Routing with IPv6
+srv6_core: loading out-of-tree module taints kernel.
+H3_MODULES
+srv6_core 15602 0 - Live 0xc01f0000 (O)
+ipv6 423899 11 srv6_core,[permanent], Live 0xc0160000
+H3_TAINT_BEFORE 4096
+IPv6: ADDRCONF(NETDEV_UP): h3a0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3a0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3s0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3m0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3s0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3m1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3t0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3t1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3d0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3d0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t1: link becomes ready
+H3: H3 harness start module=srv6_core ip=/sbin/ip tools=/test
+H3_RESOURCE mem_kb=232080 tmp_kb=? root_kb=? load=0.00 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+=== H3-A: baseline namespace forwarding ===
+H3_RESOURCE mem_kb=231936 tmp_kb=? root_kb=? load=0.16 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+H3_VETH_GRAMMAR=primary
+PASS: src to mid IPv6 reachability
+PASS: mid to term IPv6 reachability
+PASS: term to dst IPv6 reachability
+PASS: ordinary source-to-service forwarding
+PASS: src neighbor discovery entry present
+PASS: no experimental interface in the initial namespace
+PASS: no experimental prefix in the initial namespace
+PASS: tunnel source set inside h3src
+H3_A_RESULT PASS pass=8 fail=0
+=== H3-B: single-segment forwarding ===
+H3_RESOURCE mem_kb=231456 tmp_kb=? root_kb=? load=0.35 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+  sid route: 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev h3a0 metric 1024 pref medium
+PASS: SID 2001:db8:ffff::10 route is unicast End.DT6 table 100
+PASS: table 100 service route installed
+  route: 2001:db8:100::1  encap seg6 mode encap segs 1 [ 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: B: first SID selected
+PASS: B: terminal SID selected
+PASS: b: sender transmitted
+PASS: b: delivery yes as expected
+PASS: ingress packet has an SRH
+PASS: ingress outer DA is the terminal SID
+PASS: ingress single-segment SL is 0
+PASS: ingress SRH preserves the inner addresses
+PASS: ingress SRH carries the service UDP flow
+PASS: ingress packet has an SRH
+PASS: outer DA is the terminal SID
+PASS: single-segment SL is 0
+PASS: inner source and destination preserved
+PASS: terminal packet has an SRH
+PASS: terminal outer DA is the SID
+PASS: decapsulated inner DA restored
+PASS: decapsulated packet has no SRH
+PASS: decapsulated packet is UDP to the service port
+PASS: delivered packet keeps the inner addresses
+PASS: delivered packet is the service UDP flow
+H3_B_RESULT PASS pass=22 fail=0
+=== H3-C: multi-segment forwarding ===
+H3_RESOURCE mem_kb=231568 tmp_kb=? root_kb=? load=0.32 refs=2
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=2
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: C-end: first SID selected
+PASS: C-end: terminal SID selected
+PASS: c-end: sender transmitted
+PASS: c-end: delivery yes as expected
+PASS: End: ingress packet has an SRH
+PASS: End: outer DA is the first SID
+PASS: End: ingress SL is 1
+PASS: End: SRH contains the first SID
+PASS: End: SRH contains the terminal SID
+PASS: End: inner addresses preserved
+PASS: End: DA advances to the terminal SID
+PASS: End: transit SL is 0
+PASS: End: terminal receives the terminal SID
+PASS: End: terminal SL is 0
+PASS: End: decapsulated inner DA restored
+PASS: End: decapsulated packet has no SRH
+PASS: End: UDP delivered to the service
+PASS: End.X: exact h3mid route removed
+PASS: h3mid exact route to 2001:db8:ffff::10 absent
+  lookup: RTNETLINK answers: Network is unreachable
+PASS: h3mid has no covering route to 2001:db8:ffff::10
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::2 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: C-endx: first SID selected
+PASS: C-endx: terminal SID selected
+PASS: c-endx: sender transmitted
+PASS: c-endx: delivery yes as expected
+PASS: End.X: outer DA is the End.X SID
+PASS: End.X: ingress SL is 1
+PASS: End.X: DA advances to the terminal SID
+PASS: End.X: transit SL is 0
+PASS: End.X: decapsulated inner DA restored
+PASS: End.X: decapsulated packet has no SRH
+PASS: End.X: UDP delivered to the service
+PASS: End.X: exact h3mid route restored
+PASS: h3mid exact route to 2001:db8:ffff::10 present
+PASS: multi-segment TCP bidirectional delivery
+PASS: TCP: outer DA is the first SID
+PASS: TCP: ingress SL is 1
+PASS: TCP: decapsulated TCP flow
+H3_C_RESULT PASS pass=37 fail=0
+=== H3-D: service isolation and recovery ===
+H3_RESOURCE mem_kb=231296 tmp_kb=? root_kb=? load=0.35 refs=4
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=4
+PASS: table 400 is empty
+PASS: main-table service decoy present
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::40 ] dev h3s0 metric 1024 pref medium 
+PASS: D-empty: first SID selected
+PASS: D-empty: terminal SID selected
+PASS: d-empty: sender transmitted
+PASS: d-empty: delivery no as expected
+PASS: empty table: first SID reached
+PASS: empty table: terminal SID reached
+PASS: empty table: terminal SL is 0
+PASS: empty table: no service UDP packet on the egress
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::41 ] dev h3s0 metric 1024 pref medium 
+PASS: D-401: first SID selected
+PASS: D-401: terminal SID selected
+PASS: d-401: sender transmitted
+PASS: d-401: delivery yes as expected
+PASS: table 401: terminal SID selected
+PASS: table 401: decapsulated service packet
+PASS: table 401: decapsulated packet has no SRH
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::42 ] dev h3s0 metric 1024 pref medium 
+PASS: D-402: first SID selected
+PASS: D-402: terminal SID selected
+PASS: d-402: sender transmitted
+PASS: d-402: delivery no as expected
+PASS: table 402: terminal SID selected
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::41 ] dev h3s0 metric 1024 pref medium 
+PASS: D-withdraw: first SID selected
+PASS: D-withdraw: terminal SID selected
+PASS: table 401 service route withdrawn
+PASS: table 401 service route is absent after withdrawal
+PASS: d-withdraw: sender transmitted
+PASS: d-withdraw: delivery no as expected
+PASS: table 401 service route reinstalled
+PASS: d-readd: sender transmitted
+PASS: d-readd: delivery yes as expected
+PASS: alternate source address added
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::41 ] dev h3s0 metric 1024 pref medium 
+PASS: D-src3: first SID selected
+PASS: D-src3: terminal SID selected
+PASS: d-src3: sender transmitted
+PASS: d-src3: delivery yes as expected
+PASS: source-dependent: ::3 preserved in the ingress SRH
+PASS: source-dependent: ::3 preserved through encap
+PASS: d-src1: sender transmitted
+PASS: d-src1: delivery no as expected
+PASS: source-dependent: ::1 preserved in the ingress SRH
+PASS: source-dependent: ::1 preserved through encap
+H3_D_RESULT PASS pass=42 fail=0
+=== H3-E: MTU and error handling ===
+H3_RESOURCE mem_kb=230704 tmp_kb=? root_kb=? load=0.24 refs=7
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=7
+PASS: h3mid exact route to 2001:db8:ffff::10 present
+  route: 2001:db8:100::1  encap seg6 mode encap segs 1 [ 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: E-overhead: first SID selected
+PASS: E-overhead: terminal SID selected
+PASS: e-overhead: sender transmitted
+PASS: e-overhead: delivery yes as expected
+PASS: overhead: SRH present
+PASS: overhead: one-segment outer payload length is 1372
+PASS: service link MTU set to 1280
+PASS: e-ptb: sender transmitted
+PASS: e-ptb: delivery no as expected
+PASS: PMTUD: ICMPv6 Packet Too Big captured
+PASS: service link MTU restored to 1500
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::42 ] dev h3s0 metric 1024 pref medium 
+PASS: E-unreach: first SID selected
+PASS: E-unreach: terminal SID selected
+PASS: e-unreach: sender transmitted
+PASS: e-unreach: delivery no as expected
+PASS: unreachable: terminal SID reached
+PASS: unreachable: ICMPv6 destination unreachable captured
+H3_E_RESULT PASS pass=18 fail=0
+H3_CLEANUP_BEGIN
+PASS: module references drained to zero
+H3_REFS_AT_TEARDOWN=0
+H3_TEARDOWN_READY_FOR_RMMOD refs=0
+PASS: experimental namespace absent: h3src
+PASS: experimental namespace absent: h3mid
+PASS: experimental namespace absent: h3term
+PASS: experimental namespace absent: h3dst
+PASS: no experimental interface in the initial namespace
+PASS: /var/run/netns has no experimental entry
+PASS: initial-namespace invariant unchanged: ipv6_routes
+PASS: initial-namespace invariant unchanged: ipv4_routes
+PASS: initial-namespace invariant unchanged: ipv6_rules
+PASS: initial-namespace invariant unchanged: ipv4_rules
+PASS: initial-namespace invariant unchanged: links
+PASS: initial-namespace invariant unchanged: ipv6_addrs
+PASS: initial-namespace invariant unchanged: ipv4_addrs
+PASS: initial-namespace invariant unchanged: netns
+PASS: initial-namespace invariant unchanged: tunsrc
+PASS: initial-namespace invariant unchanged: modules
+PASS: initial-namespace invariant unchanged: forwarding
+PASS: initial-namespace invariant unchanged: seg6_enabled
+H3_TEARDOWN_RESULT PASS
+H3_COMPLETE
+H3_OVERALL_RESULT pass=146 fail=0 skip=6
+H3_MAIN_RC=0
+IPv6: ADDRCONF(NETDEV_UP): h3a0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3a0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3s0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3m0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3s0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3m1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3t0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3t1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3d0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3d0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t1: link becomes ready
+H3_ABORT_DRILL PASS checkpoint=H3-B
+H3: H3 harness start module=srv6_core ip=/sbin/ip tools=/test
+H3: drill mode: injected failure at checkpoint B
+H3_RESOURCE mem_kb=230080 tmp_kb=? root_kb=? load=0.72 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+=== H3-A: baseline namespace forwarding ===
+H3_RESOURCE mem_kb=228960 tmp_kb=? root_kb=? load=0.72 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+H3_VETH_GRAMMAR=primary
+PASS: src to mid IPv6 reachability
+PASS: mid to term IPv6 reachability
+PASS: term to dst IPv6 reachability
+PASS: ordinary source-to-service forwarding
+PASS: src neighbor discovery entry present
+PASS: no experimental interface in the initial namespace
+PASS: no experimental prefix in the initial namespace
+PASS: tunnel source set inside h3src
+H3_A_RESULT PASS pass=8 fail=0
+=== H3-B: single-segment forwarding ===
+H3_RESOURCE mem_kb=229952 tmp_kb=? root_kb=? load=0.85 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+  sid route: 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev h3a0 metric 1024 pref medium
+PASS: SID 2001:db8:ffff::10 route is unicast End.DT6 table 100
+PASS: table 100 service route installed
+  route: 2001:db8:100::1  encap seg6 mode encap segs 1 [ 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: B: first SID selected
+PASS: B: terminal SID selected
+PASS: b: sender transmitted
+PASS: b: delivery yes as expected
+PASS: ingress packet has an SRH
+PASS: ingress outer DA is the terminal SID
+PASS: ingress single-segment SL is 0
+PASS: ingress SRH preserves the inner addresses
+PASS: ingress SRH carries the service UDP flow
+PASS: ingress packet has an SRH
+PASS: outer DA is the terminal SID
+PASS: single-segment SL is 0
+PASS: inner source and destination preserved
+PASS: terminal packet has an SRH
+PASS: terminal outer DA is the SID
+PASS: decapsulated inner DA restored
+PASS: decapsulated packet has no SRH
+PASS: decapsulated packet is UDP to the service port
+PASS: delivered packet keeps the inner addresses
+PASS: delivered packet is the service UDP flow
+FAIL: drill: injected failure at H3-B
+H3_B_RESULT FAIL pass=22 fail=1
+H3_CLEANUP_BEGIN
+PASS: module references drained to zero
+H3_REFS_AT_TEARDOWN=0
+H3_TEARDOWN_READY_FOR_RMMOD refs=0
+PASS: experimental namespace absent: h3src
+PASS: experimental namespace absent: h3mid
+PASS: experimental namespace absent: h3term
+PASS: experimental namespace absent: h3dst
+PASS: no experimental interface in the initial namespace
+PASS: /var/run/netns has no experimental entry
+PASS: initial-namespace invariant unchanged: ipv6_routes
+PASS: initial-namespace invariant unchanged: ipv4_routes
+PASS: initial-namespace invariant unchanged: ipv6_rules
+PASS: initial-namespace invariant unchanged: ipv4_rules
+PASS: initial-namespace invariant unchanged: links
+PASS: initial-namespace invariant unchanged: ipv6_addrs
+PASS: initial-namespace invariant unchanged: ipv4_addrs
+PASS: initial-namespace invariant unchanged: netns
+PASS: initial-namespace invariant unchanged: tunsrc
+PASS: initial-namespace invariant unchanged: modules
+PASS: initial-namespace invariant unchanged: forwarding
+PASS: initial-namespace invariant unchanged: seg6_enabled
+H3_TEARDOWN_RESULT PASS
+H3_ABORTED checkpoint=H3-B
+H3_OVERALL_RESULT pass=49 fail=1 skip=3
+H3_DRILL_RC=0
+IPv6: ADDRCONF(NETDEV_UP): h3a0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3a0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3s0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3m0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3s0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3m1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3t0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3t1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3d0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3d0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t1: link becomes ready
+H3_PRESERVE_DRILL PASS checkpoint=H3-B evidence=/tmp/h3/logs/preserve/preserved-evidence.txt
+H3: H3 harness start module=srv6_core ip=/sbin/ip tools=/test
+H3_RESOURCE mem_kb=229584 tmp_kb=? root_kb=? load=1.10 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+=== H3-A: baseline namespace forwarding ===
+H3_RESOURCE mem_kb=228256 tmp_kb=? root_kb=? load=1.10 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+H3_VETH_GRAMMAR=primary
+PASS: src to mid IPv6 reachability
+PASS: mid to term IPv6 reachability
+PASS: term to dst IPv6 reachability
+PASS: ordinary source-to-service forwarding
+PASS: src neighbor discovery entry present
+PASS: no experimental interface in the initial namespace
+PASS: no experimental prefix in the initial namespace
+PASS: tunnel source set inside h3src
+H3_A_RESULT PASS pass=8 fail=0
+=== H3-B: single-segment forwarding ===
+H3_RESOURCE mem_kb=229504 tmp_kb=? root_kb=? load=1.16 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+  sid route: 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev h3a0 metric 1024 pref medium
+PASS: SID 2001:db8:ffff::10 route is unicast End.DT6 table 100
+PASS: table 100 service route installed
+  route: 2001:db8:100::1  encap seg6 mode encap segs 1 [ 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: B: first SID selected
+PASS: B: terminal SID selected
+PASS: b: sender transmitted
+PASS: b: delivery yes as expected
+PASS: ingress packet has an SRH
+PASS: ingress outer DA is the terminal SID
+PASS: ingress single-segment SL is 0
+PASS: ingress SRH preserves the inner addresses
+PASS: ingress SRH carries the service UDP flow
+PASS: ingress packet has an SRH
+PASS: outer DA is the terminal SID
+PASS: single-segment SL is 0
+PASS: inner source and destination preserved
+PASS: terminal packet has an SRH
+PASS: terminal outer DA is the SID
+PASS: decapsulated inner DA restored
+PASS: decapsulated packet has no SRH
+PASS: decapsulated packet is UDP to the service port
+PASS: delivered packet keeps the inner addresses
+PASS: delivered packet is the service UDP flow
+FAIL: drill: forced preserve mode at H3-B
+H3_DRILL_PRESERVE_TRIGGERED checkpoint=H3-B
+H3_B_RESULT FAIL pass=22 fail=1
+H3_ABORT_MODE preserve
+H3_ABORTED checkpoint=H3-B
+H3_OVERALL_RESULT pass=30 fail=1 skip=3
+H3_PRESERVE_RC=0
+H3_TAINT_AFTER 4096
+H3_REFS_BEFORE_RMMOD=0
+H3_RMMOD_RC=0
+H3_INIT_RMMOD PASS
+H3_TAINT_FINAL 4096
+H3_DMESG_TAIL
+IPv6: ADDRCONF(NETDEV_UP): h3s0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3m0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3s0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3m1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3t0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3t1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3d0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3d0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3a0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3a0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3s0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3m0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3s0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3m1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3t0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3t1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3d0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3d0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3a0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3a0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3s0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3m0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3s0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3m1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3t0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3m1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): h3t1: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): h3d0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3d0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): h3t1: link becomes ready
+H3_INIT_DONE
+reboot: Power down

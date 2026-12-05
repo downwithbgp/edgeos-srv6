@@ -1,0 +1,18 @@
+candidate module:
+25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32  .work/sr-iv/module-mips/srv6_core.ko
+size=19452
+description:    Hardened standalone SRv6 data plane for EdgeOS 3.0.1
+license:        GPL
+depends:        ipv6
+name:           srv6_core
+vermagic:       4.14.54-UBNT SMP mod_unload MIPS32_R2 32BIT 
+elf:
+mesg: ttyname failed: Inappropriate ioctl for device
+  Class:                             ELF32
+  Data:                              2's complement, little endian
+  Type:                              REL (Relocatable file)
+  Machine:                           MIPS R3000
+  Flags:                             0x70001001, noreorder, o32, mips32r2
+imports:
+mesg: ttyname failed: Inappropriate ioctl for device
+41

@@ -1,0 +1,20 @@
+# License
+
+This repository is mixed-licensed. **Per-file SPDX identifiers govern.** The full texts
+are in `LICENSES/`.
+
+| Scope | License | Notes |
+|---|---|---|
+| `src/sr6/*`, `research/probes/sr6-module/*` | `GPL-2.0` | Kernel-derived / kernel-module code. Upstream copyright and headers are preserved. |
+| Most `scripts/sr-ii`, `scripts/sr-iii`, `test/*` files | `GPL-2.0` | Per-file identifier. |
+| `scripts/research/*`, `scripts/ci/*`, `Makefile`, the SR-II manifest checker | `MIT` | Per-file identifier. |
+| Original documentation and manifest prose without an identifier | `MIT` | Does not apply to quoted upstream text, vendor configuration or evidence logs. |
+| `research/kernel-config/ubnt_er_e50_defconfig` | `GPL-2.0` | Extracted from the Ubiquiti GPL source archive; not redistributed as a vendor binary. |
+| `research/kernel-config/4.14.54-UBNT.config` | `GPL-2.0` | Generated from the vendor defconfig; build artifact. |
+
+Vendor firmware, vendor GPL source archives, prebuilt kernel modules and FRR packages are
+**not** redistributed by this repository. The fetch scripts retrieve them from their
+public sources and verify hashes; see `docs/phase-sr-iv/provenance.md`.
+
+No file is relicensed by this summary. If a file carries an SPDX identifier, that
+identifier wins.

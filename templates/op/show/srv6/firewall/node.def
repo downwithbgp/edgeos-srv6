@@ -1,0 +1,2 @@
+run: /opt/vyatta/sbin/vyatta-srv6 firewall
+help: Show SRv6 firewall state

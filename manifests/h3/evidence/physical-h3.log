@@ -1,0 +1,198 @@
+H3: H3 harness start module=srv6_core ip=/sbin/ip tools=/tmp/h3/bin
+H3_RESOURCE mem_kb=114060 tmp_kb=120772 root_kb=127452 load=1.50 refs=0
+H3_MODULE_REFS module=srv6_core refs=0
+=== H3-A: baseline namespace forwarding ===
+H3_RESOURCE mem_kb=113344 tmp_kb=120716 root_kb=127452 load=1.50 refs=0
+H3_MODULE_REFS module=srv6_core refs=0
+H3_VETH_GRAMMAR=primary
+PASS: src to mid IPv6 reachability
+PASS: mid to term IPv6 reachability
+PASS: term to dst IPv6 reachability
+PASS: ordinary source-to-service forwarding
+PASS: src neighbor discovery entry present
+PASS: no experimental interface in the initial namespace
+PASS: no experimental prefix in the initial namespace
+PASS: tunnel source set inside h3src
+H3_HOOK checkpoint=H3-A
+PASS: checkpoint hook
+H3_A_RESULT PASS pass=9 fail=0
+=== H3-B: single-segment forwarding ===
+H3_RESOURCE mem_kb=114216 tmp_kb=120564 root_kb=127452 load=1.61 refs=0
+H3_MODULE_REFS module=srv6_core refs=0
+  sid route: 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev h3a0 metric 1024 pref medium
+PASS: SID 2001:db8:ffff::10 route is unicast End.DT6 table 100
+PASS: table 100 service route installed
+  route: 2001:db8:100::1  encap seg6 mode encap segs 1 [ 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: B: first SID selected
+PASS: B: terminal SID selected
+PASS: b: sender transmitted
+PASS: b: delivery yes as expected
+PASS: ingress packet has an SRH
+PASS: ingress outer DA is the terminal SID
+PASS: ingress single-segment SL is 0
+PASS: ingress SRH preserves the inner addresses
+PASS: ingress SRH carries the service UDP flow
+PASS: ingress packet has an SRH
+PASS: outer DA is the terminal SID
+PASS: single-segment SL is 0
+PASS: inner source and destination preserved
+PASS: terminal packet has an SRH
+PASS: terminal outer DA is the SID
+PASS: decapsulated inner DA restored
+PASS: decapsulated packet has no SRH
+PASS: decapsulated packet is UDP to the service port
+PASS: delivered packet keeps the inner addresses
+PASS: delivered packet is the service UDP flow
+H3_HOOK checkpoint=H3-B
+PASS: checkpoint hook
+H3_B_RESULT PASS pass=23 fail=0
+=== H3-C: multi-segment forwarding ===
+H3_RESOURCE mem_kb=113904 tmp_kb=120400 root_kb=127452 load=1.56 refs=2
+H3_MODULE_REFS module=srv6_core refs=2
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: C-end: first SID selected
+PASS: C-end: terminal SID selected
+PASS: c-end: sender transmitted
+PASS: c-end: delivery yes as expected
+PASS: End: ingress packet has an SRH
+PASS: End: outer DA is the first SID
+PASS: End: ingress SL is 1
+PASS: End: SRH contains the first SID
+PASS: End: SRH contains the terminal SID
+PASS: End: inner addresses preserved
+PASS: End: DA advances to the terminal SID
+PASS: End: transit SL is 0
+PASS: End: terminal receives the terminal SID
+PASS: End: terminal SL is 0
+PASS: End: decapsulated inner DA restored
+PASS: End: decapsulated packet has no SRH
+PASS: End: UDP delivered to the service
+PASS: End.X: exact h3mid route removed
+PASS: h3mid exact route to 2001:db8:ffff::10 absent
+  lookup: RTNETLINK answers: Network is unreachable
+PASS: h3mid has no covering route to 2001:db8:ffff::10
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::2 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: C-endx: first SID selected
+PASS: C-endx: terminal SID selected
+PASS: c-endx: sender transmitted
+PASS: c-endx: delivery yes as expected
+PASS: End.X: outer DA is the End.X SID
+PASS: End.X: ingress SL is 1
+PASS: End.X: DA advances to the terminal SID
+PASS: End.X: transit SL is 0
+PASS: End.X: decapsulated inner DA restored
+PASS: End.X: decapsulated packet has no SRH
+PASS: End.X: UDP delivered to the service
+PASS: End.X: exact h3mid route restored
+PASS: h3mid exact route to 2001:db8:ffff::10 present
+PASS: multi-segment TCP bidirectional delivery
+PASS: TCP: outer DA is the first SID
+PASS: TCP: ingress SL is 1
+PASS: TCP: decapsulated TCP flow
+H3_HOOK checkpoint=H3-C
+PASS: checkpoint hook
+H3_C_RESULT PASS pass=38 fail=0
+=== H3-D: service isolation and recovery ===
+H3_RESOURCE mem_kb=113792 tmp_kb=120192 root_kb=127452 load=1.71 refs=4
+H3_MODULE_REFS module=srv6_core refs=4
+PASS: table 400 is empty
+PASS: main-table service decoy present
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::40 ] dev h3s0 metric 1024 pref medium 
+PASS: D-empty: first SID selected
+PASS: D-empty: terminal SID selected
+PASS: d-empty: sender transmitted
+PASS: d-empty: delivery no as expected
+PASS: empty table: first SID reached
+PASS: empty table: terminal SID reached
+PASS: empty table: terminal SL is 0
+PASS: empty table: no service UDP packet on the egress
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::41 ] dev h3s0 metric 1024 pref medium 
+PASS: D-401: first SID selected
+PASS: D-401: terminal SID selected
+PASS: d-401: sender transmitted
+PASS: d-401: delivery yes as expected
+PASS: table 401: terminal SID selected
+PASS: table 401: decapsulated service packet
+PASS: table 401: decapsulated packet has no SRH
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::42 ] dev h3s0 metric 1024 pref medium 
+PASS: D-402: first SID selected
+PASS: D-402: terminal SID selected
+PASS: d-402: sender transmitted
+PASS: d-402: delivery no as expected
+PASS: table 402: terminal SID selected
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::41 ] dev h3s0 metric 1024 pref medium 
+PASS: D-withdraw: first SID selected
+PASS: D-withdraw: terminal SID selected
+PASS: table 401 service route withdrawn
+PASS: table 401 service route is absent after withdrawal
+PASS: d-withdraw: sender transmitted
+PASS: d-withdraw: delivery no as expected
+PASS: table 401 service route reinstalled
+PASS: d-readd: sender transmitted
+PASS: d-readd: delivery yes as expected
+PASS: alternate source address added
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::41 ] dev h3s0 metric 1024 pref medium 
+PASS: D-src3: first SID selected
+PASS: D-src3: terminal SID selected
+PASS: d-src3: sender transmitted
+PASS: d-src3: delivery yes as expected
+PASS: source-dependent: ::3 preserved in the ingress SRH
+PASS: source-dependent: ::3 preserved through encap
+PASS: d-src1: sender transmitted
+PASS: d-src1: delivery no as expected
+PASS: source-dependent: ::1 preserved in the ingress SRH
+PASS: source-dependent: ::1 preserved through encap
+H3_HOOK checkpoint=H3-D
+PASS: checkpoint hook
+H3_D_RESULT PASS pass=43 fail=0
+=== H3-E: MTU and error handling ===
+H3_RESOURCE mem_kb=113296 tmp_kb=119960 root_kb=127452 load=1.70 refs=7
+H3_MODULE_REFS module=srv6_core refs=7
+PASS: h3mid exact route to 2001:db8:ffff::10 present
+  route: 2001:db8:100::1  encap seg6 mode encap segs 1 [ 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: E-overhead: first SID selected
+PASS: E-overhead: terminal SID selected
+PASS: e-overhead: sender transmitted
+PASS: e-overhead: delivery yes as expected
+PASS: overhead: SRH present
+PASS: overhead: one-segment outer payload length is 1372
+PASS: service link MTU set to 1280
+PASS: e-ptb: sender transmitted
+PASS: e-ptb: delivery no as expected
+PASS: PMTUD: ICMPv6 Packet Too Big captured
+PASS: service link MTU restored to 1500
+  route: 2001:db8:100::1  encap seg6 mode encap segs 2 [ 2001:db8:ffff::1 2001:db8:ffff::42 ] dev h3s0 metric 1024 pref medium 
+PASS: E-unreach: first SID selected
+PASS: E-unreach: terminal SID selected
+PASS: e-unreach: sender transmitted
+PASS: e-unreach: delivery no as expected
+PASS: unreachable: terminal SID reached
+PASS: unreachable: ICMPv6 destination unreachable captured
+H3_HOOK checkpoint=H3-E
+PASS: checkpoint hook
+H3_E_RESULT PASS pass=19 fail=0
+H3_CLEANUP_BEGIN
+PASS: module references drained to zero
+H3_REFS_AT_TEARDOWN=0
+H3_TEARDOWN_READY_FOR_RMMOD refs=0
+PASS: experimental namespace absent: h3src
+PASS: experimental namespace absent: h3mid
+PASS: experimental namespace absent: h3term
+PASS: experimental namespace absent: h3dst
+PASS: no experimental interface in the initial namespace
+PASS: /var/run/netns has no experimental entry
+PASS: initial-namespace invariant unchanged: ipv6_routes
+PASS: initial-namespace invariant unchanged: ipv4_routes
+PASS: initial-namespace invariant unchanged: ipv6_rules
+PASS: initial-namespace invariant unchanged: ipv4_rules
+PASS: initial-namespace invariant unchanged: links
+PASS: initial-namespace invariant unchanged: ipv6_addrs
+PASS: initial-namespace invariant unchanged: ipv4_addrs
+PASS: initial-namespace invariant unchanged: netns
+PASS: initial-namespace invariant unchanged: tunsrc
+PASS: initial-namespace invariant unchanged: modules
+PASS: initial-namespace invariant unchanged: forwarding
+PASS: initial-namespace invariant unchanged: seg6_enabled
+H3_TEARDOWN_RESULT PASS
+H3_COMPLETE
+H3_OVERALL_RESULT pass=151 fail=0 skip=0

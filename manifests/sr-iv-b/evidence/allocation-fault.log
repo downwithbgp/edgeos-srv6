@@ -1,0 +1,3090 @@
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+7EFCAD00+7EF0AD00 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM...
+c[?7l[2JLinux version 4.14.54 (vadim@jayne) (gcc version 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1)) #1 SMP Mon Nov 30 20:06:45 UTC 2026
+Command line: console=ttyS0 panic=-1 loglevel=7
+x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+x86/fpu: Enabled xstate features 0x7, context size is 832 bytes, using 'standard' format.
+e820: BIOS-provided physical RAM map:
+BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+BIOS-e820: [mem 0x0000000000100000-0x000000007ffdffff] usable
+BIOS-e820: [mem 0x000000007ffe0000-0x000000007fffffff] reserved
+BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
+NX (Execute Disable) protection: active
+tsc: Fast TSC calibration failed
+tsc: Unable to calibrate against PIT
+tsc: No reference (HPET/PMTIMER) available
+e820: last_pfn = 0x7ffe0 max_arch_pfn = 0x400000000
+x86/PAT: Configuration [0-7]: WB  WT  UC- UC  WB  WT  UC- UC  
+found SMP MP-table at [mem 0x000f5480-0x000f548f] mapped at [ffffffffff400480]
+RAMDISK: [mem 0x7f683000-0x7ffdffff]
+ACPI: Early table checksum verification disabled
+ACPI: RSDP 0x00000000000F52B0 000014 (v00 BOCHS )
+ACPI: RSDT 0x000000007FFE1CAD 000034 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACP 0x000000007FFE1B59 000074 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: DSDT 0x000000007FFE0040 001B19 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACS 0x000000007FFE0000 000040
+ACPI: APIC 0x000000007FFE1BCD 000080 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: HPET 0x000000007FFE1C4D 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: WAET 0x000000007FFE1C85 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+Zone ranges:
+  DMA32    [mem 0x0000000000001000-0x000000007ffdffff]
+  Normal   empty
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000001000-0x000000000009efff]
+  node   0: [mem 0x0000000000100000-0x000000007ffdffff]
+Initmem setup node 0 [mem 0x0000000000001000-0x000000007ffdffff]
+ACPI: PM-Timer IO Port: 0x608
+ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+IOAPIC[0]: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+Using ACPI (MADT) for SMP configuration information
+ACPI: HPET id: 0x8086a201 base: 0xfed00000
+smpboot: Allowing 2 CPUs, 0 hotplug CPUs
+e820: [mem 0x80000000-0xfeffbfff] available for PCI devices
+clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+setup_percpu: NR_CPUS:64 nr_cpumask_bits:64 nr_cpu_ids:2 nr_node_ids:1
+percpu: Embedded 39 pages/cpu @ffff88007f400000 s121736 r8192 d29816 u1048576
+Built 1 zonelists, mobility grouping on.  Total pages: 515945
+Kernel command line: console=ttyS0 panic=-1 loglevel=7
+PID hash table entries: 4096 (order: 3, 32768 bytes)
+Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes)
+Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes)
+Memory: 2025436K/2096632K available (6152K kernel code, 454K rwdata, 1328K rodata, 1336K init, 13200K bss, 71196K reserved, 0K cma-reserved)
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+Running RCU self tests
+Hierarchical RCU implementation.
+	RCU lockdep checking is enabled.
+	RCU restricting CPUs from NR_CPUS=64 to nr_cpu_ids=2.
+	RCU callback double-/use-after-free debug enabled.
+RCU: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+NR_IRQS: 4352, nr_irqs: 440, preallocated irqs: 16
+Console: colour VGA+ 80x25
+console [ttyS0] enabled
+Lock dependency validator: Copyright (c) 2006 Red Hat, Inc., Ingo Molnar
+... MAX_LOCKDEP_SUBCLASSES:  8
+... MAX_LOCK_DEPTH:          48
+... MAX_LOCKDEP_KEYS:        8191
+... CLASSHASH_SIZE:          4096
+... MAX_LOCKDEP_ENTRIES:     32768
+... MAX_LOCKDEP_CHAINS:      65536
+... CHAINHASH_SIZE:          32768
+ memory used by lock dependency info: 7391 kB
+ per task-struct memory footprint: 1920 bytes
+clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+tsc: Fast TSC calibration failed
+tsc: Unable to calibrate against PIT
+tsc: HPET/PMTIMER calibration failed
+tsc: Marking TSC unstable due to could not calculate TSC khz
+Calibrating delay loop... 3772.41 BogoMIPS (lpj=7544832)
+pid_max: default: 4096 minimum: 301
+ACPI: Core revision 20170728
+ACPI: 1 ACPI AML tables successfully acquired and loaded
+Mount-cache hash table entries: 4096 (order: 3, 32768 bytes)
+Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes)
+CPU: Physical Processor ID: 0
+CPU: Processor Core ID: 0
+Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+Spectre V2 : Spectre mitigation: kernel not compiled with retpoline; no mitigation available!
+Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+Freeing SMP alternatives memory: 12K
+smpboot: Max logical packages: 1
+..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+smpboot: CPU0: Intel(R) Xeon(R) CPU E5-2630L v2 @ 2.40GHz (family: 0x6, model: 0x3e, stepping: 0x4)
+Performance Events: IvyBridge events, full-width counters, Intel PMU driver.
+... version:                2
+... bit width:              48
+... generic registers:      4
+... value mask:             0000ffffffffffff
+... max period:             00007fffffffffff
+... fixed-purpose events:   3
+... event mask:             000000070000000f
+Hierarchical SRCU implementation.
+smp: Bringing up secondary CPUs ...
+x86: Booting SMP configuration:
+.... node  #0, CPUs:      #1
+smp: Brought up 1 node, 2 CPUs
+smpboot: Total of 2 processors activated (8249.34 BogoMIPS)
+devtmpfs: initialized
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+futex hash table entries: 16 (order: -1, 2048 bytes)
+random: get_random_u32 called from bucket_table_alloc+0x11a/0x230 with crng_init=0
+NET: Registered protocol family 16
+cpuidle: using governor ladder
+ACPI: bus type PCI registered
+PCI: Using configuration type 1 for base access
+core: PMU erratum BJ122, BV98, HSD29 workaround disabled, HT off
+ACPI: Added _OSI(Module Device)
+ACPI: Added _OSI(Processor Device)
+ACPI: Added _OSI(3.0 _SCP Extensions)
+ACPI: Added _OSI(Processor Aggregator Device)
+ACPI: Interpreter enabled
+ACPI: (supports S0 S5)
+ACPI: Using IOAPIC for interrupt routing
+PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+ACPI: Enabled 2 GPEs in block 00 to 0F
+ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+acpi PNP0A03:00: _OSC: OS supports [Segments]
+acpi PNP0A03:00: _OSC failed (AE_NOT_FOUND); disabling ASPM
+PCI host bridge to bus 0000:00
+pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+pci_bus 0000:00: root bus resource [mem 0x80000000-0xfebfffff window]
+pci_bus 0000:00: root bus resource [mem 0x100000000-0x17fffffff window]
+pci_bus 0000:00: root bus resource [bus 00-ff]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+pci 0000:00:01.3: quirk: [io  0x0600-0x063f] claimed by PIIX4 ACPI
+pci 0000:00:01.3: quirk: [io  0x0700-0x070f] claimed by PIIX4 SMB
+ACPI: PCI Interrupt Link [LNKA] (IRQs 5 *10 11)
+ACPI: PCI Interrupt Link [LNKB] (IRQs 5 *10 11)
+ACPI: PCI Interrupt Link [LNKC] (IRQs 5 10 *11)
+ACPI: PCI Interrupt Link [LNKD] (IRQs 5 10 *11)
+ACPI: PCI Interrupt Link [LNKS] (IRQs *9)
+pci 0000:00:02.0: vgaarb: setting as boot VGA device
+pci 0000:00:02.0: vgaarb: VGA device added: decodes=io+mem,owns=io+mem,locks=none
+pci 0000:00:02.0: vgaarb: bridge control possible
+vgaarb: loaded
+PCI: Using ACPI for IRQ routing
+clocksource: Switched to clocksource hpet
+pnp: PnP ACPI init
+pnp: PnP ACPI: found 6 devices
+clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+NET: Registered protocol family 2
+TCP established hash table entries: 16384 (order: 5, 131072 bytes)
+TCP bind hash table entries: 16384 (order: 8, 1048576 bytes)
+TCP: Hash tables configured (established 16384 bind 16384)
+UDP hash table entries: 1024 (order: 5, 163840 bytes)
+UDP-Lite hash table entries: 1024 (order: 5, 163840 bytes)
+NET: Registered protocol family 1
+pci 0000:00:00.0: Limiting direct PCI/PCI transfers
+pci 0000:00:01.0: PIIX3: Enabling Passive Release
+pci 0000:00:01.0: Activating ISA DMA hang workarounds
+pci 0000:00:02.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+Unpacking initramfs...
+Freeing initrd memory: 9588K
+RAPL PMU: API unit is 2^-32 Joules, 3 fixed counters, 10737418240 ms ovfl timer
+RAPL PMU: hw unit of domain pp0-core 2^-0 Joules
+RAPL PMU: hw unit of domain package 2^-0 Joules
+RAPL PMU: hw unit of domain dram 2^-0 Joules
+workingset: timestamp_bits=62 max_order=19 bucket_order=0
+input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input0
+ACPI: Power Button [PWRF]
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+00:04: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+serio: i8042 KBD port at 0x60,0x64 irq 1
+serio: i8042 AUX port at 0x60,0x64 irq 12
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+kmemleak: Kernel memory leak detector initialized
+kmemleak: Automatic memory scanning thread started
+Freeing unused kernel memory: 1336K
+Write protecting the kernel read-only data: 10240k
+Freeing unused kernel memory: 2028K
+Freeing unused kernel memory: 720K
+SRIII_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:06:45 UTC 2026 x86_64 GNU/Linux
+console=ttyS0 panic=-1 loglevel=7
+NET: Registered protocol family 10
+Segment Routing with IPv6
+SRIII_IPV6_LOADED
+PASS: seg6local route rejected with expected lwt error
+PASS: seg6 encap route rejected with expected lwt error
+SRIII_negative_RESULT pass=2 fail=0 skip=0
+SRIII_NEGATIVE_RC=0
+=== registrationseg6_conflict: loading out-of-tree module taints kernel.
+ conflicts ===
+PASS: srv6_core rejects an existing SEG6 registration
+input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input2
+input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input3
+PASS: srv6_core rejects an existing SEG6LOCAL registration
+random: fast init done
+PASS: failed init rolled back the SEG6 registration
+=== normal load and duplicate registration ===
+PASS: normal module load after conflict rollback
+PASS: duplicate module-file load rejected
+=== active route pins module ===
+PASS: active SID route installed in test namespace
+PASS: module unload refused while active SID route existed
+=== unload and repeated load/unload ===
+PASS: module unload after route cleanup
+PASS: 20 repeated load/unload cycles
+=== error path ownership ===
+PASS: invalid End.DT6 route rejected
+=== insertion side effects ===
+PASS: module insertion created no routes
+PASS: module insertion changed no forwarding sysctls
+=== route replacement and namespace teardown under traffic ===
+IPv6: ADDRCONF(NETDEV_UP): lc-src0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): lc-r0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): lc-r0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): lc-src0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): lc-r1: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): lc-r1: link becomes ready
+PASS: lifecycle traffic path established
+PASS: module remained referenced after route replacement under traffic
+PASS: namespace teardown released all module references
+=== device removal under an active SID route ===
+IPv6: ADDRCONF(NETDEV_UP): dv0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): dv1: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): dv1: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): dv0: link becomes ready
+PASS: device removal discarded the SID route
+=== deferred destruction and unload ===
+PASS: no deferred module reference after teardown
+PASS: module unloaded after lifecycle expansion
+SRIII_lifecycle_RESULT pass=18 fail=0 skip=0
+SRIII_LIFECYCLE_RC=0
+SRIII_SRV6_LOADED
+srv6_core 24576 0 - Live 0xffffffffa007b000 (O)
+ipv6 471040 13 srv6_core,[permanent], Live 0xffffffffa0000000
+FAILNTH_PRESENT
+FAILSLAB_PRESENT
+FAILSLAB_probability=0
+FAILSLAB_interval=1
+FAILSLAB_times=0
+FAILSLAB_space=0
+FAILSLAB_verbose=2
+FAILSLAB_task-filter=N
+FAILSLAB_ignore-gfp-wait=N
+FAILSLAB_cache-filter=N
+=== positive control: socketpair ===
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ sock_alloc_inode+0x1c/0xb0
+ alloc_inode+0x18/0x90
+ new_inode_pseudo+0x10/0x60
+ sock_alloc+0x1d/0xa0
+ __sock_create+0x5d/0x2e0
+ SyS_socketpair+0x5c/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 0000000000000002 R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000001
+R13: 0000000000000000 R14: 00000000004b2868 R15: ffffffffffffffff
+socket: no more sockets
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+SOCKET n=1 res=-CPU: 1 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+1 errno=23 injecCall Trace:
+ted=Y
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? __might_fault+0x41/0x90
+ ? sock_alloc_inode+0x1c/0xb0
+ create_object+0x34/0x2d0
+ ? sock_alloc_inode+0x1c/0xb0
+ ? sock_alloc_inode+0x1c/0xb0
+ kmemleak_alloc+0x27/0x50
+ kmem_cache_alloc+0x14e/0x1c0
+ sock_alloc_inode+0x1c/0xb0
+ alloc_inode+0x18/0x90
+ new_inode_pseudo+0x10/0x60
+ sock_alloc+0x1d/0xa0
+ __sock_create+0x5d/0x2e0
+ SyS_socketpair+0x5c/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000002
+R13: 0000000000000001 R14: 0000000000000017 R15: ffffffffffffffff
+kmemleak: Cannot allocate a kmemleak_object structure
+kmemleak: Kernel memory leak detector disabled
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+SOCKET n=2 res=0 errno=23 injected=Y
+kmemleak: Automatic memory scanning thread ended
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ sk_prot_alloc.isra.0+0x2b/0xf0
+ sk_alloc+0x2d/0x1d0
+ unix_create1+0x4f/0x240
+ unix_create+0x3d/0x80
+ __sock_create+0x1ba/0x2e0
+ SyS_socketpair+0x5c/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 0000000000000000 R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000003
+R13: 0000000000000001 R14: 0000000000000017 R15: ffffffffffffffff
+SOCKET n=3 res=-1 errno=12 injected=Y
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ sock_alloc_inode+0x1c/0xb0
+ alloc_inode+0x18/0x90
+ new_inode_pseudo+0x10/0x60
+ sock_alloc+0x1d/0xa0
+ __sock_create+0x5d/0x2e0
+ SyS_socketpair+0x87/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000004
+R13: 0000000000000001 R14: 000000000000000c R15: ffffffffffffffff
+socket: no more sockets
+SOCKET n=4 res=-1 errno=23 injected=Y
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ sock_alloc_inode+0x39/0xb0
+ alloc_inode+0x18/0x90
+ new_inode_pseudo+0x10/0x60
+ sock_alloc+0x1d/0xa0
+ __sock_create+0x5d/0x2e0
+ SyS_socketpair+0x87/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000005
+R13: 0000000000000001 R14: 0000000000000017 R15: ffffffffffffffff
+socket: no more sockets
+SOCKET n=5 res=-1 errno=23 injected=Y
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ sk_prot_alloc.isra.0+0x2b/0xf0
+ sk_alloc+0x2d/0x1d0
+ unix_create1+0x4f/0x240
+ unix_create+0x3d/0x80
+ __sock_create+0x1ba/0x2e0
+ SyS_socketpair+0x87/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000006
+R13: 0000000000000001 R14: 0000000000000017 R15: ffffffffffffffff
+SOCKET n=6 res=-1 errno=12 injected=Y
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __d_alloc+0x26/0x210
+ d_alloc_pseudo+0xd/0x10
+ sock_alloc_file+0x50/0x120
+ SyS_socketpair+0xe9/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000007
+R13: 0000000000000001 R14: 000000000000000c R15: ffffffffffffffff
+SOCKET n=7 res=-1 errno=12 injected=Y
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ get_empty_filp+0x5c/0x160
+ alloc_file+0x1d/0xc0
+ sock_alloc_file+0x90/0x120
+ SyS_socketpair+0xe9/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000008
+R13: 0000000000000001 R14: 000000000000000c R15: ffffffffffffffff
+SOCKET n=8 res=-1 errno=12 injected=Y
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? __mutex_init+0x56/0x60
+ __d_alloc+0x26/0x210
+ d_alloc_pseudo+0xd/0x10
+ sock_alloc_file+0x50/0x120
+ SyS_socketpair+0x108/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 0000000000000009
+R13: 0000000000000001 R14: 000000000000000c R15: ffffffffffffffff
+SOCKET n=9 res=-1 errno=12 injected=Y
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 304 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ get_empty_filp+0x5c/0x160
+ alloc_file+0x1d/0xc0
+ sock_alloc_file+0x90/0x120
+ SyS_socketpair+0x108/0x230
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x4214ee
+RSP: 002b:00007ffe9290d038 EFLAGS: 00000246 ORIG_RAX: 0000000000000035
+RAX: ffffffffffffffda RBX: 00007ffe9290d050 RCX: 00000000004214ee
+RDX: 0000000000000000 RSI: 0000000000000001 RDI: 0000000000000001
+RBP: 00000000ffffffff R08: 0000000000000064 R09: 0000000000000000
+R10: 00007ffe9290d048 R11: 0000000000000246 R12: 000000000000000a
+R13: 0000000000000001 R14: 000000000000000c R15: ffffffffffffffff
+SOCKET n=10 res=-1 errno=12 injected=Y
+SOCKET n=11 res=0 errno=12 injected=N
+PASS: fail-nth positive control (socketpair)
+=== module-load allocation failures ===
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 306 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __get_vm_area_node.isra.0+0x72/0x150
+ __vmalloc_node_range+0x67/0x270
+ ? kernel_read_file+0x111/0x140
+ vmalloc+0x3d/0x40
+ ? kernel_read_file+0x111/0x140
+ kernel_read_file+0x111/0x140
+ kernel_read_file_from_fd+0x4c/0x90
+ SyS_finit_module+0x6e/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc0db0ddc8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000001 R08: 0000000000000000 R09: 0000000001f1ffb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc0db0dfb8
+R13: 00007ffc0db0ef7c R14: 00000000004b2868 R15: 0000000000000001
+failnth: vmalloc: allocation failure: 969600 bytes, mode:0x14000c0(GFP_KERNEL), nodemask=(null)
+CPU: 0 PID: 306 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ warn_alloc.cold+0x8a/0x11a
+ ? __get_vm_area_node.isra.0+0x72/0x150
+ __vmalloc_node_range+0x1c1/0x270
+ vmalloc+0x3d/0x40
+ ? kernel_read_file+0x111/0x140
+ kernel_read_file+0x111/0x140
+ kernel_read_file_from_fd+0x4c/0x90
+ SyS_finit_module+0x6e/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc0db0ddc8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000001 R08: 0000000000000000 R09: 0000000001f1ffb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc0db0dfb8
+R13: 00007ffc0db0ef7c R14: 00000000004b2868 R15: 0000000000000001
+Mem-Info:
+active_anon:39 inactive_anon:0 isolated_anon:0
+ active_file:1791 inactive_file:4608 isolated_file:0
+ unevictable:0 dirty:0 writeback:0 unstable:0
+ slab_reclaimable:540 slab_unreclaimable:2944
+ mapped:615 shmem:0 pagetables:11 bounce:0
+ free:498876 free_pcp:204 free_cma:0
+Node 0 active_anon:156kB inactive_anon:0kB active_file:7164kB inactive_file:18432kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:2460kB dirty:0kB writeback:0kB shmem:0kB writeback_tmp:0kB unstable:0kB all_unreclaimable? no
+DMA32 free:1995504kB min:5692kB low:7716kB high:9740kB active_anon:156kB inactive_anon:0kB active_file:7164kB inactive_file:18432kB unevictable:0kB writepending:0kB present:2096632kB managed:2039120kB mlocked:0kB kernel_stack:544kB pagetables:44kB bounce:0kB free_pcp:816kB local_pcp:220kB free_cma:0kB
+lowmem_reserve[]: 0 0 0
+DMA32: 54*4kB (UM) 55*8kB (UM) 498*16kB (UME) 202*32kB (UE) 32*64kB (UE) 16*128kB (UM) 12*256kB (UME) 10*512kB (UME) 8*1024kB (UME) 5*2048kB (UM) 476*4096kB (M) = 1995504kB
+6399 total pagecache pages
+524158 pages RAM
+0 pages HighMem/MovableOnly
+14378 pages reserved
+FINIT n=1 res=-1 errno=12 injected=Y
+MODULE_FAULT n=1
+PASS: no module after failed load n=1
+PASS: normal reload after failure n=1
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 311 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ alloc_vmap_area.isra.0+0x73/0x370
+ ? trace_hardirqs_on+0x11/0x20
+ __get_vm_area_node.isra.0+0xa3/0x150
+ __vmalloc_node_range+0x67/0x270
+ ? kernel_read_file+0x111/0x140
+ vmalloc+0x3d/0x40
+ ? kernel_read_file+0x111/0x140
+ kernel_read_file+0x111/0x140
+ kernel_read_file_from_fd+0x4c/0x90
+ SyS_finit_module+0x6e/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fffa11551a8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000002 R08: 0000000000000000 R09: 0000000001436fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fffa1155398
+R13: 00007fffa1155f7c R14: 00000000004b2868 R15: 0000000000000001
+failnth: vmalloc: allocation failure: 969600 bytes, mode:0x14000c0(GFP_KERNEL), nodemask=(null)
+CPU: 1 PID: 311 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ warn_alloc.cold+0x8a/0x11a
+ ? __get_vm_area_node.isra.0+0x149/0x150
+ __vmalloc_node_range+0x1c1/0x270
+ vmalloc+0x3d/0x40
+ ? kernel_read_file+0x111/0x140
+ kernel_read_file+0x111/0x140
+ kernel_read_file_from_fd+0x4c/0x90
+ SyS_finit_module+0x6e/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fffa11551a8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000002 R08: 0000000000000000 R09: 0000000001436fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fffa1155398
+R13: 00007fffa1155f7c R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=2 res=-1 errno=12 injected=Y
+MODULE_FAULT n=2
+PASS: no module after failed load n=2
+PASS: normal reload after failure n=2
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 316 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc+0x135/0x1f0
+ __vmalloc_node_range+0xcb/0x270
+ vmalloc+0x3d/0x40
+ ? kernel_read_file+0x111/0x140
+ kernel_read_file+0x111/0x140
+ kernel_read_file_from_fd+0x4c/0x90
+ SyS_finit_module+0x6e/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffea745c258 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000003 R08: 0000000000000000 R09: 00000000006c0fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffea745c448
+R13: 00007ffea745df7c R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=3 res=-1 errno=12 injected=Y
+MODULE_FAULT n=3
+PASS: no module after failed load n=3
+PASS: normal reload after failure n=3
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 321 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? 0xffffffffa0000000
+ __get_vm_area_node.isra.0+0x72/0x150
+ __vmalloc_node_range+0x67/0x270
+ ? load_module+0x115f/0x25d0
+ module_alloc+0x4a/0x60
+ ? load_module+0x115f/0x25d0
+ load_module+0x115f/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffd7bbd6df8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000004 R08: 0000000000000000 R09: 0000000000c20fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffd7bbd6fe8
+R13: 00007ffd7bbd7f7c R14: 00000000004b2868 R15: 0000000000000001
+failnth: vmalloc: allocation failure: 24576 bytes, mode:0x14000c0(GFP_KERNEL), nodemask=(null)
+CPU: 0 PID: 321 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ warn_alloc.cold+0x8a/0x11a
+ ? __get_vm_area_node.isra.0+0x72/0x150
+ __vmalloc_node_range+0x1c1/0x270
+ module_alloc+0x4a/0x60
+ ? load_module+0x115f/0x25d0
+ load_module+0x115f/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffd7bbd6df8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000004 R08: 0000000000000000 R09: 0000000000c20fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffd7bbd6fe8
+R13: 00007ffd7bbd7f7c R14: 00000000004b2868 R15: 0000000000000001
+warn_alloc_show_mem: 1 callbacks suppressed
+Mem-Info:
+active_anon:39 inactive_anon:0 isolated_anon:0
+ active_file:1971 inactive_file:4428 isolated_file:0
+ unevictable:0 dirty:0 writeback:0 unstable:0
+ slab_reclaimable:540 slab_unreclaimable:2944
+ mapped:602 shmem:0 pagetables:0 bounce:0
+ free:498628 free_pcp:212 free_cma:0
+Node 0 active_anon:156kB inactive_anon:0kB active_file:7884kB inactive_file:17712kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:2408kB dirty:0kB writeback:0kB shmem:0kB writeback_tmp:0kB unstable:0kB all_unreclaimable? no
+DMA32 free:1994512kB min:5692kB low:7716kB high:9740kB active_anon:156kB inactive_anon:0kB active_file:7884kB inactive_file:17712kB unevictable:0kB writepending:0kB present:2096632kB managed:2039120kB mlocked:0kB kernel_stack:528kB pagetables:0kB bounce:0kB free_pcp:848kB local_pcp:120kB free_cma:0kB
+lowmem_reserve[]: 0 0 0
+DMA32: 30*4kB (UM) 31*8kB (UM) 432*16kB (UME) 207*32kB (UME) 33*64kB (UE) 17*128kB (UM) 12*256kB (UME) 10*512kB (UME) 8*1024kB (UME) 5*2048kB (UM) 476*4096kB (M) = 1994512kB
+6399 total pagecache pages
+524158 pages RAM
+0 pages HighMem/MovableOnly
+14378 pages reserved
+FINIT n=4 res=-1 errno=12 injected=Y
+MODULE_FAULT n=4
+PASS: no module after failed load n=4
+PASS: normal reload after failure n=4
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 326 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? 0xffffffffa0000000
+ alloc_vmap_area.isra.0+0x73/0x370
+ ? trace_hardirqs_on+0x11/0x20
+ ? 0xffffffffa0000000
+ __get_vm_area_node.isra.0+0xa3/0x150
+ __vmalloc_node_range+0x67/0x270
+ ? load_module+0x115f/0x25d0
+ module_alloc+0x4a/0x60
+ ? load_module+0x115f/0x25d0
+ load_module+0x115f/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffce066da88 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000005 R08: 0000000000000000 R09: 0000000001a2dfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffce066dc78
+R13: 00007ffce066ef7c R14: 00000000004b2868 R15: 0000000000000001
+failnth: vmalloc: allocation failure: 24576 bytes, mode:0x14000c0(GFP_KERNEL), nodemask=(null)
+CPU: 1 PID: 326 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ warn_alloc.cold+0x8a/0x11a
+ ? __get_vm_area_node.isra.0+0x149/0x150
+ __vmalloc_node_range+0x1c1/0x270
+ module_alloc+0x4a/0x60
+ ? load_module+0x115f/0x25d0
+ load_module+0x115f/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffce066da88 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000005 R08: 0000000000000000 R09: 0000000001a2dfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffce066dc78
+R13: 00007ffce066ef7c R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=5 res=-1 errno=12 injected=Y
+MODULE_FAULT n=5
+PASS: no module after failed load n=5
+PASS: normal reload after failure n=5
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 331 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc+0x135/0x1f0
+ __vmalloc_node_range+0xcb/0x270
+ module_alloc+0x4a/0x60
+ ? load_module+0x115f/0x25d0
+ load_module+0x115f/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffd2df52ce8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000006 R08: 0000000000000000 R09: 00000000018e6fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffd2df52ed8
+R13: 00007ffd2df53f7c R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=6 res=-1 errno=12 injected=Y
+MODULE_FAULT n=6
+PASS: no module after failed load n=6
+PASS: normal reload after failure n=6
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 336 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? 0xffffffffa0000000
+ __get_vm_area_node.isra.0+0x72/0x150
+ __vmalloc_node_range+0x67/0x270
+ ? load_module+0x1367/0x25d0
+ module_alloc+0x4a/0x60
+ ? load_module+0x1367/0x25d0
+ load_module+0x1367/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff72555148 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000007 R08: 0000000000000000 R09: 00000000004c0fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff72555338
+R13: 00007fff72555f7c R14: 00000000004b2868 R15: 0000000000000001
+failnth: vmalloc: allocation failure: 12288 bytes, mode:0x14000c0(GFP_KERNEL), nodemask=(null)
+CPU: 1 PID: 336 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ warn_alloc.cold+0x8a/0x11a
+ ? __get_vm_area_node.isra.0+0x72/0x150
+ __vmalloc_node_range+0x1c1/0x270
+ module_alloc+0x4a/0x60
+ ? load_module+0x1367/0x25d0
+ load_module+0x1367/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff72555148 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000007 R08: 0000000000000000 R09: 00000000004c0fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff72555338
+R13: 00007fff72555f7c R14: 00000000004b2868 R15: 0000000000000001
+warn_alloc_show_mem: 1 callbacks suppressed
+Mem-Info:
+active_anon:43 inactive_anon:0 isolated_anon:0
+ active_file:1971 inactive_file:4428 isolated_file:0
+ unevictable:0 dirty:0 writeback:0 unstable:0
+ slab_reclaimable:540 slab_unreclaimable:2944
+ mapped:602 shmem:0 pagetables:12 bounce:0
+ free:498752 free_pcp:84 free_cma:0
+Node 0 active_anon:172kB inactive_anon:0kB active_file:7884kB inactive_file:17712kB unevictable:0kB isolated(anon):0kB isolated(file):0kB mapped:2408kB dirty:0kB writeback:0kB shmem:0kB writeback_tmp:0kB unstable:0kB all_unreclaimable? no
+DMA32 free:1995008kB min:5692kB low:7716kB high:9740kB active_anon:172kB inactive_anon:0kB active_file:7884kB inactive_file:17712kB unevictable:0kB writepending:0kB present:2096632kB managed:2039120kB mlocked:0kB kernel_stack:544kB pagetables:48kB bounce:0kB free_pcp:336kB local_pcp:44kB free_cma:0kB
+lowmem_reserve[]: 0 0 0
+DMA32: 0*4kB 18*8kB (M) 461*16kB (UME) 213*32kB (UME) 34*64kB (UE) 17*128kB (UM) 12*256kB (UME) 10*512kB (UME) 8*1024kB (UME) 5*2048kB (UM) 476*4096kB (M) = 1995008kB
+6399 total pagecache pages
+524158 pages RAM
+0 pages HighMem/MovableOnly
+14378 pages reserved
+FINIT n=7 res=-1 errno=12 injected=Y
+MODULE_FAULT n=7
+PASS: no module after failed load n=7
+PASS: normal reload after failure n=7
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 341 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? 0xffffffffa0000000
+ alloc_vmap_area.isra.0+0x73/0x370
+ ? trace_hardirqs_on+0x11/0x20
+ ? 0xffffffffa0000000
+ __get_vm_area_node.isra.0+0xa3/0x150
+ __vmalloc_node_range+0x67/0x270
+ ? load_module+0x1367/0x25d0
+ module_alloc+0x4a/0x60
+ ? load_module+0x1367/0x25d0
+ load_module+0x1367/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc75de9cd8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000008 R08: 0000000000000000 R09: 000000000081cfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc75de9ec8
+R13: 00007ffc75deaf7c R14: 00000000004b2868 R15: 0000000000000001
+failnth: vmalloc: allocation failure: 12288 bytes, mode:0x14000c0(GFP_KERNEL), nodemask=(null)
+CPU: 1 PID: 341 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ warn_alloc.cold+0x8a/0x11a
+ ? __get_vm_area_node.isra.0+0x149/0x150
+ __vmalloc_node_range+0x1c1/0x270
+ module_alloc+0x4a/0x60
+ ? load_module+0x1367/0x25d0
+ load_module+0x1367/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc75de9cd8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000008 R08: 0000000000000000 R09: 000000000081cfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc75de9ec8
+R13: 00007ffc75deaf7c R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=8 res=-1 errno=12 injected=Y
+MODULE_FAULT n=8
+PASS: no module after failed load n=8
+PASS: normal reload after failure n=8
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 346 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc+0x135/0x1f0
+ __vmalloc_node_range+0xcb/0x270
+ module_alloc+0x4a/0x60
+ ? load_module+0x1367/0x25d0
+ load_module+0x1367/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe9cc01108 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000009 R08: 0000000000000000 R09: 0000000002093fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe9cc012f8
+R13: 00007ffe9cc02f7c R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=9 res=-1 errno=12 injected=Y
+MODULE_FAULT n=9
+PASS: no module after failed load n=9
+PASS: normal reload after failure n=9
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 351 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ ref_module+0x87/0x120
+ resolve_symbol.isra.0+0x7e/0xd0
+ load_module+0x13dd/0x25d0
+ ? kernel_read+0x30/0x50
+ ? kernel_read_file+0xd5/0x140
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe931e6798 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000000a R08: 0000000000000000 R09: 0000000000e78fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe931e6988
+R13: 00007ffe931e7f7b R14: 00000000004b2868 R15: 0000000000000001
+srv6_core: out of memory loading
+srv6_core: Unknown symbol ip6_route_input_lookup (err -12)
+FINIT n=10 res=-1 errno=12 injected=Y
+MODULE_FAULT n=10
+PASS: no module after failed load n=10
+PASS: normal reload after failure n=10
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 356 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ memdup_user+0x24/0x80
+ strndup_user+0x45/0x80
+ load_module+0x1ade/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff78b6a458 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000000b R08: 0000000000000000 R09: 00000000014fffb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff78b6a648
+R13: 00007fff78b6bf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=11 res=-1 errno=12 injected=Y
+MODULE_FAULT n=11
+PASS: no module after failed load n=11
+PASS: normal reload after failure n=11
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 361 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ ? unmap_pte_range+0xe0/0xe0
+ kstrdup_const+0x48/0x80
+ kvasprintf_const+0x5b/0xa0
+ kobject_set_name_vargs+0x25/0x90
+ kobject_init_and_add+0x51/0x80
+ ? _raw_spin_unlock+0x26/0x40
+ load_module+0x1df4/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffccb723e38 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000000c R08: 0000000000000000 R09: 0000000000985fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffccb724028
+R13: 00007ffccb725f7b R14: 00000000004b2868 R15: 0000000000000001
+kobject: can not set name properly!
+FINIT n=12 res=-1 errno=12 injected=Y
+MODULE_FAULT n=12
+PASS: no module after failed load n=12
+PASS: normal reload after failure n=12
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 366 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_create_dir_ns+0x3e/0xa0
+ sysfs_create_dir_ns+0x48/0xb0
+ kobject_add_internal+0xc0/0x270
+ kobject_init_and_add+0x66/0x80
+ ? _raw_spin_unlock+0x26/0x40
+ load_module+0x1df4/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffdc99b20a8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000000d R08: 0000000000000000 R09: 000000000100afb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffdc99b2298
+R13: 00007ffdc99b2f7b R14: 00000000004b2868 R15: 0000000000000001
+kobject_add_internal failed for srv6_core (error: -12 parent: module)
+FINIT n=13 res=-1 errno=12 injected=Y
+MODULE_FAULT n=13
+PASS: no module after failed load n=13
+PASS: normal reload after failure n=13
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 371 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_create_dir_ns+0x3e/0xa0
+ sysfs_create_dir_ns+0x48/0xb0
+ kobject_add_internal+0xc0/0x270
+ kobject_init_and_add+0x66/0x80
+ ? _raw_spin_unlock+0x26/0x40
+ load_module+0x1df4/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffeb9ad75f8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000000e R08: 0000000000000000 R09: 000000000155efb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffeb9ad77e8
+R13: 00007ffeb9ad7f7b R14: 00000000004b2868 R15: 0000000000000001
+kobject_add_internal failed for srv6_core (error: -12 parent: module)
+FINIT n=14 res=-1 errno=12 injected=Y
+MODULE_FAULT n=14
+PASS: no module after failed load n=14
+PASS: normal reload after failure n=14
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 376 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ radix_tree_node_alloc.constprop.0+0x87/0xf0
+ idr_get_free_cmn+0x1bb/0x2e0
+ idr_alloc_cmn+0x69/0xc0
+ idr_alloc_cyclic+0x4b/0xb0
+ __kernfs_new_node+0x83/0x140
+ kernfs_create_dir_ns+0x3e/0xa0
+ sysfs_create_dir_ns+0x48/0xb0
+ kobject_add_internal+0xc0/0x270
+ kobject_init_and_add+0x66/0x80
+ ? _raw_spin_unlock+0x26/0x40
+ load_module+0x1df4/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff24636c48 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000000f R08: 0000000000000000 R09: 0000000000585fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff24636e38
+R13: 00007fff24637f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=15 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=15
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 380 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ radix_tree_node_alloc.constprop.0+0x87/0xf0
+ idr_get_free_cmn+0x1bb/0x2e0
+ idr_alloc_cmn+0x69/0xc0
+ idr_alloc_cyclic+0x4b/0xb0
+ __kernfs_new_node+0x83/0x140
+ kernfs_create_dir_ns+0x3e/0xa0
+ sysfs_create_dir_ns+0x48/0xb0
+ kobject_add_internal+0xc0/0x270
+ kobject_init_and_add+0x66/0x80
+ ? _raw_spin_unlock+0x26/0x40
+ load_module+0x1df4/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffd767a1358 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000010 R08: 0000000000000000 R09: 0000000001cb7fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffd767a1548
+R13: 00007ffd767a1f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=16 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=16
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 384 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ kobject_create_and_add+0x24/0x90
+ load_module+0x1e13/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffdf093d6b8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000011 R08: 0000000000000000 R09: 00000000021edfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffdf093d8a8
+R13: 00007ffdf093df7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=17 res=-1 errno=12 injected=Y
+MODULE_FAULT n=17
+PASS: no module after failed load n=17
+PASS: normal reload after failure n=17
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 389 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_create_dir_ns+0x3e/0xa0
+ sysfs_create_dir_ns+0x48/0xb0
+ kobject_add_internal+0x229/0x270
+ kobject_add+0x75/0x90
+ ? kmem_cache_alloc+0x14e/0x1c0
+ kobject_create_and_add+0x77/0x90
+ load_module+0x1e13/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffd1a1f3748 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000012 R08: 0000000000000000 R09: 00000000008b6fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffd1a1f3938
+R13: 00007ffd1a1f4f7b R14: 00000000004b2868 R15: 0000000000000001
+kobject_add_internal failed for holders (error: -12 parent: srv6_core)
+kobject_create_and_add: kobject_add error: -12
+FINIT n=18 res=-1 errno=12 injected=Y
+MODULE_FAULT n=18
+PASS: no module after failed load n=18
+PASS: normal reload after failure n=18
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 394 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ load_module+0x1e52/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff1063ba78 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000013 R08: 0000000000000000 R09: 0000000000e70fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff1063bc68
+R13: 00007fff1063bf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=19 res=-1 errno=12 injected=Y
+MODULE_FAULT n=19
+PASS: no module after failed load n=19
+PASS: normal reload after failure n=19
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 399 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ load_module+0x1e52/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fffec9f4968 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000014 R08: 0000000000000000 R09: 0000000000753fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fffec9f4b58
+R13: 00007fffec9f4f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=20 res=-1 errno=12 injected=Y
+MODULE_FAULT n=20
+PASS: no module after failed load n=20
+PASS: normal reload after failure n=20
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 404 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ radix_tree_node_alloc.constprop.0+0x87/0xf0
+ ? __lock_acquire+0x255/0x1210
+ idr_get_free_cmn+0x1bb/0x2e0
+ idr_alloc_cmn+0x69/0xc0
+ idr_alloc_cyclic+0x4b/0xb0
+ __kernfs_new_node+0x83/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ sysfs_create_file_ns+0x29/0x30
+ load_module+0x1eca/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffff148ab68 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000015 R08: 0000000000000000 R09: 0000000000640fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffff148ad58
+R13: 00007ffff148bf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=21 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=21
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 408 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ sysfs_create_file_ns+0x29/0x30
+ load_module+0x1eca/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff785809a8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000016 R08: 0000000000000000 R09: 0000000001761fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff78580b98
+R13: 00007fff78581f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=22 res=-1 errno=12 injected=Y
+MODULE_FAULT n=22
+PASS: no module after failed load n=22
+PASS: normal reload after failure n=22
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 413 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ radix_tree_node_alloc.constprop.0+0x87/0xf0
+ ? __lock_acquire+0x255/0x1210
+ idr_get_free_cmn+0x1bb/0x2e0
+ idr_alloc_cmn+0x69/0xc0
+ idr_alloc_cyclic+0x4b/0xb0
+ __kernfs_new_node+0x83/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ sysfs_create_file_ns+0x29/0x30
+ load_module+0x1eca/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff0205cb08 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000017 R08: 0000000000000000 R09: 0000000000c33fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff0205ccf8
+R13: 00007fff0205cf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=23 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=23
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 417 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ sysfs_create_file_ns+0x29/0x30
+ load_module+0x1eca/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffee22c2aa8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000018 R08: 0000000000000000 R09: 0000000000b12fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffee22c2c98
+R13: 00007ffee22c3f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=24 res=-1 errno=12 injected=Y
+MODULE_FAULT n=24
+PASS: no module after failed load n=24
+PASS: normal reload after failure n=24
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 422 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ sysfs_create_file_ns+0x29/0x30
+ load_module+0x1eca/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe56d3d568 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000019 R08: 0000000000000000 R09: 0000000000c6efb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe56d3d758
+R13: 00007ffe56d3ef7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=25 res=-1 errno=12 injected=Y
+MODULE_FAULT n=25
+PASS: no module after failed load n=25
+PASS: normal reload after failure n=25
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 427 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ sysfs_create_file_ns+0x29/0x30
+ load_module+0x1eca/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc2d93e998 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000001a R08: 0000000000000000 R09: 0000000000aadfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc2d93eb88
+R13: 00007ffc2d93ef7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=26 res=-1 errno=12 injected=Y
+MODULE_FAULT n=26
+PASS: no module after failed load n=26
+PASS: normal reload after failure n=26
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 432 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ kernfs_create_link+0x22/0x90
+ sysfs_do_create_link_sd+0x62/0xc0
+ sysfs_create_link+0x20/0x40
+ load_module+0x21ae/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffcd67824e8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000001b R08: 0000000000000000 R09: 000000000088bfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffcd67826d8
+R13: 00007ffcd6782f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=27 res=-1 errno=12 injected=Y
+MODULE_FAULT n=27
+PASS: no module after failed load n=27
+PASS: normal reload after failure n=27
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 437 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ radix_tree_node_alloc.constprop.0+0x87/0xf0
+ ? __lock_acquire+0x255/0x1210
+ idr_get_free_cmn+0x1bb/0x2e0
+ idr_alloc_cmn+0x69/0xc0
+ idr_alloc_cyclic+0x4b/0xb0
+ __kernfs_new_node+0x83/0x140
+ kernfs_new_node+0x23/0x40
+ kernfs_create_link+0x22/0x90
+ sysfs_do_create_link_sd+0x62/0xc0
+ sysfs_create_link+0x20/0x40
+ load_module+0x21ae/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe00f10358 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000001c R08: 0000000000000000 R09: 0000000001d50fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe00f10548
+R13: 00007ffe00f11f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=28 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=28
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 441 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffdd9d93268 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000001d R08: 0000000000000000 R09: 00000000017bafb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffdd9d93458
+R13: 00007ffdd9d94f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=29 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=29
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 445 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe12712f98 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000001e R08: 0000000000000000 R09: 0000000001eb5fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe12713188
+R13: 00007ffe12713f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=30 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=30
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 449 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe18ba4748 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000001f R08: 0000000000000000 R09: 0000000000b5afb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe18ba4938
+R13: 00007ffe18ba5f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=31 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=31
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 453 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffdcf339bf8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000020 R08: 0000000000000000 R09: 000000000226dfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffdcf339de8
+R13: 00007ffdcf33af7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=32 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=32
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 457 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe1a2c24c8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000021 R08: 0000000000000000 R09: 0000000000d6bfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe1a2c26b8
+R13: 00007ffe1a2c2f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=33 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=33
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 461 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff1ca884e8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000022 R08: 0000000000000000 R09: 0000000001617fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff1ca886d8
+R13: 00007fff1ca89f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=34 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=34
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 465 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffce34c1218 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000023 R08: 0000000000000000 R09: 000000000147efb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffce34c1408
+R13: 00007ffce34c1f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=35 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=35
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 469 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffd7ec18f78 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000024 R08: 0000000000000000 R09: 0000000000e40fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffd7ec19168
+R13: 00007ffd7ec19f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=36 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=36
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 473 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffdd611fdd8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000025 R08: 0000000000000000 R09: 0000000001412fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffdd611ffc8
+R13: 00007ffdd6120f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=37 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=37
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 477 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc5a292828 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000026 R08: 0000000000000000 R09: 00000000019a8fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc5a292a18
+R13: 00007ffc5a292f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=38 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=38
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 481 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffda58988b8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000027 R08: 0000000000000000 R09: 0000000001a72fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffda5898aa8
+R13: 00007ffda5899f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=39 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=39
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 485 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc152c7228 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000028 R08: 0000000000000000 R09: 000000000110efb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc152c7418
+R13: 00007ffc152c7f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=40 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=40
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 489 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffed651bc28 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000029 R08: 0000000000000000 R09: 0000000002133fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffed651be18
+R13: 00007ffed651df7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=41 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=41
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 493 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fffdd8c8cd8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000002a R08: 0000000000000000 R09: 00000000007f9fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fffdd8c8ec8
+R13: 00007fffdd8caf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=42 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=42
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 497 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff310c4e38 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000002b R08: 0000000000000000 R09: 000000000093bfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff310c5028
+R13: 00007fff310c5f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=43 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=43
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 501 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup+0x30/0x60
+ load_module+0x228e/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe35b74188 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000002c R08: 0000000000000000 R09: 0000000001fb0fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe35b74378
+R13: 00007ffe35b75f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=44 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=44
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 505 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? load_module+0x2226/0x25d0
+ __kernfs_new_node+0x44/0x140
+ kernfs_create_dir_ns+0x3e/0xa0
+ internal_create_group+0x60/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffceb61fd38 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000002d R08: 0000000000000000 R09: 0000000000fbcfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffceb61ff28
+R13: 00007ffceb620f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=45 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=45
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 509 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? load_module+0x2226/0x25d0
+ __kernfs_new_node+0x44/0x140
+ kernfs_create_dir_ns+0x3e/0xa0
+ internal_create_group+0x60/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffec68f07f8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000002e R08: 0000000000000000 R09: 00000000012aefb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffec68f09e8
+R13: 00007ffec68f1f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=46 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=46
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 513 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ ? kernfs_activate+0x64/0x70
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc47836058 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000002f R08: 0000000000000000 R09: 000000000114cfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc47836248
+R13: 00007ffc47836f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=47 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=47
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 517 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe3fe16868 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000030 R08: 0000000000000000 R09: 0000000000787fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe3fe16a58
+R13: 00007ffe3fe17f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=48 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=48
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 521 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffdff0f7798 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000031 R08: 0000000000000000 R09: 0000000001232fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffdff0f7988
+R13: 00007ffdff0f7f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=49 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=49
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 525 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffcecaf0078 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000032 R08: 0000000000000000 R09: 0000000000e2cfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffcecaf0268
+R13: 00007ffcecaf0f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=50 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=50
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 529 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc7b527a58 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000033 R08: 0000000000000000 R09: 0000000001f1cfb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc7b527c48
+R13: 00007ffc7b527f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=51 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=51
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 533 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff210da228 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000034 R08: 0000000000000000 R09: 000000000240efb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff210da418
+R13: 00007fff210dbf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=52 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=52
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 537 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc35c95668 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000035 R08: 0000000000000000 R09: 00000000008b9fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc35c95858
+R13: 00007ffc35c95f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=53 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=53
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 541 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe965fa078 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000036 R08: 0000000000000000 R09: 00000000015d1fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe965fa268
+R13: 00007ffe965faf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=54 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=54
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 545 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffecc36e0f8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000037 R08: 0000000000000000 R09: 0000000002473fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffecc36e2e8
+R13: 00007ffecc36ef7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=55 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=55
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 549 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ radix_tree_node_alloc.constprop.0+0x87/0xf0
+ idr_get_free_cmn+0x1bb/0x2e0
+ idr_alloc_cmn+0x69/0xc0
+ idr_alloc_cyclic+0x4b/0xb0
+ __kernfs_new_node+0x83/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fffc57298a8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000038 R08: 0000000000000000 R09: 0000000001938fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fffc5729a98
+R13: 00007fffc572af7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=56 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=56
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 553 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff96b74218 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000039 R08: 0000000000000000 R09: 0000000001abafb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff96b74408
+R13: 00007fff96b74f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=57 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=57
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 557 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffe73a58d28 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000003a R08: 0000000000000000 R09: 000000000065ffb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffe73a58f18
+R13: 00007ffe73a5af7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=58 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=58
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 561 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff8da86088 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000003b R08: 0000000000000000 R09: 0000000002020fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff8da86278
+R13: 00007fff8da87f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=59 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=59
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 565 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffef9d45708 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000003c R08: 0000000000000000 R09: 0000000002203fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffef9d458f8
+R13: 00007ffef9d45f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=60 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 569 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc38142288 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000003d R08: 0000000000000000 R09: 0000000002421fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc38142478
+R13: 00007ffc38142f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=61 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=61
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 573 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffc239daa28 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000003e R08: 0000000000000000 R09: 0000000000cd9fb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffc239dac18
+R13: 00007ffc239dbf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=62 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=62
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 577 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ kstrdup_const+0x48/0x80
+ __kernfs_new_node+0x27/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007fff843dcba8 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 000000000000003f R08: 0000000000000000 R09: 00000000005bafb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007fff843dcd98
+R13: 00007fff843dcf7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=63 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=63
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 581 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __kernfs_new_node+0x44/0x140
+ kernfs_new_node+0x23/0x40
+ __kernfs_create_file+0x31/0x100
+ sysfs_add_file_mode_ns+0xa2/0x190
+ internal_create_group+0xcc/0x220
+ sysfs_create_group+0x12/0x20
+ load_module+0x2304/0x25d0
+ ? kernel_read+0x30/0x50
+ SyS_finit_module+0xa7/0xc0
+ ? SyS_finit_module+0xa7/0xc0
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x420d6d
+RSP: 002b:00007ffcc7933f78 EFLAGS: 00000246 ORIG_RAX: 0000000000000139
+RAX: ffffffffffffffda RBX: 0000000000000004 RCX: 0000000000420d6d
+RDX: 0000000000000000 RSI: 000000000048ca9f RDI: 0000000000000004
+RBP: 0000000000000040 R08: 0000000000000000 R09: 000000000163ffb0
+R10: 0000000000000064 R11: 0000000000000246 R12: 00007ffcc7934168
+R13: 00007ffcc7935f7b R14: 00000000004b2868 R15: 0000000000000001
+FINIT n=64 res=0 errno=0 injected=Y
+MODULE_LOAD_OK n=64
+=== route-state allocation failures ===
+IPv6: ADDRCONF(NETDEV_UP): veth0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): veth1: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): veth1: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): veth0: link becomes ready
+PASS: route table baseline (blackhole)
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 592 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ __alloc_skb+0x4e/0x1e0
+ netlink_sendmsg+0x2ab/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffdb503ce88 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffdb503cec0 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffdb503cec0 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffdb503cea4 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffdb5042f90
+R13: 00007ffdb5042fa1 R14: 0000000000000004 R15: 00007ffdb503cea4
+ROUTE n=1 ack=-105 errno=105 injected=Y prefix=2001:db8:ad00::1 iface=veth0
+ROUTE_CONSTRUCTION_FAULT n=1
+PASS: construction failure left no route n=1
+ROUTE n=0 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::1 iface=veth0
+PASS: normal route retry n=1
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 601 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ __alloc_skb+0x86/0x1e0
+ netlink_sendmsg+0x2ab/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffd83799588 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffd837995c0 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffd837995c0 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffd837995a4 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffd8379df90
+R13: 00007ffd8379dfa1 R14: 0000000000000004 R15: 00007ffd837995a4
+ROUTE n=2 ack=-105 errno=105 injected=Y prefix=2001:db8:ad00::2 iface=veth0
+ROUTE_CONSTRUCTION_FAULT n=2
+PASS: construction failure left no route n=2
+ROUTE n=0 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::2 iface=veth0
+PASS: normal route retry n=2
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 610 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ dst_alloc+0x53/0x150
+ ip6_dst_alloc+0x23/0x100 [ipv6]
+ ip6_route_info_create+0xd2/0xc90 [ipv6]
+ ip6_route_add+0x30/0xc0 [ipv6]
+ ? ip6_route_add+0x30/0xc0 [ipv6]
+ inet6_rtm_newroute+0x47/0x50 [ipv6]
+ rtnetlink_rcv_msg+0x197/0x600
+ ? find_held_lock+0x31/0x80
+ ? netlink_deliver_tap+0x73/0x2b0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0x3e/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffe8f4d3698 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffe8f4d36d0 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffe8f4d36d0 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffe8f4d36b4 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffe8f4d7f90
+R13: 00007ffe8f4d7fa1 R14: 0000000000000004 R15: 00007ffe8f4d36b4
+ROUTE n=3 ack=-12 errno=0 injected=Y prefix=2001:db8:ad00::3 iface=veth0
+ROUTE_CONSTRUCTION_FAULT n=3
+PASS: construction failure left no route n=3
+ROUTE n=0 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::3 iface=veth0
+PASS: normal route retry n=3
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 619 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc+0x68/0x1f0
+ ? nla_parse+0xbe/0xf0
+ lwtunnel_state_alloc+0x19/0x20
+ seg6_local_build_state+0x5d/0x170 [srv6_core]
+ lwtunnel_build_state+0xcd/0x210
+ ip6_route_info_create+0x186/0xc90 [ipv6]
+ ip6_route_add+0x30/0xc0 [ipv6]
+ ? ip6_route_add+0x30/0xc0 [ipv6]
+ inet6_rtm_newroute+0x47/0x50 [ipv6]
+ rtnetlink_rcv_msg+0x197/0x600
+ ? find_held_lock+0x31/0x80
+ ? netlink_deliver_tap+0x73/0x2b0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0x3e/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffd57a856e8 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffd57a85720 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffd57a85720 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffd57a85704 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffd57a8af90
+R13: 00007ffd57a8afa1 R14: 0000000000000004 R15: 00007ffd57a85704
+ROUTE n=4 ack=-12 errno=0 injected=Y prefix=2001:db8:ad00::4 iface=veth0
+ROUTE_CONSTRUCTION_FAULT n=4
+PASS: construction failure left no route n=4
+ROUTE n=0 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::4 iface=veth0
+PASS: normal route retry n=4
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 628 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ fib6_add_1+0x1a4/0x3a0 [ipv6]
+ fib6_add+0xc8/0xb40 [ipv6]
+ ? ip6_route_add+0x84/0xc0 [ipv6]
+ ip6_route_add+0x9f/0xc0 [ipv6]
+ ? ip6_route_add+0x9f/0xc0 [ipv6]
+ inet6_rtm_newroute+0x47/0x50 [ipv6]
+ rtnetlink_rcv_msg+0x197/0x600
+ ? find_held_lock+0x31/0x80
+ ? netlink_deliver_tap+0x73/0x2b0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0x3e/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffc131d2ef8 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffc131d2f30 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffc131d2f30 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffc131d2f14 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffc131d7f90
+R13: 00007ffc131d7fa1 R14: 0000000000000004 R15: 00007ffc131d2f14
+ROUTE n=5 ack=-12 errno=0 injected=Y prefix=2001:db8:ad00::5 iface=veth0
+ROUTE_CONSTRUCTION_FAULT n=5
+PASS: construction failure left no route n=5
+ROUTE n=0 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::5 iface=veth0
+PASS: normal route retry n=5
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 637 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ fib6_add_1+0x1b9/0x3a0 [ipv6]
+ fib6_add+0xc8/0xb40 [ipv6]
+ ? ip6_route_add+0x84/0xc0 [ipv6]
+ ip6_route_add+0x9f/0xc0 [ipv6]
+ ? ip6_route_add+0x9f/0xc0 [ipv6]
+ inet6_rtm_newroute+0x47/0x50 [ipv6]
+ rtnetlink_rcv_msg+0x197/0x600
+ ? find_held_lock+0x31/0x80
+ ? netlink_deliver_tap+0x73/0x2b0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0x3e/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffea704e1e8 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffea704e220 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffea704e220 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffea704e204 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffea7052f90
+R13: 00007ffea7052fa1 R14: 0000000000000004 R15: 00007ffea704e204
+ROUTE n=6 ack=-12 errno=0 injected=Y prefix=2001:db8:ad00::6 iface=veth0
+ROUTE_CONSTRUCTION_FAULT n=6
+PASS: construction failure left no route n=6
+ROUTE n=0 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::6 iface=veth0
+PASS: normal route retry n=6
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 646 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x4b/0x1c0
+ ? lwtunnel_get_encap_size+0xc7/0x1a0
+ __alloc_skb+0x4e/0x1e0
+ inet6_rt_notify+0x94/0x170 [ipv6]
+ fib6_add+0x829/0xb40 [ipv6]
+ ip6_route_add+0x9f/0xc0 [ipv6]
+ ? ip6_route_add+0x9f/0xc0 [ipv6]
+ inet6_rtm_newroute+0x47/0x50 [ipv6]
+ rtnetlink_rcv_msg+0x197/0x600
+ ? find_held_lock+0x31/0x80
+ ? netlink_deliver_tap+0x73/0x2b0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0x3e/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffd6e198ec8 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffd6e198f00 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffd6e198f00 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffd6e198ee4 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffd6e19ef90
+R13: 00007ffd6e19efa1 R14: 0000000000000004 R15: 00007ffd6e198ee4
+ROUTE n=7 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::7 iface=veth0
+ROUTE_INSTALL_OK n=7
+PASS: route installed with non-fatal injection n=7
+PASS: route removed after failure n=7
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 0 PID: 652 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x67/0x1f0
+ ? lwtunnel_get_encap_size+0xc7/0x1a0
+ __alloc_skb+0x86/0x1e0
+ inet6_rt_notify+0x94/0x170 [ipv6]
+ fib6_add+0x829/0xb40 [ipv6]
+ ip6_route_add+0x9f/0xc0 [ipv6]
+ ? ip6_route_add+0x9f/0xc0 [ipv6]
+ inet6_rtm_newroute+0x47/0x50 [ipv6]
+ rtnetlink_rcv_msg+0x197/0x600
+ ? find_held_lock+0x31/0x80
+ ? netlink_deliver_tap+0x73/0x2b0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0x3e/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007fff5a0b7bb8 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007fff5a0b7bf0 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007fff5a0b7bf0 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007fff5a0b7bd4 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007fff5a0bcf90
+R13: 00007fff5a0bcfa1 R14: 0000000000000004 R15: 00007fff5a0b7bd4
+ROUTE n=8 ack=0 errno=0 injected=Y prefix=2001:db8:ad00::8 iface=veth0
+ROUTE_INSTALL_OK n=8
+PASS: route installed with non-fatal injection n=8
+PASS: route removed after failure n=8
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 658 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ kmem_cache_alloc+0x125/0x1c0
+ ? netdev_run_todo+0x51/0x350
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ __alloc_skb+0x4e/0x1e0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_ack+0xf8/0x2d0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0xd9/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007ffd68c44dd8 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007ffd68c44e10 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007ffd68c44e10 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007ffd68c44df4 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007ffd68c4af90
+R13: 00007ffd68c4afa1 R14: 0000000000000004 R15: 00007ffd68c44df4
+ROUTE n=9 ack=-105 errno=105 injected=Y prefix=2001:db8:ad00::9 iface=veth0
+ROUTE_POST_INSTALL n=9
+PASS: post-install ACK/notification failure; route present n=9
+PASS: route removed after failure n=9
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+CPU: 1 PID: 664 Comm: failnth Tainted: G           O    4.14.54 #1
+Call Trace:
+ dump_stack+0x74/0xa1
+ should_fail.cold+0x32/0x38
+ should_failslab+0x45/0x60
+ __kmalloc_track_caller+0x134/0x1f0
+ __alloc_skb+0x86/0x1e0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_ack+0xf8/0x2d0
+ ? rtnl_calcit.isra.0+0x1d0/0x1d0
+ netlink_rcv_skb+0xd9/0xf0
+ rtnetlink_rcv+0x14/0x20
+ netlink_unicast+0x185/0x230
+ netlink_sendmsg+0x1d3/0x3e0
+ SyS_sendto+0x111/0x170
+ ? __sb_end_write+0x56/0x70
+ ? vfs_write+0xd4/0x120
+ ? trace_hardirqs_on_caller+0xf3/0x110
+ do_syscall_64+0x68/0x220
+ entry_SYSCALL_64_after_hwframe+0x42/0xb7
+RIP: 0033:0x421407
+RSP: 002b:00007fffa34c8bb8 EFLAGS: 00000202 ORIG_RAX: 000000000000002c
+RAX: ffffffffffffffda RBX: 00007fffa34c8bf0 RCX: 0000000000421407
+RDX: 000000000000005c RSI: 00007fffa34c8bf0 RDI: 0000000000000004
+RBP: 0000000000000001 R08: 00007fffa34c8bd4 R09: 000000000000000c
+R10: 0000000000000000 R11: 0000000000000202 R12: 00007fffa34ccf90
+R13: 00007fffa34ccfa1 R14: 0000000000000004 R15: 00007fffa34c8bd4
+ROUTE n=10 ack=-105 errno=105 injected=Y prefix=2001:db8:ad00::a iface=veth0
+ROUTE_POST_INSTALL n=10
+PASS: post-install ACK/notification failure; route present n=10
+PASS: route removed after failure n=10
+ROUTE n=11 ack=0 errno=0 injected=N prefix=2001:db8:ad00::b iface=veth0
+ROUTE_NOINJECT n=11
+PASS: module unload after route tests
+PASS: module absent after teardown
+=== dmesg fault-injection excerpt ===
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x228e/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ ? load_module+0x2226/0x25d0
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ ? load_module+0x2226/0x25d0
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ load_module+0x2304/0x25d0
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+ seg6_local_build_state+0x5d/0x170 [srv6_core]
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+FAULT_INJECTION: forcing a failure.
+name failslab, interval 1, probability 0, space 0, times 0
+ should_failslab+0x45/0x60
+SRIII_fault_RESULT pass=70 fail=0 skip=0
+SRIII_FUNCTIONAL_RC=2
+SRIII_ISOLATION_RC=2
+SRIII_NETFILTER_RC=2
+SRIII_REGRESSION_RC=2
+SRIII_FAULT_RC=0
+sh: write error: Device or resource busy
+SRIII_KMEMLEAK_CLEAN
+SRIII_TEST_RC=0
+ACPI: Preparing to enter system sleep state S5
+reboot: Power down

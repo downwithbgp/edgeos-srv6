@@ -1,0 +1,9 @@
+1148b496e71a3000d3b1a4b1f28ff5e8743ea7f3be491f67915bcb96da9a425d  .work/sr-iii-b/linux-malta/vmlinux
+42aeed4a4d049aa7dc1917cc8b96636bb039255d0834464282d8f0dd5e3a4334  .work/sr-iii-b/linux-malta/.config
+ef253933f83e725c6a2c1238d2ccd9d94b781340a4a28c97aacb5c7ea3196fab  .work/sr-iii-b/linux-malta/Module.symvers
+064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5  .work/sr-iii-b/linux-malta/net/ipv6/ipv6.ko
+5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486  .work/sr-iii-b/module-malta/srv6_core.ko
+61c953a28781beaa9037654701333d17c7800333eb9455022938e38cb15e2c06  .work/sr-iii-b/iproute2/ip/ip
+738509f96c0f95b5d495bf2bfb15d32233a35b6134399b231dbb3fd0b6ed121c  .work/sr-iii-b/busybox-src/busybox
+2dff0db0e3ad94e96b77af5faa54b460f20f8b43bb3fd083bf6f0adb1e8f2b22  .work/sr-iii-b/malta-initramfs3.cpio.gz
+1b41d8e300557e00fb9d8272fe7930ee12f4c4ba4f8f1f4a9520c853b807d540  .work/sr-iii-b/malta-frr-initramfs6.cpio.gz

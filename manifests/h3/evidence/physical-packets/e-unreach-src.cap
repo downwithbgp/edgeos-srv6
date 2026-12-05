@@ -1,0 +1,8 @@
+FRAME iface=h3s0 len=160 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::1 nexthdr=43 hlim=64 tc=0 flow=0x60862 plen=106 SRH type=4 hdrlen=4 first=1 sl=1 tag=0 nseg=2 seg=2001:db8:ffff::42 seg=2001:db8:ffff::1
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x60862 plen=26
+ INNER_UDP sport=56854 dport=5314 len=26 csum=0x5caf
+FRAME iface=h3s0 len=128 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:11::2 dst=2001:db8:10::1 nexthdr=58 hlim=63 tc=0 flow=0xad4e6 plen=74
+ INNER_ICMPV6 type=1 code=0
+SNIFF_RESULT matched=2 wanted=2

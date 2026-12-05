@@ -1,0 +1,62 @@
+PASS: cleanup (no disposable namespace remains)
+PASS: setup (disposable VXLAN lab)
+VXATTACH_IPVLAN
+PASS: ipvlan: parent state captured before (promiscuity=0)
+PASS: ipvlan: shared link-local unused elsewhere in the initial ns (fe80::6863:26ff:fe30:e5:25)
+PASS: ipvlan: create ipvlan L2 on the parent
+PASS: ipvlan: move into the experimental namespace
+PASS: ipvlan: addrgenmode none applied in the target namespace
+PASS: ipvlan: experimental address added with nodad
+PASS: ipvlan: mode l2 recorded (4: iv0@if3: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether 6a:63:26:30:e5:25 brd ff:)
+PASS: ipvlan: parent promiscuity unchanged (0->0)
+PASS: ipvlan: shares the parent MAC (6a:63:26:30:e5:25 vs 6a:63:26:30:e5:25)
+PASS: ipvlan: no automatic link-local (no fe80::/64 on iv0)
+PASS: ipvlan: experimental address unique (2001:db8:9000::3)
+PASS: ipvlan: parent keeps its own address (2001:db8:9000::2)
+PASS: ipvlan: parent MTU unchanged (1430)
+PASS: ipvlan: parent VXLAN configuration unchanged (info: Using default fan map value (33)
+3: vx901b: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether 6a:63:26:30:e5:25 brd ff:ff)
+PASS: ipvlan: parent permanent FDB unchanged (00:00:00:00:00:00 dst 2001:db8:9f01::1 via ul1 self permanent)
+OBSERVED: ipvlan: VXLAN learned FDB entries (none learned)
+PASS: ipvlan: ND/ping experimental->lab 3/3 (tx=3 rx=3 loss=0%)
+PASS: ipvlan: ND/ping lab->experimental 3/3 (tx=3 rx=3 loss=0%)
+PASS: ipvlan: lab neighbor entry resolves to the parent MAC (2001:db8:9000::3 dev vx901a lladdr 6a:63:26:30:e5:25 DELAY)
+PASS: ipvlan: experimental neighbor table resolves the lab peer (2001:db8:9000::1 lladdr 9e:ef:ab:d5:3f:5f REACHABLE)
+PASS: ipvlan: 1382-byte DF payload within the 1430 MTU (tx=2 rx=2 loss=0%)
+PASS: ipvlan: 1400-byte DF payload exceeds the 1430 MTU (tx=1 rx=0 loss=100%)
+PASS: ipvlan: 1382-byte payload also delivers without DF (tx=3 rx=3 loss=0%)
+PASS: ipvlan: UDP experimental->lab (SENT 15 bytes to 2001:db8:9000::1 port 6301 marker=vxattach-ip-udp
+RECEIVED 15 bytes from 2001:db8:9000::3 port 54127: vxattach-ip-udp)
+PASS: ipvlan: UDP lab->experimental (SENT 19 bytes to 2001:db8:9000::3 port 6302 marker=vxattach-ip-udp-rev
+RECEIVED 19 bytes from 2001:db8:9000::1 port 40630: vxattach-ip-udp-rev)
+PASS: ipvlan: TCP experimental<->lab (TCP_REPLY OK
+RECEIVED 15 bytes: vxattach-ip-tcp)
+PASS: ipvlan: lab multicast on the parent link (tx=2 rx=2 loss=0%)
+OBSERVED: ipvlan: experimental multicast on the ipvlan (tx=2 rx=2 loss=0%)
+PASS: ipvlan: FORWARD sentinel did not increment (0)
+PASS: ipvlan: FORWARD policy remains DROP (['Chain FORWARD (policy DROP)'])
+PASS: ipvlan: no locator route added to the initial ns (no 2001:db8:9001 route)
+PASS: ipvlan: no H4_HOSTFWD chain (absent)
+PASS: ipvlan: initial-ns forwarding unchanged (observed below)
+OBSERVED: ipvlan: initial-ns all.forwarding (0)
+PASS: ipvlan: parent promiscuity restored (0)
+PASS: ipvlan: parent address restored (2001:db8:9000::2)
+PASS: ipvlan: parent permanent FDB restored (00:00:00:00:00:00 dst 2001:db8:9f01::1 via ul1 self permanent)
+PASS: ipvlan: parent VXLAN configuration still unchanged (info: Using default fan map value (33)
+3: vx901b: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+  )
+PASS: ipvlan: sentinel still zero after teardown (0)
+VXATTACH_MACVLAN
+PASS: macvlan: create macvlan private on the parent
+PASS: macvlan: move into the comparison namespace
+PASS: macvlan: comparison address added
+OBSERVED: macvlan: parent promiscuity while present (0->1)
+PASS: macvlan: distinct MAC (2a:e9:80:66:0a:bb vs 6a:63:26:30:e5:25)
+OBSERVED: macvlan: ND/ping comparison (tx=3 rx=3 loss=0%)
+PASS: macvlan: parent promiscuity restored (0)
+PASS: macvlan: sentinel unchanged (0)
+NOT_QUALIFIED: macvlan: fallback qualification (distinct MAC may require an owner-authorized self-FDB entry on the physical VXLAN; not selected)
+PASS: cleanup (no disposable namespace remains)
+VXATTACH_RESULT pass=45 fail=0 other=6

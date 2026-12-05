@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "phase": "H8",
+  "status": "first-increment-executed-off-device",
+  "base_commit": "1857e4a79073e7b433492ff50034c908667af0c1",
+  "date": "2026-12-04",
+  "fabric": {
+    "evidence": "manifests/h8/evidence/h8-fabric-lab.log",
+    "result_line": "H8FABRIC_RESULT pass=53 fail=1",
+    "total": 54,
+    "pass": 53,
+    "fail": 1,
+    "known_failure": "ICMPv6 Packet Too Big not observed for the oversized DF probe"
+  },
+  "cilium": {
+    "evidence": "manifests/h8/evidence/h8-cilium-lab.log",
+    "verdict": "PASS",
+    "scope": "ordinary IPv6 service-prefix advertisement and gateway import only",
+    "full_service_path": "NOT_TESTED",
+    "advertised_prefix": "2001:db8:500::/128",
+    "session": "Cilium AS 65100 -> gateway AS 65001, Peer Up"
+  },
+  "evaluation": [
+    {
+      "item": "ordinary-ipv6-bgp-service-prefix-from-cilium",
+      "verdict": "PASS",
+      "scope": "advertisement/import only",
+      "evidence": "manifests/h8/evidence/h8-cilium-lab.log"
+    },
+    {
+      "item": "site-gateway-service-prefix-import",
+      "verdict": "PASS",
+      "scope": "FRR stand-in core fabric and Cilium gateway import",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "explicit-export-import-policy",
+      "verdict": "PASS",
+      "scope": "live decoy rejected at GWB VPNv6 import; authorized prefix observed",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "srv6-service-sid-advertisement",
+      "verdict": "PASS",
+      "scope": "GWA VPNv6 service SID; GWB Remote SID and dynamic encapsulation",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "dynamic-remote-encapsulation",
+      "verdict": "PASS",
+      "scope": "GWB proto-bgp encap for red and blue",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "inter-site-ipv6-service-delivery",
+      "verdict": "PASS",
+      "scope": "red/blue TCP and UDP with return traffic",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "service-withdrawal-and-recovery",
+      "verdict": "PASS",
+      "scope": "speaker withdrawal removes route/encap and produces non-delivery; restoration recovers; bgpd restarts recover",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "locator-service-separation",
+      "verdict": "PASS",
+      "scope": "VPNv6 session and service route remain without the locator; delivery fails; restoration recovers",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "destination-containment",
+      "verdict": "PASS",
+      "scope": "decoy rejection, paired red/blue cross-VRF non-delivery, no global-table fallback",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "mtu-and-pmtud",
+      "verdict": "PARTIAL",
+      "scope": "64-byte overhead measured; oversized DF payload dropped; fitting payload delivered; ICMPv6 PTB not observed",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "global-table-versus-vrf",
+      "verdict": "PASS",
+      "scope": "global service delivered in the global table; red/blue isolated; no tenant isolation claimed for the global model",
+      "evidence": "manifests/h8/evidence/h8-fabric-lab.log"
+    },
+    {
+      "item": "full-cilium-service-data-path",
+      "verdict": "NOT_TESTED",
+      "scope": "next increment; the core fabric uses the FRR stand-in",
+      "evidence": "docs/phase-h8/cilium-attempt.md"
+    },
+    {
+      "item": "erx-selective-participant",
+      "verdict": "EVALUATED",
+      "scope": "global-table classic endpoint/transit only; no VPNv6/VRF termination; dynamic global-table service not physically qualified",
+      "evidence": "docs/phase-h8/capability-matrix.md"
+    }
+  ],
+  "erx_participant": {
+    "verdict": "EVALUATED",
+    "physical_mutation": "none (D2 recovery active)",
+    "can": "static/global-table classic End, End.X, End.DT6 endpoint or transit within the H6-P3 envelope",
+    "cannot": "terminate VPNv6/VRF services; no NET_VRF, End.DT46 or per-VRF SID",
+    "not_qualified": "dynamic global-table service forwarding and restart recovery; dynamic-service transit",
+    "provenance": "docs/phase-h8/capability-matrix.md"
+  },
+  "boundaries": {
+    "production_cluster_used": false,
+    "public_service_exposed": false,
+    "physical_erx_contacted": false,
+    "ipv4_nat64_dns64_data_plane": false,
+    "management_plane_ipv4_used": true,
+    "public_ipv4_redacted": true,
+    "tag_release_merge": false
+  }
+}

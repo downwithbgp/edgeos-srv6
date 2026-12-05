@@ -1,0 +1,5 @@
+tag:
+priority: 500
+type: ipv6
+help: Local SID
+val_help: <ipv6-address>; Local SID

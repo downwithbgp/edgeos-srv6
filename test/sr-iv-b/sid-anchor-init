@@ -1,0 +1,32 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# SR-IV-B B2 Malta guest init.  Loads the legacy reference modules and runs
+# the disposable SID-anchor matrix.  It never touches physical hardware.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /tmp /var/run /sys/kernel/debug
+mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null || true
+
+echo "SRIVB_ANCHOR_BOOT $(uname -a)"
+
+boot_fail() {
+	echo "SRIVB_ANCHOR_BOOT_FAIL $*"
+	dmesg
+	poweroff -f
+}
+
+insmod /lib/modules/ipv6.ko 2>/tmp/ipv6.err || \
+	boot_fail "ipv6: $(cat /tmp/ipv6.err)"
+insmod /lib/modules/srv6_core.ko 2>/tmp/srv6.err || \
+	boot_fail "srv6_core: $(cat /tmp/srv6.err)"
+insmod /lib/modules/dummy.ko numdummies=0 2>/tmp/dummy.err || \
+	boot_fail "dummy: $(cat /tmp/dummy.err)"
+echo "SRIVB_ANCHOR_MODULES"
+cat /proc/modules
+
+/test/sid-anchor.sh
+ANCHOR_RC=$?
+echo "SRIVB_ANCHOR_RC=$ANCHOR_RC"
+poweroff -f

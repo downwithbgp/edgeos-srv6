@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-III-B",
+  "decision_gate": "ADR-0004",
+  "baseline_commit": "978464ab0034f4994c247a858ce7e419096ddfc5",
+  "branch": "sr-iii-b/gate-closure-execution",
+  "gates": {
+    "G1_exact_candidate_build": {
+      "status": "PASS",
+      "scope": "fresh x86-64 and vendor MIPS module builds; MIPS hash identical to SR-II",
+      "evidence": "docs/phase-sr-iii-b/baseline.md"
+    },
+    "G2_vendor_abi": {
+      "status": "PASS",
+      "scope": "fresh MIPS 25488f45..., exact vermagic, 41 imports",
+      "evidence": "manifests/sr-iii-b/evidence/module-mips-build.log"
+    },
+    "G3a_module_backports": {
+      "status": "PASS",
+      "scope": "module copies; SR-II/III evidence",
+      "evidence": "docs/phase-sr-iii/backport-ledger.md"
+    },
+    "G3b_complete_security": {
+      "status": "BLOCKED",
+      "scope": "stock seg6.c residual and core netfilter gap",
+      "evidence": "docs/phase-sr-iii/threat-model.md"
+    },
+    "G5_interoperability": {
+      "status": "NOT TESTED",
+      "scope": "connected legacy/modern topology not executed",
+      "evidence": "docs/phase-sr-iii-b/results.md"
+    },
+    "G6_isolation": {
+      "status": "FAIL",
+      "scope": "7 PASS / 2 FAIL: route re-add and nonmatching inner source",
+      "evidence": "manifests/sr-iii-b/evidence/qemu-isolation-kasan.log"
+    },
+    "G7_lifecycle_concurrency": {
+      "status": "NOT TESTED",
+      "scope": "expanded concurrency/fault-injection suite not executed",
+      "evidence": "docs/phase-sr-iii-b/results.md"
+    },
+    "G8_netfilter_boundary": {
+      "status": "PASS",
+      "subgates": {
+        "G8a_prerouting_boundary": "PASS",
+        "G8b_srh_less_local_sid": "NOT TESTED"
+      },
+      "scope": "9 PASS / 0 FAIL; outer local-SID visible at PREROUTING only; inner FORWARD policy works",
+      "evidence": "manifests/sr-iii-b/evidence/qemu-netfilter.log"
+    },
+    "G9_frr": {
+      "status": "BLOCKED",
+      "scope": "exact FRR starts; locator Up; no SID programmed; zebra northbound errors",
+      "evidence": "manifests/sr-iii-b/evidence/qemu-malta-frr-6.log"
+    },
+    "G10_mips_runtime": {
+      "status": "BLOCKED",
+      "subgates": {
+        "G10a_boot_network": "PASS",
+        "G10b_module_load": "PASS",
+        "G10c_endx_route_install": "PASS",
+        "G10d_end_dt6_route_install": "FAIL",
+        "G10e_forwarding": "NOT TESTED"
+      },
+      "scope": "Malta boot and networking work; End.DT6 route shows unreachable/error",
+      "evidence": "manifests/sr-iii-b/evidence/qemu-malta-3.log"
+    },
+    "G11_stock_regressions": {
+      "status": "PASS",
+      "subgates": {
+        "G11a_ipv4_ipv6_nd": "PASS",
+        "G11b_vxlan": "NOT TESTED",
+        "G11c_full_firewall": "NOT TESTED"
+      },
+      "scope": "3 PASS / 2 SKIP; VXLAN unsupported and ip6tables absent in profile",
+      "evidence": "manifests/sr-iii-b/evidence/qemu-regression-kasan.log"
+    },
+    "G12_residual_security": {
+      "status": "FAIL",
+      "scope": "stock-core residual and unproven SRH-less boundary model",
+      "evidence": "docs/architecture/ADR-0004-sr-iii-b-execution-decision.md"
+    }
+  },
+  "strategy_a": "research_only",
+  "strategy_b": "NOT TESTED",
+  "decision": "neither_implementation_defensible_for_hardware_lab",
+  "hardware_lab_eligible": false,
+  "production_ready": false
+}

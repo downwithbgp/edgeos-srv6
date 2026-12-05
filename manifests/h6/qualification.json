@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.0",
+  "phase": "H6",
+  "status": "off-device-qualified",
+  "evidence_labels": [
+    "implementation",
+    "off-device",
+    "emulated-configuration",
+    "package-fixture",
+    "h6-p-partial-physical",
+    "h6-p2-closure"
+  ],
+  "fragment_policy": "inner-fragments-pass-outer-non-first-unqualified",
+  "suites": {
+    "test/h6/test_h6.py": {
+      "tests": 30,
+      "result": "pass",
+      "scope": "validation, idempotency, golden H4 graph, simulated forwarding model, change/withdrawal, firewall ownership, rollback, interrupted recovery, module references, package lifecycle, unrelated preservation, fake configuration API (working/active layouts and multi-value parsing), post-hook source selection, docs registration/publication"
+    },
+    "test/h6/test_package.py": {
+      "tests": 6,
+      "result": "pass-or-skip",
+      "scope": "deterministic build, package contents and install/upgrade/remove/refusal lifecycle; version parameterization and post-hook selection; skipped only when dpkg-deb or the exact module artifact is absent"
+    }
+  },
+  "coverage": [
+    "valid/invalid/disabled configuration and hostile leaf rejection",
+    "idempotent apply and change/withdraw/re-apply",
+    "golden End/End.X/End.DT6 command graph including the End.DT6 anchor",
+    "simulated forwarding model over fake routes (labeled a model)",
+    "owned firewall chains, head jumps, snapshots and unrelated preservation",
+    "partial rollback and immutable residue",
+    "interrupted journal recovery",
+    "module reference draining and non-forced removal",
+    "package install/upgrade/remove/purge gates and no activation",
+    "fake my_cli_shell_api working/active/multi/tag reads and fail-closed diagnostics",
+    "active-API multi-value parsing and session-aware post-hook selection",
+    "unrelated route/table/chain preservation",
+    "docs registration/publication"
+  ],
+  "h6_p": {
+    "record": "docs/phase-h6-p/results.md",
+    "status": "partial",
+    "package_source_commit": "4bdc690",
+    "rate_limit": "fail",
+    "security_boundary": "not-tested",
+    "upgrade_rollback": "not-tested",
+    "physical_reboot": "not-tested"
+  },
+  "h6_p2_closure": {
+    "record": "docs/phase-h6-p/closure.md",
+    "evidence": "docs/phase-h6-p/closure-results.md",
+    "status": "separate-verdicts",
+    "package_source_commit": "bb7a17006355c3cc63a0b76e979d0a51a0b231a2",
+    "execution_head": "971cb7c",
+    "packages": {
+      "edgeos-srv6-kmod": "0.1.8",
+      "edgeos-srv6": "0.1.8"
+    },
+    "covered": [
+      "package lifecycle and dependency refusal",
+      "native CLI/commit lifecycle and incremental changes",
+      "single-segment End.DT6 delivery",
+      "two-segment route install and order",
+      "aggregate rate limiting, update and removal",
+      "measured security controls",
+      "disable/enable, deletion and tamper/reconcile",
+      "upgrade/rollback and restoration",
+      "missing-state reconciliation and control/pre-encapsulation limiter isolation",
+      "SRH-less authorized acceptance and unauthorized containment",
+      "DO, local SID invocation and h4u0 generic untrusted ingress",
+      "inner-fragment delivery and unauthorized-fragment containment"
+    ],
+    "residuals": [
+      "physical reboot and /var/lib persistence",
+      "direct 0.1.8 multi-segment End.X + End.DT6 packet and TCP",
+      "outer non-first fragments (closure attempt not delivered)",
+      "HBH extension-header policy (native rejection before the boundary)",
+      "decoy non-delivery and external SID exposure",
+      "stock-core validator residual (unwaived)"
+    ]
+  },
+  "h6_p3_closure": {
+    "record": "docs/phase-h6-p3/README.md",
+    "evidence": "docs/phase-h6-p3/results.md",
+    "status": "targeted-pass",
+    "package_source_commit": "bb7a17006355c3cc63a0b76e979d0a51a0b231a2",
+    "execution_head": "33daad5",
+    "packages": {
+      "edgeos-srv6-kmod": "0.1.8",
+      "edgeos-srv6": "0.1.8"
+    },
+    "covered": [
+      "direct multi-segment forwarding",
+      "bidirectional TCP delivery",
+      "decoy service non-delivery",
+      "service-table isolation",
+      "aggregate limiter with multi-segment traffic",
+      "operational status through disable/re-enable/withdrawal"
+    ],
+    "residuals": [
+      "physical reboot and /var/lib persistence",
+      "outer non-first fragments",
+      "HBH extension-header policy",
+      "external SID exposure",
+      "stock-core validator residual (unwaived)"
+    ]
+  }
+}

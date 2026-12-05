@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "record": "authorized physical qualification attempt",
+  "attempt": "physical-h4-r3-attempt-2",
+  "timestamp_utc": "2026-12-02T04:27Z",
+  "authorized_published_head": "da2bdbf93da460527279bd9eeb4cba4f130fa71b",
+  "execution_head": "d22705ab7b49af81550f9dac6c7be290e227d68a",
+  "authorization": {
+    "owner_renewed": true,
+    "confirmations": [
+      "physical presence and local power access",
+      "independent wired recovery",
+      "offline recovery package integrity",
+      "maintenance window and independent observer",
+      "no concurrent physical qualification activity"
+    ],
+    "scope": "one bounded physical H4-A through H4-G attempt"
+  },
+  "preflight": {
+    "result": "PASS",
+    "identity": "EdgeOS 3.0.1 (ER-e50.v3.0.1.5862409), kernel 4.14.54-UBNT, taint 4097",
+    "module_absent": true,
+    "h4_namespaces_absent": true,
+    "local_experiment_namespaces_absent": true,
+    "staging_clean": true,
+    "target_utilities": "PASS (all four sha256 hashes match the qualified firmware)",
+    "resource_sample": {
+      "mem_available_kb": 114940,
+      "rootfs_free_kb": 127552,
+      "tmp_free_kb": 126412,
+      "load": 1.1
+    },
+    "candidate_sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "candidate_size": 19452,
+    "harness_sha256": "10bb6659b0685ae5f79d3f6d541cd7f29da3fb5a40bfc645b1f7301bcad5301c",
+    "wrapper_sha256": "e0ad5c082ff0dbda482151a25d132d3a1b48194034936261e58f4ead0a266f68"
+  },
+  "execution": {
+    "outcome": "ABORTED BEFORE MUTATION",
+    "gate": "headroom pre-staging",
+    "measured_mem_available_kb": 115460,
+    "required_mem_available_kb": 116032,
+    "shortfall_kb": 572,
+    "gate_breakdown_kb": {
+      "runtime_floor": 98304,
+      "staging_estimate": 5376,
+      "measured_experiment_delta": 10304,
+      "safety_margin": 2048
+    },
+    "starting_floor_gate": "PASS (mem=115268, root=127552, tmp=126412, load=1.75)",
+    "starting_gate_vs_headroom_gate": "the 96 MB floor passed; the required starting headroom did not",
+    "staging": "not started",
+    "module_insertion": "not attempted",
+    "checkpoints_started": [],
+    "result_line": "H4_PHYSICAL_RESULT pass=5 fail=6 other=0",
+    "exit_rc": 1
+  },
+  "post_abort_verification": {
+    "erx_module_present": false,
+    "erx_h4_namespaces": 0,
+    "erx_staging_present": false,
+    "erx_mem_available_kb_after": 118128,
+    "erx_taint_after": 4097,
+    "jayne_h4_namespaces": 0,
+    "jayne_experiment_processes": 0,
+    "production_observer": {"samples": 34, "router_or_internet_outages": 0}
+  },
+  "teardown_records": {
+    "guest_cleanup": "FAIL (no staged harness at /tmp/h4; nothing was staged)",
+    "module_removal": "FAIL (not attempted: cleanup incomplete)",
+    "evidence_collection": "FAIL (tar rc=2; nothing staged)",
+    "staging_removed": "PASS (nothing staged; /tmp/h4 absent)",
+    "host_namespaces_and_promiscuity": "PASS",
+    "residual_state": "FAIL (classification only)"
+  },
+  "findings": [
+    "A pre-staging abort records teardown FAIL for guest cleanup, module removal, evidence collection and residual state because the staged harness is absent. The ER-X and Jayne were independently verified clean (module absent, no experiment namespaces, no staging, memory recovered, production uninterrupted), so these records are classification artifacts of the abort path, not residual state. No code change was made in this phase.",
+    "The measured MemAvailable fluctuated by several MB around the gate (preflight 114,940 kB; six read-only samples 117,172-118,108 kB; execution gate 115,460 kB). The gate is deliberately conservative and failed closed before mutation."
+  ],
+  "preservation": {
+    "original_physical_fail": "manifests/h4/physical.json unchanged",
+    "mutation": "none",
+    "automatic_retry": "none",
+    "verdict": "H4 remains FAIL at the original execution; this attempt produced no qualification evidence"
+  }
+}

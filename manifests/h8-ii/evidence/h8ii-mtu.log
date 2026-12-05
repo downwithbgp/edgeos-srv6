@@ -1,0 +1,32 @@
+H8-II application MTU (2026-12-04T19:20:29Z)
+=== APPLICATION MTU QUALIFICATION ===
+MTU_NODE_A=1500 POD=1500 PE_EGRESS=1500
+MTU_NODE_B=1500 POD=1500 PE_EGRESS=1500
+MTU_UNDERLAY=1500 INNER=1436 UDP_MAX=1388 TCP_MAX=1376 OVERHEAD=64
+MTU_UDP payload=1200 delivers=True SIZE 1200 REPLY_BYTES 1232
+PASS: UDP payload 1200 delivers across the fabric
+MTU_UDP payload=1288 delivers=True SIZE 1288 REPLY_BYTES 1320
+MTU_UDP payload=1388 delivers=False SIZE 1388 TIMEOUT
+MTU_UDP payload=1488 delivers=False SIZE 1488 TIMEOUT
+MTU_UDP payload=2000 delivers=False SIZE 2000 TIMEOUT
+PASS: UDP payload 2000 does not deliver across the fabric
+MTU_TCP bytes=1200 delivers=True SIZE 1200 REPLY_BYTES 1232
+PASS: TCP transfer of 1200 bytes delivers across the fabric
+MTU_TCP bytes=1376 delivers=False SIZE 1376 ERROR [Errno 104] Connection reset by peer partial 1056
+MTU_TCP bytes=1476 delivers=False SIZE 1476 ERROR [Errno 104] Connection reset by peer partial 1056
+MTU_TCP bytes=2000 delivers=False SIZE 2000 ERROR [Errno 104] Connection reset by peer partial 1056
+PASS: TCP transfer of 2000 bytes does not deliver across the fabric
+MTU_TCP bytes=4000 delivers=False SIZE 4000 ERROR [Errno 104] Connection reset by peer partial 1056
+PASS: TCP transfer of 4000 bytes does not deliver across the fabric
+MTU_BULK BULK connections 20 ok 20 bytes 24640
+PASS: sustained TCP transfer below the effective inner MTU completes
+MTU_UNDERLAY_REDUCED 3: eth1@if4049: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1400 qdisc noqueue state UP mode DEFAULT group default
+MTU_AFTER_REDUCTION above-boundary 1376 SIZE 1376 ERROR [Errno 104] Connection reset by peer partial 1056
+PASS: a transfer above the reduced path MTU does not deliver after the underlay reduction
+MTU_AFTER_REDUCTION below-boundary 1000 SIZE 1000 REPLY_BYTES 1032
+PASS: a transfer below the reduced path MTU still delivers after the underlay reduction
+CONVERGENCE underlay-mtu-restoration-to-delivery seconds=0.3 ok=True
+MTU_RESTORED_OK=True
+PASS: delivery of a 1200-byte transfer resumes after the underlay MTU is restored
+PASS: the decoy VIP stays unreachable after the MTU changes
+H8II_MTU_RESULT pass=10 fail=0

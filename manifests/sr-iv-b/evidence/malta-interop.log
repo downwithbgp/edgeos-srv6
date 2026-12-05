@@ -1,0 +1,88 @@
+HOST_SETUP_OK
+BOOT_TAIL k is Up 1000 Mbps Full Duplex, Flow Control: RX
+IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): eth1: link is not ready
+e1000: eth1 NIC Link is Up 1000 Mbps Full Duplex, Flow Control: RX
+IPv6: ADDRCONF(NETDEV_CHANGE): eth1: link becomes ready
+MALTA_SETUP_READY
+GUEST[0]> ip link set eth0 up; ip link set eth1 up
+GUEST[0]> ip -6 route add 2001:db8:ffff::10/128 encap seg6local action End.DT6 table 100 dev eth0
+GUEST[0]> ip -6 route add 2001:db8:100::1/128 dev eth1 table 100
+GUEST[0]> ip -6 route add 2001:db8:ffff::11/128 encap seg6local action End.X nh6 2001:db8:13::2 dev eth1
+GUEST[0]> ip -6 route add 2001:db8:200::1/128 encap seg6 mode encap segs 2001:db8:ffff::20 dev eth0
+GUEST[0]> ip -6 route add 2001:db8:ffff::20/128 via 2001:db8:aa::1 dev eth0
+GUEST[0]> ip -6 route show table 100
+GUEST_SETUP_OK
+CAPTURE_OUTER:
+FRAME iface=veth-aa-h len=86 eth_proto=0x86dd
+FRAME iface=veth-aa-h len=86 eth_proto=0x86dd
+FRAME iface=veth-aa-h len=141 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:aa::1 dst=2001:db8:ffff::10 nexthdr=43 hlim=64 tc=0 flow=0x39043 plen=87 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::10
+INNER_IPV6 src=2001:db8:aa::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x39043 plen=23
+ INNER_UDP sport=53991 dport=5611 len=23 csum=0x5d46
+SNIFF_RESULT matched=1 wanted=1
+
+CAPTURE_INNER:
+FRAME iface=veth-13-h len=86 eth_proto=0x86dd
+FRAME iface=veth-13-h len=86 eth_proto=0x86dd
+FRAME iface=veth-13-h len=77 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:aa::1 dst=2001:db8:100::1 nexthdr=17 hlim=63 tc=0 flow=0x39043 plen=23
+ INNER_UDP sport=53991 dport=5611 len=23 csum=0x861c
+SNIFF_RESULT matched=1 wanted=1
+
+PASS: modern_encap_mips_end_dt6_udp (RECEIVED 15 bytes from 2001:db8:aa::1 port 53991: mips-modern-udp)
+PASS: modern_encap_mips_end_dt6_tcp (RECEIVED 15 bytes: mips-modern-tcp
+TCP_REPLY OK)
+GUEST[0]> /test/udp6 send 2001:db8:200::1 5613 mips-legacy-udp
+PASS: mips_encap_modern_end_dt6_udp (RECEIVED 15 bytes from 2001:db8:aa::2 port 37322: mips-legacy-udp)
+GUEST[0]> /test/tcp6 client 2001:db8:200::1 5614 mips-legacy-tcp
+PASS: mips_encap_modern_end_dt6_tcp (RECEIVED 15 bytes: mips-legacy-tcp
+
+/ # /test/tcp6 client 2001:db8:200::1 5614 mips-legacy-tcp
+TCP_REPLY OK
+/ # echo QZ1199604X9$?
+QZ1199604X90)
+GUEST[0]> ping6 -c 1 -W 2 2001:db8:13::2
+PASS: multi_segment_endx_delivery (RECEIVED 22 bytes from 2001:db8:aa::1 port 35672: mips-endx-intermediate)
+GUEST[0]> ip -6 route del 2001:db8:100::1/128 table 100
+GUEST[0]> ip -6 route add 2001:db8:100::1/128 dev eth1 table 100
+PASS: route_withdrawal_and_recovery (withdrawn=True recovered=True)
+GUEST[0]> ip -6 route add unreachable 2001:db8:100::1/128
+GUEST[0]> ip -6 route del unreachable 2001:db8:100::1/128
+PASS: table_isolation_main_route_ignored (RECEIVED 20 bytes from 2001:db8:aa::1 port 50189: mips-table-isolation)
+GUEST[0]> ip -6 route add unreachable 2001:db8:100::99/128 table 100
+GUEST[0]> ip -6 route del unreachable 2001:db8:100::99/128 table 100
+PASS: negative_route_icmpv6_unreachable (tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-aa-h, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+00:36:57.972113 IP6 2001:db8:aa::2 > 2001:db8:aa::1: ICMP6, destination unreachable, unreachable route 2001:db8:100::99, length 69
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel)
+GUEST[0]> ip link set eth1 mtu 1280
+GUEST[0]> ip link set eth1 mtu 1500
+PASS: pmtud_icmpv6_packet_too_big (tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-aa-h, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+00:36:58.751525 IP6 2001:db8:aa::2 > 2001:db8:aa::1: ICMP6, packet too big, mtu 1280, length 1240
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel)
+GUEST[0]> rmmod srv6_core
+GUEST[0]> cat /proc/modules
+GUEST[0]> ip -6 route del 2001:db8:ffff::10/128
+GUEST[0]> ip -6 route del 2001:db8:ffff::11/128
+GUEST[0]> ip -6 route del 2001:db8:100::1/128 table 100
+GUEST[0]> ip -6 route del 2001:db8:200::1/128
+GUEST[0]> for i in 1 2 3 4 5; do rmmod srv6_core; grep -q srv6_core /proc/modules || break; sleep 1; done
+GUEST[0]> cat /proc/modules
+GUEST[0]> dmesg > /tmp/dmesg-final.txt
+GUEST[0]> cat /tmp/dmesg-final.txt
+PASS: active_route_unload_refusal
+PASS: teardown_and_module_unload
+GUEST[None]> poweroff -f
+
+poweroff -f
+echo QZ1199604X29$?
+/ # poweroff -f
+reboot: Power down
+
+SRIIIC_MALTA_FORWARDING_RESULT pass=11 fail=0

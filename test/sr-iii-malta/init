@@ -1,0 +1,36 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# SR-III-C generic MIPS guest init.
+#
+# The guest is driven over the serial console after setup.  It does not install
+# any route itself: all routes and tests are issued by the host driver so that
+# each mutation is attributable and repeatable.
+export PATH=/bin:/sbin
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /var/run /tmp
+
+echo "MALTA_BOOT $(uname -a)"
+insmod /lib/modules/ipv6.ko 2>/tmp/ipv6.err || \
+	echo "MALTA_IPV6_FAIL $(cat /tmp/ipv6.err)"
+insmod /lib/modules/srv6_core.ko 2>/tmp/srv6.err || \
+	echo "MALTA_SRV6_FAIL $(cat /tmp/srv6.err)"
+echo "MALTA_MODULES"
+cat /proc/modules
+
+/sbin/ip link set lo up
+/sbin/ip link set eth0 up 2>/tmp/eth0.err || echo "MALTA_ETH0_FAIL $(cat /tmp/eth0.err)"
+/sbin/ip -6 addr add 2001:db8:aa::2/64 dev eth0 2>/tmp/aa.err || \
+	echo "MALTA_AA_FAIL $(cat /tmp/aa.err)"
+if [ -d /sys/class/net/eth1 ]; then
+	/sbin/ip link set eth1 up 2>/tmp/eth1.err || \
+		echo "MALTA_ETH1_FAIL $(cat /tmp/eth1.err)"
+	/sbin/ip -6 addr add 2001:db8:13::1/64 dev eth1 2>/tmp/13.err || \
+		echo "MALTA_13_FAIL $(cat /tmp/13.err)"
+else
+	echo "MALTA_ETH1_ABSENT"
+fi
+echo 1 > /proc/sys/net/ipv6/conf/all/forwarding
+echo "MALTA_SETUP_READY"
+exec /bin/sh

@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-III-C",
+  "decision_gate": "ADR-0005",
+  "baseline_commit": "5eb1367b28a3397251ed8604a3f1c625aaaa4627",
+  "branch": "sr-iii-c/root-cause-and-qualification",
+  "gates": {
+    "G1_exact_candidate_build": {
+      "status": "PASS",
+      "scope": "SR-III-B exact builds reused; module source unchanged",
+      "evidence": "manifests/sr-iii-b/evidence/module-hashes.txt"
+    },
+    "G2_vendor_abi": {
+      "status": "PASS",
+      "scope": "SR-III-B vendor MIPS artifact and vermagic unchanged",
+      "evidence": "manifests/sr-iii-b/evidence/module-mips-build.log"
+    },
+    "G3_security": {
+      "status": "BLOCKED",
+      "scope": "stock-core seg6 residual unwaived; extension exposure limited to the restricted model",
+      "evidence": "docs/phase-sr-iii-c/g8-boundary.md"
+    },
+    "G5_interoperability": {
+      "status": "PASS",
+      "scope": "connected legacy/modern both directions, UDP/TCP, End.X, withdrawal/recovery, PMTUD/ICMPv6",
+      "evidence": "docs/phase-sr-iii-c/g5-interoperability.md, manifests/sr-iii-c/evidence/malta-forwarding.log"
+    },
+    "G6_isolation": {
+      "status": "PASS",
+      "scope": "corrected isolation 12/12 and independent reproduction 13/13; root cause was harness ordering plus unpinned source",
+      "evidence": "manifests/sr-iii-c/evidence/qemu-isolation-kasan.log, manifests/sr-iii-c/evidence/qemu-g6-repro.log, docs/phase-sr-iii-c/g6-root-cause.md"
+    },
+    "G7_lifecycle": {
+      "status": "PASS",
+      "subgates": {
+        "allocation_failure_injection": "NOT TESTED"
+      },
+      "scope": "18/18 KASAN and 18/18 lockdep/RCU-debug/kmemleak; kmemleak clean; allocation injection not exercised (FAILSLAB available in debug build); unload refusal by /proc/modules",
+      "evidence": "manifests/sr-iii-c/evidence/lifecycle-kasan.log, manifests/sr-iii-c/evidence/lifecycle-lockdep-kmemleak.log, docs/phase-sr-iii-c/g7-lifecycle.md"
+    },
+    "G8_netfilter_boundary": {
+      "status": "PASS",
+      "subgates": {
+        "srh_bearing": "PASS",
+        "srh_less_end_dt6": "PASS",
+        "srh_presence_negation": "FAIL",
+        "destination_options": "PASS",
+        "hop_by_hop": "FAIL",
+        "untrusted_interface": "PASS",
+        "inner_destination_policy": "PASS",
+        "outer_input_forward": "FAIL",
+        "srh_less_locator_drop": "NOT TESTED",
+        "hop_by_hop_do": "FAIL"
+      },
+      "scope": "locator-prefix/ingress-interface/inner-FORWARD model effective; SRH-presence not expressible; HBH dropped by native stack before SID; outer INPUT/FORWARD not a boundary",
+      "evidence": "docs/phase-sr-iii-c/g8-boundary.md, manifests/sr-iii-c/evidence/netfilter-raw.log"
+    },
+    "G9_frr": {
+      "status": "BLOCKED",
+      "scope": "static-sids is staticd-side; zebra rejects it; staticd-side SID table empty; mgmtd absent and zebra BE-client/interface-state loop present; staticd-specific BE failure not proven; SID install not observed",
+      "evidence": "docs/phase-sr-iii-c/g9-frr.md, manifests/sr-iii-c/evidence/qemu-malta-frr-8.log, manifests/sr-iii-c/evidence/qemu-malta-frr-9.log, manifests/sr-iii-c/evidence/frr-config/"
+    },
+    "G10_mips_runtime": {
+      "status": "PASS",
+      "subgates": {
+        "errno_origin": "PASS",
+        "route_install": "PASS",
+        "actual_forwarding": "PASS"
+      },
+      "scope": "4294967168 is dst.error -ENETUNREACH from 4.14 loopback promotion; End.DT6 with dev eth0 forwards; 11/11 forwarding/interop",
+      "evidence": "manifests/sr-iii-c/evidence/malta-forwarding.log, manifests/sr-iii-c/evidence/malta-rtnl-probe.log, manifests/sr-iii-c/evidence/qemu-probe-x86.log, manifests/sr-iii-c/evidence/host-x86-64-rtnl-probe.log"
+    },
+    "G11_stock_regressions": {
+      "status": "PASS",
+      "subgates": {
+        "vxlan": "NOT TESTED",
+        "full_firewall": "NOT TESTED"
+      },
+      "scope": "SR-III-B 3 PASS / 0 FAIL / 2 SKIP; unchanged",
+      "evidence": "manifests/sr-iii-b/evidence/qemu-regression-kasan.log"
+    },
+    "G12_residual_security": {
+      "status": "FAIL",
+      "scope": "stock-core residual unwaived; SRH-presence negation not expressible; HBH native drop",
+      "evidence": "docs/phase-sr-iii-c/g8-boundary.md"
+    },
+    "Strategy_B": {
+      "status": "NOT TESTED",
+      "scope": "not selected; modern 6.8 integrated reference tested in G5/G10; vendor ipv6.ko rebuild and consumer compatibility not performed; netfilter residual unchanged",
+      "evidence": "docs/phase-sr-iii-c/strategy-b.md"
+    },
+    "H2": {
+      "status": "BLOCKED",
+      "scope": "unwaived security residual; no verified backup/independent recovery package; no H2 authorization",
+      "evidence": "docs/phase-sr-iii-c/h0-h6-plan.md"
+    }
+  },
+  "decision": "root_causes_resolved_security_residual_unwaived",
+  "strategy_a": "reference_implementation",
+  "strategy_b": "not_selected",
+  "h2_eligible": false,
+  "production_ready": false
+}

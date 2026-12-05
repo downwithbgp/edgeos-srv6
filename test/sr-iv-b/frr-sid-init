@@ -1,0 +1,32 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# SR-IV-B B3 Malta guest init: FRR 10.7.1 runtime plus srv6_core and dummy.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export LD_LIBRARY_PATH=/lib:/usr/lib/edgeos-frr/10.7.1/lib
+mount -t proc proc /proc 2>/dev/null || true
+mount -t sysfs sysfs /sys 2>/dev/null || true
+mount -t devtmpfs devtmpfs /dev 2>/dev/null || true
+mkdir -p /run /tmp /var/run /sys/kernel/debug
+mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null || true
+
+echo "SRIVB_FRR_SID_BOOT $(uname -a)"
+
+boot_fail() {
+	echo "SRIVB_FRR_SID_BOOT_FAIL $*"
+	dmesg
+	poweroff -f
+}
+
+insmod /lib/modules/ipv6.ko 2>/tmp/ipv6.err || \
+	boot_fail "ipv6: $(cat /tmp/ipv6.err)"
+insmod /lib/modules/srv6_core.ko 2>/tmp/srv6.err || \
+	boot_fail "srv6_core: $(cat /tmp/srv6.err)"
+insmod /lib/modules/dummy.ko numdummies=0 2>/tmp/dummy.err || \
+	boot_fail "dummy: $(cat /tmp/dummy.err)"
+echo "SRIVB_FRR_SID_MODULES"
+cat /proc/modules
+
+/test/frr-sid.sh
+RC=$?
+echo "SRIVB_FRR_SID_RC=$RC"
+poweroff -f

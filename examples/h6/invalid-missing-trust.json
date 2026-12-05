@@ -1,0 +1,13 @@
+{
+  "underlay": "vxlan900",
+  "underlay_local": "2001:db8:9000::3",
+  "locators": {
+    "blue": "2001:db8:9001:100::/64"
+  },
+  "segment_lists": {},
+  "routes": [],
+  "local_sids": [],
+  "service_tables": {},
+  "trust_interfaces": [],
+  "trust_sources": []
+}

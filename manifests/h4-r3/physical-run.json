@@ -1,0 +1,140 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "record": "authorized bounded physical H4 qualification",
+  "attempt": "physical-h4-r3-revised-policy",
+  "timestamp_utc": "2026-12-02T04:49:54Z",
+  "authorized_published_head": "8d636d4b688bf6c4eba3dd9b71e5b37c509acdfe",
+  "execution_head": "8d636d4b688bf6c4eba3dd9b71e5b37c509acdfe",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452
+  },
+  "harness_sha256": "fc2ac3c356b4d4aa2cfb6eee1eb4de857f1e279efa15b16c54c69b2493e06f07",
+  "wrapper_sha256": "e0ad5c082ff0dbda482151a25d132d3a1b48194034936261e58f4ead0a266f68",
+  "policy": {
+    "starting_kb": 81920,
+    "pre_insertion_kb": 73728,
+    "runtime_warning_kb": 65536,
+    "runtime_abort_kb": 49152,
+    "post_teardown_kb": 49152
+  },
+  "preflight": {
+    "result": "PASS",
+    "mem_available_kb": 115340,
+    "module_absent": true,
+    "h4_namespaces_absent": true,
+    "local_namespaces_absent": true,
+    "staging_clean": true,
+    "target_utilities": "PASS",
+    "oom_kill": 0,
+    "allocation_diagnostics": 0
+  },
+  "execution": {
+    "starting_gate": "PASS mem=114824 root=127552 tmp=126412 load=1.16",
+    "pre_staging_headroom": "PASS need>=81920 (phase minimum binding)",
+    "staging_estimate_kb": 5376,
+    "staging_measured": "about 5,440 kB from the Shmem delta (5,036 -> 10,480 kB)",
+    "pre_mutation_gate": "PASS mem=109744",
+    "pre_insertion_headroom": "PASS need>=73728",
+    "insertion": "one normal insmod",
+    "runtime_mem_available_kb": {
+      "min": 108472,
+      "max": 108576
+    },
+    "runtime_warnings": 0,
+    "oom_kill_delta": 0,
+    "allocation_diagnostics_delta": 0,
+    "checkpoints": {
+      "A": {
+        "pass": 21,
+        "fail": 0
+      },
+      "B": {
+        "pass": 11,
+        "fail": 0
+      },
+      "C": {
+        "pass": 11,
+        "fail": 0
+      },
+      "D": {
+        "pass": 9,
+        "fail": 0
+      },
+      "E": {
+        "pass": 31,
+        "fail": 0
+      },
+      "F": {
+        "pass": 19,
+        "fail": 0
+      },
+      "G": {
+        "pass": 34,
+        "fail": 0,
+        "observed": 3,
+        "not_qualified": 1
+      }
+    },
+    "result": {
+      "pass": 167,
+      "fail": 3,
+      "classified": 4
+    },
+    "teardown": {
+      "failed_records": 3,
+      "cause": "the cleanup and module-refs commands addressed /test/h4/h4-legacy.sh instead of /test/h4-legacy.sh",
+      "evidence_collected_bytes": 5509120,
+      "staging_removed": true,
+      "host_teardown": "PASS (routes, namespaces, promiscuity, boundary, production invariants)",
+      "module_removed_in_run": false
+    },
+    "residual_state_after_run": {
+      "module_present": true,
+      "module_refcount": 7,
+      "namespaces": [
+        "h4e1",
+        "h4e2",
+        "h4decoy",
+        "h4u"
+      ],
+      "experiment_routes_in_table_100": true
+    }
+  },
+  "post_run_recovery": {
+    "method": "qualified harness restored from the evidence tar",
+    "cleanup_result": "H4_LEGACY_CLEANUP PASS",
+    "module_refs_after_cleanup": 0,
+    "rmmod_rc": 0,
+    "module_absent": true,
+    "namespaces": 0,
+    "experiment_routes": 0,
+    "staging_clean": true,
+    "forwarding": 1,
+    "taint": 4097,
+    "observer_samples": 192,
+    "observer_outages": 0
+  },
+  "defects_fixed": {
+    "commit": "0430f254738fbaba6799ed8c420fb7e5240bfb99",
+    "items": [
+      "cleanup/module-refs path contained an extra h4 segment",
+      "staging du parse matched the echoed buffer instead of the output line"
+    ],
+    "tests": "anchored du parse, committed-path assertion, abort-path fixture corrected"
+  },
+  "verdict": {
+    "functional_checkpoints": "PASS \u2014 every mandatory assertion in H4-A through H4-G",
+    "compliant_h4_pass": false,
+    "reason": "the in-run teardown requirement failed; the qualified manual cleanup restored the router but is not part of the compliant execution",
+    "original_physical_fail": "unchanged",
+    "automatic_retry": "none",
+    "further_attempt": "requires renewed owner authorization"
+  },
+  "preservation": {
+    "original_physical_fail": "manifests/h4/physical.json unchanged",
+    "previous_attempt": "manifests/h4-r3/physical-attempt.json unchanged",
+    "private_evidence": "~/edgeos-srv6-private/h4/run (physical-stdout-r3b.log, physical.json, erx-evidence tar)"
+  }
+}

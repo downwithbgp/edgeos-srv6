@@ -1,0 +1,71 @@
+{
+  "service": {
+    "srv6": {
+      "underlay": "vxlan900",
+      "underlay-local": "2001:db8:9000::3",
+      "locator": {
+        "blue": {
+          "prefix": "2001:db8:9001:100::/64"
+        }
+      },
+      "remote-locator": [
+        "2001:db8:9001:200::/64"
+      ],
+      "segment-list": {
+        "one": {
+          "segment": [
+            "2001:db8:9001:100::1"
+          ]
+        },
+        "two": {
+          "segment": [
+            "2001:db8:9001:100::2",
+            "2001:db8:9001:100::1"
+          ]
+        }
+      },
+      "route": {
+        "2001:db8:4000::/64": {
+          "segment-list": "one",
+          "table": "100",
+          "device": "vxlan900"
+        }
+      },
+      "local-sid": {
+        "2001:db8:9001:100::1": {
+          "behavior": "end-dt6",
+          "table": "100",
+          "device": "h4a0"
+        },
+        "2001:db8:9001:100::2": {
+          "behavior": "end-x",
+          "nh6": "fd00::1",
+          "device": "vxlan900"
+        },
+        "2001:db8:9001:100::4": {
+          "behavior": "end",
+          "device": "h4a0"
+        }
+      },
+      "service-table": {
+        "100": {
+          "route": {
+            "2001:db8:4e01::/64": {
+              "device": "h4e1i",
+              "via": "2001:db8:4e01::2"
+            }
+          }
+        }
+      },
+      "trust": {
+        "source": [
+          "fd00::1/128"
+        ]
+      },
+      "rate-limit": {
+        "pps": "1000",
+        "burst": "100"
+      }
+    }
+  }
+}

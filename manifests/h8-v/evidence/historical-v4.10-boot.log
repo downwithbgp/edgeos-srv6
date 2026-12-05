@@ -1,0 +1,18 @@
+cSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+3EFCAE00+3EF0AE00 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...
+                                                                               
+
+
+Booting from ROM...
+cearly console in extract_kernel
+input_data: 0x0000000001ad4276
+input_len: 0x000000000065b591
+output: 0x0000000001000000
+output_len: 0x0000000000f32908
+kernel_total_size: 0x000000000114f000
+
+Decompressing Linux... Parsing ELF... done.
+Booting the kernel.

@@ -1,0 +1,76 @@
+H3_ABORT_DRILL PASS checkpoint=H3-B
+H3: H3 harness start module=srv6_core ip=/sbin/ip tools=/test
+H3: drill mode: injected failure at checkpoint B
+H3_RESOURCE mem_kb=230080 tmp_kb=? root_kb=? load=0.72 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+=== H3-A: baseline namespace forwarding ===
+H3_RESOURCE mem_kb=228960 tmp_kb=? root_kb=? load=0.72 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+H3_VETH_GRAMMAR=primary
+PASS: src to mid IPv6 reachability
+PASS: mid to term IPv6 reachability
+PASS: term to dst IPv6 reachability
+PASS: ordinary source-to-service forwarding
+PASS: src neighbor discovery entry present
+PASS: no experimental interface in the initial namespace
+PASS: no experimental prefix in the initial namespace
+PASS: tunnel source set inside h3src
+H3_A_RESULT PASS pass=8 fail=0
+=== H3-B: single-segment forwarding ===
+H3_RESOURCE mem_kb=229952 tmp_kb=? root_kb=? load=0.85 refs=0
+SKIP: storage statistics unavailable in this reference guest
+H3_MODULE_REFS module=srv6_core refs=0
+  sid route: 2001:db8:ffff::10  encap seg6local action End.DT6 table 100 dev h3a0 metric 1024 pref medium
+PASS: SID 2001:db8:ffff::10 route is unicast End.DT6 table 100
+PASS: table 100 service route installed
+  route: 2001:db8:100::1  encap seg6 mode encap segs 1 [ 2001:db8:ffff::10 ] dev h3s0 metric 1024 pref medium 
+PASS: B: first SID selected
+PASS: B: terminal SID selected
+PASS: b: sender transmitted
+PASS: b: delivery yes as expected
+PASS: ingress packet has an SRH
+PASS: ingress outer DA is the terminal SID
+PASS: ingress single-segment SL is 0
+PASS: ingress SRH preserves the inner addresses
+PASS: ingress SRH carries the service UDP flow
+PASS: ingress packet has an SRH
+PASS: outer DA is the terminal SID
+PASS: single-segment SL is 0
+PASS: inner source and destination preserved
+PASS: terminal packet has an SRH
+PASS: terminal outer DA is the SID
+PASS: decapsulated inner DA restored
+PASS: decapsulated packet has no SRH
+PASS: decapsulated packet is UDP to the service port
+PASS: delivered packet keeps the inner addresses
+PASS: delivered packet is the service UDP flow
+FAIL: drill: injected failure at H3-B
+H3_B_RESULT FAIL pass=22 fail=1
+H3_CLEANUP_BEGIN
+PASS: module references drained to zero
+H3_REFS_AT_TEARDOWN=0
+H3_TEARDOWN_READY_FOR_RMMOD refs=0
+PASS: experimental namespace absent: h3src
+PASS: experimental namespace absent: h3mid
+PASS: experimental namespace absent: h3term
+PASS: experimental namespace absent: h3dst
+PASS: no experimental interface in the initial namespace
+PASS: /var/run/netns has no experimental entry
+PASS: initial-namespace invariant unchanged: ipv6_routes
+PASS: initial-namespace invariant unchanged: ipv4_routes
+PASS: initial-namespace invariant unchanged: ipv6_rules
+PASS: initial-namespace invariant unchanged: ipv4_rules
+PASS: initial-namespace invariant unchanged: links
+PASS: initial-namespace invariant unchanged: ipv6_addrs
+PASS: initial-namespace invariant unchanged: ipv4_addrs
+PASS: initial-namespace invariant unchanged: netns
+PASS: initial-namespace invariant unchanged: tunsrc
+PASS: initial-namespace invariant unchanged: modules
+PASS: initial-namespace invariant unchanged: forwarding
+PASS: initial-namespace invariant unchanged: seg6_enabled
+H3_TEARDOWN_RESULT PASS
+H3_ABORTED checkpoint=H3-B
+H3_OVERALL_RESULT pass=49 fail=1 skip=3
+H3_DRILL_RC=0

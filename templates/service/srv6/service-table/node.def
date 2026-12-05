@@ -1,0 +1,5 @@
+tag:
+priority: 500
+type: u32
+help: Service routing table
+val_help: <1-252>; Table id

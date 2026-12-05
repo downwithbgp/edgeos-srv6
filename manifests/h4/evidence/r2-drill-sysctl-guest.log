@@ -1,0 +1,129 @@
+LAB_SETUP_OK
+H4_STANDIN_FORWARDING 0
+ 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+cdrom: Uniform CD-ROM driver Revision: 3.20
+e1000 0000:00:13.0 eth0: (PCI:33MHz:32-bit) 52:54:00:12:34:56
+e1000 0000:00:13.0 eth0: Intel(R) PRO/1000 Network Connection
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-12-01 22:24:00 UTC (1796163840)
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+H4_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+H4_KERNEL_RELEASE 4.14.54
+H4_EDGEOS_RUNTIME PASS
+H4_IP_VERSION ip utility, iproute2-ss171113
+H4_IPT_VERSION ip6tables v1.4.21
+NET: Registered protocol family 10
+Segment Routing with IPv6
+H4_MODULE_OK ipv6
+H4_MODULE_OK x_tables
+ip6_tables: (C) 2000-2006 Netfilter Core Team
+H4_MODULE_OK ip6_tables
+H4_MODULE_OK ip6table_filter
+H4_MODULE_OK ip6table_mangle
+H4_MODULE_OK xt_comment
+srv6_core: loading out-of-tree module taints kernel.
+H4_MODULE_OK srv6_core
+H4_MODULES
+srv6_core 15602 0 - Live 0xc0274000 (O)
+xt_comment 747 0 - Live 0xc0258000
+ip6table_mangle 1664 0 - Live 0xc0240000
+ip6table_filter 1385 0 - Live 0xc0228000
+ip6_tables 13090 2 ip6table_mangle,ip6table_filter, Live 0xc0210000
+x_tables 16939 4 xt_comment,ip6table_mangle,ip6table_filter,ip6_tables, Live 0xc01f0000
+ipv6 423899 12 srv6_core,ip6table_mangle,[permanent], Live 0xc0160000
+H4_TAINT 4096
+H4_READY
+GUEST[0]> H4_LOCAL=2001:db8:9000::1 H4_PEER=2001:db8:9000::3 H4_PEER_XFER=2001:db8:9000::3 H4_TRANSFER_ROUTE=0 sh /test/h4-legacy.sh setup
+GUEST[0]> H4_LOCAL=2001:db8:9000::1 H4_PEER=2001:db8:9000::3 H4_PEER_XFER=2001:db8:9000::3 H4_TRANSFER_ROUTE=0 sh /test/h4-legacy.sh check
+GUEST[0]> { echo -n 'SEG6_ALL='; cat /proc/sys/net/ipv6/conf/all/seg6_enabled; echo -n 'SEG6_UL='; cat /proc/sys/net/ipv6/conf/eth0/seg6_enabled; echo -n 'FWD_ALL='; cat /proc/sys/net/ipv6/conf/all/forwarding; echo -n 'FWD_UL='; cat /proc/sys/net/ipv6/conf/eth0/forwarding; echo -n 'TUNSRC='; /sbin/ip sr tunsrc show 2>/dev/null | awk '{print $NF}'; }
+H4_GUEST_SETTINGS SEG6_ALL=1
+H4_GUEST_SETTINGS SEG6_UL=1
+H4_GUEST_SETTINGS FWD_ALL=1
+H4_GUEST_SETTINGS FWD_UL=1
+H4_GUEST_SETTINGS TUNSRC=2001:db8:9000::1
+PASS: A: experimental->guest underlay ICMPv6 (0 ms
+
+--- 2001:db8:9000::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2003ms
+rtt min/avg/max/mdev = 1.828/8.127/20.451/8.714 ms)
+GUEST[0]> ping6 -c 3 -W 3 2001:db8:9000::3
+PASS: A: guest->experimental underlay ICMPv6 (ng statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 2.270/8.204/19.366 ms
+/ # echo QZ689799X4$?
+QZ689799X40)
+PASS: A: macvlan transport MTU/mode/link-local suppression (4: h4j0u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether b2:6a:50:c6:82:45 brd ff:ff:)
+PASS: A: macvlan experimental address without link-local (4: h4j0u@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP group default qlen 1000 link-netns h4host
+    inet6 2001:db8:9000::3/64 scope gl)
+PASS: A: experimental route to ER-X locator (2001:db8:9001:100::/64 via 2001:db8:9000::1 dev h4j0u proto openr metric 1024 pref medium)
+GUEST[0]> ip link show eth0
+PASS: A: guest underlay MTU 1430 (/ # ip link show eth0
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc pfifo_fast state UP mode DEFAULT group )
+GUEST[0]> ip -6 route show 2001:db8:9001:200::/64
+PASS: A: guest route to Jayne locator (ip -6 route show 2001:db8:9001:200::/64
+2001:db8:9001:200::/64 via 2001:db8:9000::3 dev eth0 proto 99 metric 1024 pref medium
+/ # echo QZ689799X6$?
+QZ689799X)
+PASS: A: stand-in keeps its existing VXLAN address (2: vx900j: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet6 2001:db8:9000::2/64 scope global nodad 
+    )
+PASS: A: stand-in has no default route (none)
+PASS: A: stand-in forwarding unchanged (0)
+PASS: A: stand-in FORWARD sentinel never incremented (0)
+PASS: A: no H4_HOSTFWD chain on the stand-in (absent)
+GUEST[0]> sh /test/h4-legacy.sh check
+PASS: A: legacy boundary/SID state
+GUEST[1]> H4_FAIL_SYSCTL_RESTORE=1 sh /test/h4-legacy.sh cleanup
+H4_FAIL_SYSCTL_RESTORE=1 sh /test/h4-legacy.sh cleanup
+H4_LEGACY_FAIL: injected sysctl restoration failure
+H4_LEGACY_CLEANUP RETAIN boundary=1 reason=restore
+/ # echo QZ689799X8$?
+QZ689799X81
+RETAINED: teardown guest experimental state (ected sysctl restoration failure
+H4_LEGACY_CLEANUP RETAIN boundary=1 reason=restore
+/ # echo QZ689799X8$?
+QZ689799X81)
+FAIL: teardown module removal (not attempted: protective boundary retained)
+PASS: teardown host SID/service routes removed (exact routes absent)
+PASS: teardown host SIDs not invocable (no End/End.X route remains)
+PASS: teardown host remaining forwarding state removed (no proto 99 route)
+PASS: teardown host settings restored under the boundary (all.forwarding=0)
+PASS: teardown host experiment interfaces removed (macvlan removed before the namespace)
+PASS: teardown host macvlan parent promiscuity restored (info: Using default fan map value (33)
+2: vx900j: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+  )
+PASS: teardown host boundary set verified (matches the saved exact rule set)
+PASS: teardown host boundary removed after forwarding exposure (exact chains and jumps absent)
+PASS: teardown host no experimental forwarding exposure (none)
+PASS: teardown host stand-in forwarding unchanged (0)
+PASS: teardown host stand-in default routes unchanged (none)
+PASS: teardown host stand-in has no locator route (none)
+PASS: teardown host FORWARD sentinel never incremented (0)
+PASS: teardown production invariant unchanged: all_forwarding (1)
+PASS: teardown production invariant unchanged: default_forwarding (1)
+PASS: teardown production invariant unchanged: all_accept_ra (1)
+PASS: teardown production invariant unchanged: default_accept_ra (1)
+PASS: teardown production invariant unchanged: default_routes (default via fe80::f29f:c2ff:fedf:78db dev enp1s0 proto ra metric 100 pref medium)
+PASS: teardown production invariant unchanged: hostfwd (0)
+PASS: teardown production invariant unchanged: vxlan (382: vxlan900c: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1)
+PASS: teardown production invariant unchanged: vxlan_addr (382: vxlan900c: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UNKNOWN group default qlen 1000
+    inet6)
+PASS: teardown production invariant unchanged: vxlan_promisc (absent)
+PASS: teardown host experimental namespaces (none)
+FAIL: teardown (residual state)
+H4_REHEARSAL_RESULT pass=36 fail=2 other=1

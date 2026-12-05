@@ -1,0 +1,31 @@
+# H8-IV upstream selftest — corrected kernel
+# tools/testing/selftests/net/srv6_lwt_pmtu.sh
+# net-next 7.4.0-rc5 + Condition A/B patches
+# QEMU/KVM initramfs, no external network.
+
+SRV6_LWT_PMTU_START kernel=7.4.0-rc5-g42c40bb4b276-dirty
+=== CONDITION A vrf=0 transit_mtu=1500 probe=1400 fit=1388 ===
+PASS: A control delivered
+PASS: A oversized not delivered
+PASS: A PTB reached the sender
+PASS: A PTB advertises 1436
+PASS: A subsequent fitting packet delivered
+=== CONDITION B vrf=0 transit_mtu=1400 probe=1300 fit=1288 ===
+PASS: B control delivered
+PASS: B oversized not delivered
+PASS: B PTB reached the sender
+PASS: B PTB advertises 1336
+PASS: B subsequent fitting packet delivered
+=== CONDITION B vrf=1 transit_mtu=1400 probe=1300 fit=1288 ===
+PASS: B control delivered
+PASS: B oversized not delivered
+PASS: B PTB reached the sender
+PASS: B PTB advertises 1336
+PASS: B subsequent fitting packet delivered
+SRV6_LWT_PMTU_RESULT fail=0
+H8IV_VM_TEST_RC=0
+
+# The same topology in defect mode on the unpatched net-next 7.4.0-rc5
+# baseline fails both conditions (no sender PTB; see baseline-defect.log).
+# checkpatch.pl --no-tree --strict on the selftest patch:
+#   0 errors, 1 expected new-file MAINTAINERS warning.

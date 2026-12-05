@@ -1,0 +1,26 @@
+make: Entering directory '/home/vadim/edgeos-srv6/.work/sr-iii/linux-nf'
+  CC [M]  /home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.o
+In file included from /home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.c:10:
+./include/linux/module.h:131:13: warning: ‘init_module’ specifies less restrictive attribute than its target ‘conflict_init’: ‘cold’ [-Wmissing-attributes]
+  131 |         int init_module(void) __attribute__((alias(#initfn)));
+      |             ^~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.c:32:1: note: in expansion of macro ‘module_init’
+   32 | module_init(conflict_init);
+      | ^~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.c:22:19: note: ‘init_module’ target declared here
+   22 | static int __init conflict_init(void)
+      |                   ^~~~~~~~~~~~~
+./include/linux/module.h:137:14: warning: ‘cleanup_module’ specifies less restrictive attribute than its target ‘conflict_exit’: ‘cold’ [-Wmissing-attributes]
+  137 |         void cleanup_module(void) __attribute__((alias(#exitfn)));
+      |              ^~~~~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.c:33:1: note: in expansion of macro ‘module_exit’
+   33 | module_exit(conflict_exit);
+      | ^~~~~~~~~~~
+/home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.c:27:20: note: ‘cleanup_module’ target declared here
+   27 | static void __exit conflict_exit(void)
+      |                    ^~~~~~~~~~~~~
+  Building modules, stage 2.
+  MODPOST 1 modules
+  CC      /home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.mod.o
+  LD [M]  /home/vadim/edgeos-srv6/.work/sr-iii/conflict-nf/seg6_conflict.ko
+make: Leaving directory '/home/vadim/edgeos-srv6/.work/sr-iii/linux-nf'

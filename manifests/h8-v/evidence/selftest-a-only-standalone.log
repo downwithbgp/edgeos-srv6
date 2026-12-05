@@ -1,0 +1,228 @@
+SRV6_LWT_PMTU_START kernel=7.4.0-rc5-ge28bc681aad2
+ip: ip utility, iproute2-7.3.0, libbpf 1.5.0
+=== A full1 outer=1500 tr=1500 vrf=0 mode=encap segs=2001:db8:100::1 probe=1400 fit=1388 expect=1436 ===
+[    7.059150] ip (85) used greatest stack depth: 12688 bytes left
+[    7.097478] ip (90) used greatest stack depth: 12008 bytes left
+PASS: A full1 control delivered
+[    7.551243] veth-s: entered promiscuous mode
+[    7.787487] veth-s: left promiscuous mode
+OVERSIZE_A_full1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-s, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:36:00.918691 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 166, seq 1, length 1408
+04:36:00.918937 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+PASS: A full1 oversized not delivered
+PASS: A full1 PTB reached the sender
+PASS: A full1 captured PTB advertises 1436
+FIT_A_full1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.804 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.804/0.804/0.804/0.000 ms
+PASS: A full1 fitting packet delivered
+=== A full1-vrf-same outer=1500 tr=1500 vrf=1 mode=encap segs=2001:db8:100::1 probe=1400 fit=1388 expect=1436 ===
+PASS: A full1-vrf-same control delivered
+[    8.730187] veth-s: entered promiscuous mode
+[    8.964434] veth-s: left promiscuous mode
+OVERSIZE_A_full1-vrf-same: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-s, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:36:02.096060 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 310, seq 1, length 1408
+04:36:02.096138 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+PASS: A full1-vrf-same oversized not delivered
+PASS: A full1-vrf-same PTB reached the sender
+PASS: A full1-vrf-same captured PTB advertises 1436
+FIT_A_full1-vrf-same: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.169 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.169/0.169/0.169/0.000 ms
+PASS: A full1-vrf-same fitting packet delivered
+=== A full1-vrf-split outer=1500 tr=1500 vrf=2 mode=encap segs=2001:db8:100::1 probe=1400 fit=1388 expect=1436 ===
+PASS: A full1-vrf-split control delivered
+[    9.965526] veth-s: entered promiscuous mode
+[   10.200969] veth-s: left promiscuous mode
+OVERSIZE_A_full1-vrf-split: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-s, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:36:03.332053 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 457, seq 1, length 1408
+04:36:03.332109 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+PASS: A full1-vrf-split oversized not delivered
+PASS: A full1-vrf-split PTB reached the sender
+PASS: A full1-vrf-split captured PTB advertises 1436
+FIT_A_full1-vrf-split: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.103 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.103/0.103/0.103/0.000 ms
+PASS: A full1-vrf-split fitting packet delivered
+=== A full1-vrf-main outer=1500 tr=1500 vrf=3 mode=encap segs=2001:db8:100::1 probe=1400 fit=1388 expect=1436 ===
+PASS: A full1-vrf-main control delivered
+[   11.185005] veth-s: entered promiscuous mode
+[   11.425972] veth-s: left promiscuous mode
+OVERSIZE_A_full1-vrf-main: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1436
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-s, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:36:04.508192 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+04:36:04.554229 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 600, seq 1, length 1408
+04:36:04.554389 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1436, length 1240
+
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+PASS: A full1-vrf-main oversized not delivered
+PASS: A full1-vrf-main PTB reached the sender
+PASS: A full1-vrf-main captured PTB advertises 1436
+FIT_A_full1-vrf-main: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.137 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.137/0.137/0.137/0.000 ms
+PASS: A full1-vrf-main fitting packet delivered
+=== A full3 outer=1500 tr=1500 vrf=0 mode=encap segs=2001:db8:100::2,2001:db8:100::3,2001:db8:100::1 probe=1400 fit=1356 expect=1404 ===
+PASS: A full3 control delivered
+[   12.381842] veth-s: entered promiscuous mode
+[   12.620335] veth-s: left promiscuous mode
+OVERSIZE_A_full3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1404
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-s, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:36:05.724100 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+04:36:05.748055 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 740, seq 1, length 1408
+04:36:05.748134 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1404, length 1240
+
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+PASS: A full3 oversized not delivered
+PASS: A full3 PTB reached the sender
+PASS: A full3 captured PTB advertises 1404
+FIT_A_full3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1356 data bytes
+1364 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.832 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.832/0.832/0.832/0.000 ms
+PASS: A full3 fitting packet delivered
+=== A red3 outer=1500 tr=1500 vrf=0 mode=encap.red segs=2001:db8:100::2,2001:db8:100::3,2001:db8:100::1 probe=1400 fit=1372 expect=1420 ===
+PASS: A red3 control delivered
+[   13.588235] veth-s: entered promiscuous mode
+[   13.830863] veth-s: left promiscuous mode
+OVERSIZE_A_red3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1420
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-s, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:36:06.961232 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 880, seq 1, length 1408
+04:36:06.961281 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1420, length 1240
+
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+PASS: A red3 oversized not delivered
+PASS: A red3 PTB reached the sender
+PASS: A red3 captured PTB advertises 1420
+FIT_A_red3: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1372 data bytes
+1380 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.148 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.148/0.148/0.148/0.000 ms
+PASS: A red3 fitting packet delivered
+=== A red1 outer=1500 tr=1500 vrf=0 mode=encap.red segs=2001:db8:100::1 probe=1422 fit=1412 expect=1460 ===
+PASS: A red1 control delivered
+[   14.771094] veth-s: entered promiscuous mode
+[   15.012955] veth-s: left promiscuous mode
+OVERSIZE_A_red1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1422 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1460
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on veth-s, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:36:08.100209 IP6 :: > ff02::1:ff00:11: ICMP6, neighbor solicitation, who has fe80::ff:fe00:11, length 32
+04:36:08.139616 IP6 2001:db8:1::1 > 2001:db8:cafe::1: ICMP6, echo request, id 1018, seq 1, length 1430
+04:36:08.139681 IP6 2001:db8:1::2 > 2001:db8:1::1: ICMP6, packet too big, mtu 1460, length 1240
+
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+PASS: A red1 oversized not delivered
+PASS: A red1 PTB reached the sender
+PASS: A red1 captured PTB advertises 1460
+FIT_A_red1: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1412 data bytes
+1420 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=62 time=0.863 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.863/0.863/0.863/0.000 ms
+PASS: A red1 fitting packet delivered
+=== A minimum MTU fragmentation ===
+FRAG_FIT: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1232 data bytes
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+PASS: A tunnel packet was fragmented at the headend
+SKIP: fragmented SRv6 outer packets are not decapsulated by this kernel
+[   17.988476] veth-s: entered promiscuous mode
+[   18.229022] veth-s: left promiscuous mode
+FRAG_OVERSIZE: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1300 data bytes
+From 2001:db8:1::2 icmp_seq=1 Packet too big: mtu=1280
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+PASS: A inner packet above the tunnel minimum got a PTB
+PASS: A fragmentation PTB advertises 1280
+=== A local output ===
+LOCAL_OVERSIZE: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1400 data bytes
+ping: sendmsg: Message too long
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+PASS: A local oversize rejected with the inner MTU
+LOCAL_FIT: PING 2001:db8:cafe::1 (2001:db8:cafe::1) 1388 data bytes
+1396 bytes from 2001:db8:cafe::1: icmp_seq=1 ttl=63 time=0.124 ms
+
+--- 2001:db8:cafe::1 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.124/0.124/0.124/0.000 ms
+PASS: A local fitting packet delivered
+SRV6_LWT_PMTU_RESULT fail=0
+H8V_VM_TEST_RC=0

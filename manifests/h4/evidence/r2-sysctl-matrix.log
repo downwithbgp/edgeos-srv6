@@ -1,0 +1,39 @@
+MATRIX_CASE S0 H4_ALL_SEG6=0 H4_UL_SEG6=0
+MATRIX_CASE S1 H4_ALL_SEG6=1 H4_UL_SEG6=0
+MATRIX_CASE S2 H4_ALL_SEG6=0 H4_UL_SEG6=1
+MATRIX_CASE S3 H4_ALL_SEG6=1 H4_UL_SEG6=1
+MATRIX_CASE F00-T1 H4_ALL_FORWARD=0 H4_UL_FORWARD=0 H4_SKIP_TUNSRC=0
+MATRIX_CASE F11-T1 H4_ALL_FORWARD=1 H4_UL_FORWARD=1 H4_SKIP_TUNSRC=0
+MATRIX_CASE F11-T0 H4_ALL_FORWARD=1 H4_UL_FORWARD=1 H4_SKIP_TUNSRC=1
+MATRIX_RESULT S0     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=0 SEG6_UL=0 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT S1     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=0 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT S2     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=0 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT S3     pass=46 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  End.X + multi-segment: PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT F00-T1 pass=33 fail=8 other=0
+  observed FWD_ALL=0 FWD_UL=0 SEG6_ALL=1 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): FAIL
+  encapsulation/End.DT6 (Jayne): FAIL
+MATRIX_RESULT F11-T1 pass=41 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=1 TUNSRC=2001:db8:9000::1
+  End.DT6 (ER-X): PASS
+  encapsulation/End.DT6 (Jayne): PASS
+MATRIX_RESULT F11-T0 pass=41 fail=0 other=0
+  observed FWD_ALL=1 FWD_UL=1 SEG6_ALL=1 SEG6_UL=1 TUNSRC=::
+  End.DT6 (ER-X): PASS
+  encapsulation/End.DT6 (Jayne): PASS

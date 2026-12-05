@@ -1,0 +1,114 @@
+runtime tar: /home/vadim/edgeos-srv6/.work/h4/edgeos-runtime.tar (14223360 bytes)
+malta_initramfs=/home/vadim/edgeos-srv6/.work/h4/malta-h4.cpio.gz
+1797188748cbc2c7109b26e6db0b190a0e3b58436b8589df774ca65eabf6cd31  /home/vadim/edgeos-srv6/.work/h4/malta-h4.cpio.gz
+064011ff7f89e50bc2f84c51c8d8c432d57f59a204bca309490f8bf23e29dbf5  /home/vadim/edgeos-srv6/.work/h4/malta-h4/lib/modules/ipv6.ko
+5f9348401174c9fddbb7b29d7accaa08573690dc2770e1a5582fa581b045b486  /home/vadim/edgeos-srv6/.work/h4/malta-h4/lib/modules/srv6_core.ko
+kernelrelease=4.14.54
+
+LAB_SETUP_OK
+ 1:0:0:0: CD-ROM            QEMU     QEMU DVD-ROM     2.5+ PQ: 0 ANSI: 5
+sr 1:0:0:0: [sr0] scsi3-mmc drive: 4x/4x cd/rw xa/form2 tray
+cdrom: Uniform CD-ROM driver Revision: 3.20
+e1000 0000:00:13.0 eth0: (PCI:33MHz:32-bit) 52:54:00:12:34:56
+e1000 0000:00:13.0 eth0: Intel(R) PRO/1000 Network Connection
+rtc_cmos 70.rtc: rtc core: registered rtc_cmos as rtc0
+rtc_cmos 70.rtc: alarms up to one day, 242 bytes nvram
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+NET: Registered protocol family 17
+NET: Registered protocol family 15
+rtc_cmos 70.rtc: setting system clock to 2026-12-01 14:31:32 UTC (1796135492)
+Freeing unused kernel memory: 352K
+This architecture does not have kernel memory protection.
+H4_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:59:54 UTC 2026 mips GNU/Linux
+H4_KERNEL_RELEASE 4.14.54
+H4_EDGEOS_RUNTIME PASS
+H4_IP_VERSION ip utility, iproute2-ss171113
+H4_IPT_VERSION ip6tables v1.4.21
+NET: Registered protocol family 10
+Segment Routing with IPv6
+H4_MODULE_OK ipv6
+H4_MODULE_OK x_tables
+ip6_tables: (C) 2000-2006 Netfilter Core Team
+H4_MODULE_OK ip6_tables
+H4_MODULE_OK ip6table_filter
+H4_MODULE_OK ip6table_mangle
+H4_MODULE_OK xt_comment
+srv6_core: loading out-of-tree module taints kernel.
+H4_MODULE_OK srv6_core
+H4_MODULES
+srv6_core 15602 0 - Live 0xc0274000 (O)
+xt_comment 747 0 - Live 0xc0258000
+ip6table_mangle 1664 0 - Live 0xc0240000
+ip6table_filter 1385 0 - Live 0xc0228000
+ip6_tables 13090 2 ip6table_mangle,ip6table_filter, Live 0xc0210000
+x_tables 16939 4 xt_comment,ip6table_mangle,ip6table_filter,ip6_tables, Live 0xc01f0000
+ipv6 423899 12 srv6_core,ip6table_mangle,[permanent], Live 0xc0160000
+H4_TAINT 4096
+H4_READY
+GUEST[0]> sh /test/h4-legacy.sh setup
+GUEST[0]> sh /test/h4-legacy.sh check
+PASS: A: host->guest underlay ICMPv6 (1 ms
+
+--- 2001:db8:9000::1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+rtt min/avg/max/mdev = 1.384/8.094/21.295/9.334 ms)
+GUEST[0]> ping6 -c 3 -W 2 2001:db8:9000::2
+PASS: A: guest->host underlay ICMPv6 ( statistics ---
+3 packets transmitted, 3 packets received, 0% packet loss
+round-trip min/avg/max = 2.153/9.150/21.393 ms
+/ # echo QZ3504196X3$?
+QZ3504196X30)
+GUEST[0]> ip link show eth0
+PASS: A: guest underlay MTU 1430 (ip link show eth0
+echo QZ35041/ # ip link show eth0
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc pfifo_fa)
+PASS: A: host underlay MTU 1430 (2: br-h4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    lin)
+GUEST[0]> ip -6 route show 2001:db8:9001:200::/64
+PASS: A: guest route to Jayne locator (/ # ip -6 route show 2001:db8:9001:200::/64
+2001:db8:9001:200::/64 via 2001:db8:9000::2 dev eth0 proto 99 metric 1024 pref medium
+/ # echo QZ3504196X5$?
+QZ35)
+PASS: A: host route to ER-X locator (2001:db8:9001:100::/64 via 2001:db8:9000::1 dev br-h4 proto openr metric 1024 pref medium)
+GUEST[0]> sh /test/h4-legacy.sh check
+PASS: A: legacy boundary/SID state
+GUEST[0]> sh /test/h4-legacy.sh sniff b-outer eth0 h4-b 6 1
+GUEST[0]> sh /test/h4-legacy.sh send h4e1 2001:db8:4000::21 5601 h4-b
+PASS: B: legacy sender transmitted
+PASS: B: host allow counter incremented (0->1)
+PASS: B: UDP delivered to Jayne service 1 (RECEIVED 4 bytes from 2001:db8:4000::13 port 39545: h4-b)
+PASS: B: inner UDP captured on Jayne (4000::13 dst=2001:db8:4000::21 nexthdr=17 hlim=63 tc=0 flow=0xf8051 plen=12
+ INNER_UDP sport=39545 dport=5601 len=12 csum=0xde3e
+SNIFF_RESULT matched=1 wanted=1)
+GUEST[0]> cat /tmp/h4/caps/b-outer.cap 2>/dev/null
+PASS: B: outer SRH to Jayne End.DT6 captured (4000::13 dst=2001:db8:4000::21 nexthdr=17 hlim=64 tc=0 flow=0xf8051 plen=12
+ INNER_UDP sport=39545 dport=5601 len=12 csum=0xde3e
+SNIFF_RESULT matched=1 wanted=1
+/ # echo QZ3504196X9$?
+QZ3504196X90)
+GUEST[0]> sh /test/h4-legacy.sh rules-hash
+H4_ABORTED checkpoint=H4-B: drill failure at H4-B
+FAIL: B (drill failure at H4-B)
+GUEST[0]> sh /test/h4-legacy.sh cleanup
+PASS: teardown guest experimental state (/ # sh /test/h4-legacy.sh cleanup
+H4_LEGACY_CLEANUP PASS
+/ # echo QZ3504196X11$?
+QZ3504196X110)
+GUEST[0]> rmmod srv6_core
+GUEST[0]> grep -q '^srv6_core ' /proc/modules && echo H4_MODULE_PRESENT || echo H4_MODULE_ABSENT
+PASS: teardown module removal (ho H4_MOD
+ULE_ABSENT
+H4_MODULE_ABSENT
+/ # echo QZ3504196X13$?
+QZ3504196X130)
+PASS: teardown host experimental namespaces (none)
+PASS: teardown (all experimental state removed)
+H4_REHEARSAL_RESULT pass=16 fail=1 other=0

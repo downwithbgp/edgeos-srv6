@@ -1,0 +1,358 @@
+H7-P physical Option C global-table service (2026-12-04T13:28:54Z)
+host_kernel=6.8.0-149-generic
+image=evpn-frr-lab:10.7.1
+=== PREFLIGHT ===
+PASS: qualified module identity
+PASS: qualified runtime tree present
+PASS: isolated FRR peer image present (evpn-frr-lab:10.7.1)
+PASS: router root and frozen kernel
+PASS: baseline stable for the admission window (d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2)
+PASS: production configuration baseline (d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2  /config/config.boot)
+PASS: no experiment state before mutation (['0', '0', '0', '0', '0', '0'])
+PASS: vendor BGP listener present and left alone (LISTEN      0      5      0.0.0.0:179                0.0.0.0:*                   users:(("bgpd",pid=1224,fd=9)))
+MEASURE {"load1": 2.43, "mem_available_kb": 100404, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "pre-staging", "tmp_avail_kb": 126048}
+PASS: router resource gate (pre-staging) (avail=100404 load=2.43)
+BASELINE_OK[preflight] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== STAGE ===
+RUNTIME_TAR_SHA256 23e1c25920901267f7b54a4da28ea20e1f08df91b60dbc33757cf8b1898ce2a7
+PASS: staged module identity (25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32  /tmp/h7oc/srv6_core.ko
+19452)
+PASS: runtime extracted and linked
+PASS: staged FRR is 10.7.1 (bgpd version 10.7.1)
+PASS: qualified module loaded (1)
+MEASURE {"load1": 3.64, "mem_available_kb": 107408, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-staging", "tmp_avail_kb": 126044}
+BASELINE_OK[stage] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== GUARD START ===
+PASS: guard process started (30049)
+PASS: guard reached running state (running)
+PASS: all four daemons ready ( mgmtd zebra bgpd staticd)
+PASS: BGP instance exists before the peer starts (n State/PfxRcd   PfxSnt Desc
+fd42:900::2     4      65002         0         0        0    0    0    never       Active        0 N/A
+
+Total number of neighbors 1)
+BASELINE_OK[guard] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== SERVICE ENDPOINT ===
+PASS: UDP and TCP service receivers listening
+PASS: local service receiver self-test (rx=1)
+BASELINE_OK[service] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== BOUNDARY BEFORE ACTIVATION ===
+BOUNDARY_INSTALL {
+  "ok": true,
+  "findings": []
+}
+PASS: locator-wide protection installs before the service SID
+PASS: placeholder SID is not installed
+BASELINE_OK[boundary] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== DYNAMIC SERVICE SID ===
+DYNAMIC_SID 2001:db8:9001:a00:1::
+PASS: FRR allocated a dynamic global-table End.DT6 SID (2001:db8:9001:a00:1::)
+LOCAL_SERVICE_ROUTE
+BGP routing table entry for 2001:db8:c100::/64, version 1
+Local SID: 2001:db8:9001:a00:1::
+Paths: (1 available, best #1, table default)
+  Not advertised to any peer
+  Local
+    :: from :: (10.0.0.1)
+      Origin IGP, metric 0, weight 32768, valid, sourced, local, best (First path received)
+      Last update: Fri Dec  4 13:31:42 2026
+    Characteristics:
+      BGPID: 10.0.0.1
+PASS: local service route carries the SID (:: from :: (10.0.0.1)
+      Origin IGP, metric 0, weight 32768, valid, sourced, local, best (First path received)
+      Last update: Fri Dec  4 13:31:42 2026
+    Characteristics:
+      BGPID: 10.0.0.1)
+PASS: classic End.DT6 table-main endpoint installed (2001:db8:9001:a00:1::  encap seg6local action End.DT6 table 254 dev sr0 proto 186 metric 20 pref medium)
+BASELINE_OK[sid] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== NEGATIVE CONTROL BEFORE SID REGISTRATION ===
+BOUNDARY_DIAG[pre-registration]
+===SID===
+2001:db8:9001:a00:1::  encap seg6local action End.DT6 table 254 dev sr0 proto 186 metric 20 pref medium
+===CHAIN===
+Chain H7-FRR-BOUNDARY (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 H7-FRR-LIMIT  all      vxlan900 *       fd42:900::2          2001:db8:9001:a00::ffff  /* h7-frr-owned */
+    0     0 ACCEPT     all      vxlan900 *       fd42:900::2          2001:db8:9001:a00::ffff  /* h7-frr-owned */
+    0     0 H7-FRR-LIMIT  all      sr0    *       fd42:900::2          2001:db8:9001:a00::ffff  /* h7-frr-owned */
+    0     0 ACCEPT     all      sr0    *       fd42:900::2          2001:db8:9001:a00::ffff  /* h7-frr-owned */
+    1   119 DROP       all      vxlan900 *       ::/0                 2001:db8:9001:a00::/64  /* h7-frr-owned */
+    0     0 DROP       all      !vxlan900 *       ::/0                 2001:db8:9001:a00::/64  /* h7-frr-owned */
+===PREROUTING===
+Chain PREROUTING (policy ACCEPT 583 packets, 227K bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+  584  227K H7-FRR-BOUNDARY  all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+1372K  485M VYATTA_FW_IN_HOOK  all      *      *       ::/0                 ::/0                
+===INNER===
+Chain H7-FRR-INNER (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    0     0 ACCEPT     all      vxlan900 *       ::/0                 2001:db8:c100::/64   /* h7-frr-owned */
+    0     0 DROP       all      vxlan900 *       ::/0                 ::/0                 /* h7-frr-owned */
+    0     0 ACCEPT     all      sr0    *       ::/0                 2001:db8:c100::/64   /* h7-frr-owned */
+    0     0 DROP       all      sr0    *       ::/0                 ::/0                 /* h7-frr-owned */
+PASS: allocated SID is blocked before it is registered (rx_delta=0)
+BASELINE_OK[negative] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== BOUNDARY REFRESH WITH THE ALLOCATED SID ===
+BOUNDARY_REFRESH {
+  "ok": true,
+  "findings": []
+}
+PASS: boundary refresh registers the allocated SID
+BOUNDARY_DIAG[post-registration]
+===SID===
+2001:db8:9001:a00:1::  encap seg6local action End.DT6 table 254 dev sr0 proto 186 metric 20 pref medium
+===CHAIN===
+Chain H7-FRR-BOUNDARY (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    1   120 H7-FRR-LIMIT  all      vxlan900 *       fd42:900::2          2001:db8:9001:a00:1::  /* h7-frr-owned */
+    1   120 ACCEPT     all      vxlan900 *       fd42:900::2          2001:db8:9001:a00:1::  /* h7-frr-owned */
+    0     0 H7-FRR-LIMIT  all      sr0    *       fd42:900::2          2001:db8:9001:a00:1::  /* h7-frr-owned */
+    0     0 ACCEPT     all      sr0    *       fd42:900::2          2001:db8:9001:a00:1::  /* h7-frr-owned */
+    1   119 DROP       all      vxlan900 *       ::/0                 2001:db8:9001:a00::/64  /* h7-frr-owned */
+    0     0 DROP       all      !vxlan900 *       ::/0                 2001:db8:9001:a00::/64  /* h7-frr-owned */
+===PREROUTING===
+Chain PREROUTING (policy ACCEPT 385 packets, 127K bytes)
+ pkts bytes target     prot opt in     out     source               destination         
+ 1372  549K H7-FRR-BOUNDARY  all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+1373K  485M VYATTA_FW_IN_HOOK  all      *      *       ::/0                 ::/0                
+===INNER===
+Chain H7-FRR-INNER (1 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    1    56 ACCEPT     all      vxlan900 *       ::/0                 2001:db8:c100::/64   /* h7-frr-owned */
+    0     0 DROP       all      vxlan900 *       ::/0                 ::/0                 /* h7-frr-owned */
+    0     0 ACCEPT     all      sr0    *       ::/0                 2001:db8:c100::/64   /* h7-frr-owned */
+    0     0 DROP       all      sr0    *       ::/0                 ::/0                 /* h7-frr-owned */
+FAIL: registered SID delivers the trusted probe (rx_delta=0)
+BASELINE_OK[refresh] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== ISOLATED FULL FRR PEER ===
+PASS: peer container started (b6adb77b94620ab965a4f7391f46d4985913eeed321cac4c60b174b887fdc7f6)
+PEER_PROC
+===ZEBRA===
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state: generic error
+2026/12/04 13:32:36 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/12/04 13:32:36 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state: generic error
+2026/12/04 13:32:36 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/12/04 13:32:36 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state: generic error
+2026/12/04 13:32:36 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/12/04 13:32:36 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state: generic error
+2026/12/04 13:32:36 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/12/04 13:32:36 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state: generic error
+2026/12/04 13:32:36 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/12/04 13:32:36 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state: generic error
+2026/12/04 13:32:36 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/12/04 13:32:36 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state: generic error
+2026/12/04 13:32:36 ZEBRA: [YKHB9-ND03T] BE-client: msg_conn_send_msg: can't send message on closed connection
+2026/12/04 13:32:36 ZEBRA: [GK6BW-E28RD] NB_OP_CHANGE: oper_walk_done: ERROR: Error sending notification message for path: /frr-interface:lib/interface[name="br-4a9edf1d3710"]/state
+2026/12/04 13:32:36 ZEBRA: [X0ASY-1BHSQ] NB_OP_CHANGE: oper_walk_done: ERROR: Error notifying for datastore path: /frr-in
+PEER_SHORT
+===ZAPI===
+srwx------ 1 root root 0 Dec  4 13:32 /run/frr/zserv.api
+===ROUTE===
+Codes: K - kernel route, C - connected, L - local, S - static,
+       B - BGP, T - Table, v - VNC, V - VNC-Direct,
+       t - Table-Direct,
+       > - selected route, * - FIB route, q - queued, r - rejected, b - backup
+       t - trapped, o - offload failure
+
+IPv6 unicast VRF default:
+K>* ::/0 [0/100] via fe80::f29f:c2ff:fedf:78db, enp1s0, weight 1, 00:00:05
+C>* 2001:db8:903::/64 is directly connected, vxlan903, weight 1, 00:00:05
+L>* 2001:db8:903::2/128 is directly connected, vxlan903, weight 1, 00:00:05
+K>* <redacted-ipv6>/128 [0/1024] via 2001:db8:903::1, vxlan903, weight 1, 00:00:05
+K>* <redacted-ipv6>/128 [0/1024] via 2001:db8:903::1, vxlan903, weight 1, 00:00:05
+C>* <redacted-ipv6>/64 [0/100] is directly connected, enp1s0, weight 1, 00:00:05
+L>* <redacted-ipv6>/128 is directly connected, enp1s0, weight 1, 00:00:05
+C>* fd42:900::/64 is directly connected, vxlan900c, weight 1, 00:00:05
+K>* fd42:900::1/128 [0/1024] is directly connected, vxlan900c, weight 1, 00:00:05
+L>* fd42:900::2/128 is directly connected, vxlan900c, weight 1, 00:00:05
+L * fd7a:115c:a1e0::9a32:e87d/128 is directly connected, tailscale0, weight 1, 00:00:05
+C>* fd7a:115c:a1e0::9a32:e87d/128 is directly connected, tailscale0, weight 1, 00:00:05
+C * fe80::/64 is directly connected, vh-h7r1c-eth0, weight 1, 00:00:05
+
+BGP_SUMMARY
+BGP router identifier 10.0.0.1, local AS number 65001 VRF default vrf-id 0
+BGP table version 1
+RIB entries 1, using 88 bytes of memory
+Peers 1, using 22 KiB of memory
+
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+fd42:900::2     4      65002         4         5        1    0    0 00:00:04            0        1 N/A
+
+Total number of neighbors 1
+PASS: BGP session established
+BASELINE_OK[peer] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== DYNAMIC PEER ENCAPSULATION ===
+PEER_ROUTE 
+FAIL: peer installs the dynamic SRv6 encapsulation
+FAIL: peer route is not a manually installed encapsulation
+PEER_BGP_DETAIL
+BGP routing table entry for 2001:db8:c100::/64, version 0
+Paths: (1 available, no best path)
+  Not advertised to any peer
+  65001
+    fd42:900::1 (inaccessible) from fd42:900::1 (10.0.0.1)
+    (fe80::e469:92ff:fe17:3ee9) (used)
+      Origin IGP, metric 0, invalid, external
+      Remote SID: 2001:db8:9001:a00:1::, sid structure=[40 24 16 0 0 0]
+      Last update: Fri Dec  4 13:32:39 2026
+ROUTER_SERVICE_ROUTE
+BGP routing table entry for 2001:db8:c100::/64, version 1
+Local SID: 2001:db8:9001:a00:1::
+Paths: (1 available, best #1, table default)
+  Advertised to peers:
+  fd42:900::2
+  Local
+    :: from :: (10.0.0.1)
+      Origin IGP, metric 0, weight 32768, valid, sourced, local, best (First path received)
+      Last update: Fri Dec  4 13:31:42 2026
+    Characteristics:
+      BGPID: 10.0.0.1
+PASS: peer received the SRv6 service SID (    (fe80::e469:92ff:fe17:3ee9) (used)
+      Origin IGP, metric 0, invalid, external
+      Remote SID: 2001:db8:9001:a00:1::, sid structure=[40 24 16 0 0 0]
+      Last update: Fri Dec  4 13:32:39 2026)
+=== BGP UPDATE CAPTURE ===
+CAPTURE_Prefix-SID=absent
+CAPTURE_SRv6=absent
+CAPTURE_L3_Service=absent
+CAPTURE_End.DT6=absent
+CAPTURE_2001:<redacted-ipv6>=absent
+TSHARK_HEAD
+Frame 1: 105 bytes on wire (840 bits), 105 bytes captured (840 bits)
+    Encapsulation type: Ethernet (1)
+    Arrival Time: Dec  4, 2026 13:34:13.139197000 UTC
+    UTC Arrival Time: Dec  4, 2026 13:34:13.139197000 UTC
+    Epoch Arrival Time: 1796391253.139197000
+    [Time shift for this packet: 0.000000000 seconds]
+    [Time delta from previous captured frame: 0.000000000 seconds]
+    [Time delta from previous displayed frame: 0.000000000 seconds]
+    [Time since reference or first frame: 0.000000000 seconds]
+    Frame Number: 1
+    Frame Length: 105 bytes (840 bits)
+    Capture Length: 105 bytes (840 bits)
+    [Frame is marked: False]
+    [Frame is ignored: False]
+    [Protocols in frame: eth:ethertype:ipv6:tcp:data]
+Ethernet II, Src: 9a:47:f1:f7:d7:4f (9a:47:f1:f7:d7:4f), Dst: e6:69:92:17:3e:e9 (e6:69:92:17:3e:e9)
+    Destination: e6:69:92:17:3e:e9 (e6:69:92:17:3e:e9)
+        Address: e6:69:92:17:3e:e9 (e6:69:92:17:3e:e9)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Source: 9a:47:f1:f7:d7:4f (9a:47:f1:f7:d7:4f)
+        Address: 9a:47:f1:f7:d7:4f (9a:47:f1:f7:d7:4f)
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: IPv6 (0x86dd)
+Internet Protocol Version 6, Src: fd42:900::2, Dst: fd42:900::1
+    0110 .... = Version: 6
+    .... 1100 0000 .... .... .... .... .... = Traffic Class: 0xc0 (DSCP: CS6, ECN: Not-ECT)
+        .... 1100 00.. .... .... .... .... .... = Differentiated Services Codepoint: Class Selector 6 (48)
+        .... .... ..00 .... .... .... .... .... = Explicit Congestion Notification: Not ECN-Capable Transport (0)
+    .... 0000 1011 0011 0110 1101 = Flow Label: 0x0b36d
+    Payload Length: 51
+    Next Header: TCP (6)
+    Hop Limit: 1
+    Source Address: fd42:900::2
+    Destination Address: fd42:900::1
+Transmission Control Protocol, Src Port: 41028, Dst Port: 1179, Seq: 1, Ack: 1, Len: 19
+    Source Port: 41028
+    Destination Port: 1179
+    [Stream index: 0]
+    [Conversation completeness: Incomplete (0)]
+        ..0. .... = RST: Absent
+        ...0 .... = FIN: Absent
+        .... 0... = Data: Absent
+        .... .0.. = ACK: Absent
+        .... ..0. = SYN-ACK: Absent
+        .... ...0 = SYN: Absent
+        [Completeness Flags: [ Null ]]
+    [TCP Segment Le
+FAIL: captured BGP UPDATE carries the service SID
+=== UDP AND TCP DELIVERY ===
+PEER_SEND_UDP 
+FAIL: UDP delivered through the dynamic global-table service (rx=0)
+PEER_SEND_TCP Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+TimeoutError: timed out
+FAIL: TCP delivered through the dynamic global-table service (rx=0)
+=== SECURITY MATRIX ===
+PASS: unauthorized peer prefix rejected by the import filter (% Network not in table)
+PASS: unauthorized prefix has no kernel route
+PASS: peer receives the experimental service only ( codes: @NNN nexthop's vrf id, < announce-nh-self
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+     2001:db8:c100::/64
+                    fe80::e469:92ff:fe17:3ee9
+                                               0             0 65001 i
+
+Displayed 1 routes and 1 total paths)
+PASS: unauthorized inner destination rejected (no main-table fallback) (rx_delta=0)
+PASS: aggregate limiter shapes the burst (rx=0)
+LIMIT_COUNTERS
+Chain H7-FRR-LIMIT (2 references)
+ pkts bytes target     prot opt in     out     source               destination         
+    2   237 RETURN     all      *      *       ::/0                 ::/0                 limit: avg 20/sec burst 8 /* h7-frr-owned */
+    0     0 DROP       all      *      *       ::/0                 ::/0                 /* h7-frr-owned */
+BOUNDARY_WITHDRAW {
+  "ok": false,
+  "error": "SIDs still installed",
+  "sids": [
+    "2001:db8:9001:a00:1::"
+  ]
+}
+PASS: withdraw refuses while the SID is installed ({
+  "ok": false,
+  "error": "SIDs still installed",
+  "sids": [
+    "2001:db8:9001:a00:1::"
+  ]
+}
+)
+=== SERVICE WITHDRAWAL AND RESTORATION ===
+PASS: service withdrawal removes the peer encapsulation
+PEER_SEND_UDP 
+PASS: non-delivery after withdrawal (rx=0)
+FAIL: service restoration reinstalls the peer encapsulation
+PEER_SEND_UDP 
+FAIL: delivery recovers after restoration (rx=0)
+=== bgpd RESTART AND RECONVERGENCE ===
+PASS: bgpd restart re-establishes the BGP session (n State/PfxRcd   PfxSnt Desc
+fd42:900::2     4      65002         5         6        1    0    0 00:00:08            0        1 N/A
+
+Total number of neighbors 1)
+PASS: service SID is reallocated after restart (2001:db8:9001:a00:1::)
+FAIL: peer encapsulation returns after restart
+PEER_SEND_UDP 
+FAIL: delivery after restart (rx=0)
+BASELINE_OK[restart] d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2
+=== COMPLETE WITHDRAWAL ===
+PASS: service SID withdrawn before protection removal
+BOUNDARY_WITHDRAW {
+  "ok": true
+}
+PASS: boundary withdraws after the SID is gone ({
+  "ok": true
+}
+)
+=== CLEANUP AND RESTORATION ===
+CLEANUP_SCRIPT
+--- residual ---
+0
+no-symlink
+no-wdir
+no-rootdev
+no-sr0
+d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2  /config/config.boot
+MEASURE {"load1": 1.81, "mem_available_kb": 107708, "mem_total_kb": 253192, "swap_free_kb": 0, "swap_total_kb": 0, "tag": "post-teardown", "tmp_avail_kb": 126048}
+PASS: production configuration unchanged (d5dc3a0b6f2cfd3d4fe9eca62e7c07a6d9f1ae09a5f940df7ea32fc3908859f2)
+PASS: no experiment state remains (['0', '0', '0', '0', '0', '0'])
+PASS: vendor BGP still running on 179 (LISTEN      0      5      0.0.0.0:179                0.0.0.0:*                   users:(("bgpd",pid=1224,fd=9)))
+PASS: management listeners restored (2)
+H7OPTIONC_PHYSICAL_RESULT pass=45 fail=10

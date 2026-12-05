@@ -1,0 +1,3 @@
+type: txt
+help: Named segment list
+val_help: <name>; Segment-list name

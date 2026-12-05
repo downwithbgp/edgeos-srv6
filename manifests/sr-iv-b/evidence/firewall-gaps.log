@@ -1,0 +1,358 @@
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+7EFCAD00+7EF0AD00 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM...
+c[?7l[2JLinux version 4.14.54 (vadim@jayne) (gcc version 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1)) #1 SMP Mon Nov 30 20:18:08 UTC 2026
+Command line: console=ttyS0 panic=-1 loglevel=7
+x86/fpu: Supporting XSAVE feature 0x001: 'x87 floating point registers'
+x86/fpu: Supporting XSAVE feature 0x002: 'SSE registers'
+x86/fpu: Supporting XSAVE feature 0x004: 'AVX registers'
+x86/fpu: xstate_offset[2]:  576, xstate_sizes[2]:  256
+x86/fpu: Enabled xstate features 0x7, context size is 832 bytes, using 'standard' format.
+e820: BIOS-provided physical RAM map:
+BIOS-e820: [mem 0x0000000000000000-0x000000000009fbff] usable
+BIOS-e820: [mem 0x000000000009fc00-0x000000000009ffff] reserved
+BIOS-e820: [mem 0x00000000000f0000-0x00000000000fffff] reserved
+BIOS-e820: [mem 0x0000000000100000-0x000000007ffdffff] usable
+BIOS-e820: [mem 0x000000007ffe0000-0x000000007fffffff] reserved
+BIOS-e820: [mem 0x00000000feffc000-0x00000000feffffff] reserved
+BIOS-e820: [mem 0x00000000fffc0000-0x00000000ffffffff] reserved
+NX (Execute Disable) protection: active
+tsc: Fast TSC calibration failed
+tsc: Unable to calibrate against PIT
+tsc: No reference (HPET/PMTIMER) available
+e820: last_pfn = 0x7ffe0 max_arch_pfn = 0x400000000
+x86/PAT: Configuration [0-7]: WB  WT  UC- UC  WB  WT  UC- UC  
+found SMP MP-table at [mem 0x000f5480-0x000f548f] mapped at [ffffffffff400480]
+Using GB pages for direct mapping
+RAMDISK: [mem 0x7f93a000-0x7ffdffff]
+ACPI: Early table checksum verification disabled
+ACPI: RSDP 0x00000000000F52B0 000014 (v00 BOCHS )
+ACPI: RSDT 0x000000007FFE1CAD 000034 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACP 0x000000007FFE1B59 000074 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: DSDT 0x000000007FFE0040 001B19 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: FACS 0x000000007FFE0000 000040
+ACPI: APIC 0x000000007FFE1BCD 000080 (v03 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: HPET 0x000000007FFE1C4D 000038 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+ACPI: WAET 0x000000007FFE1C85 000028 (v01 BOCHS  BXPC     00000001 BXPC 00000001)
+Zone ranges:
+  DMA32    [mem 0x0000000000001000-0x000000007ffdffff]
+  Normal   empty
+Movable zone start for each node
+Early memory node ranges
+  node   0: [mem 0x0000000000001000-0x000000000009efff]
+  node   0: [mem 0x0000000000100000-0x000000007ffdffff]
+Initmem setup node 0 [mem 0x0000000000001000-0x000000007ffdffff]
+ACPI: PM-Timer IO Port: 0x608
+ACPI: LAPIC_NMI (acpi_id[0xff] dfl dfl lint[0x1])
+IOAPIC[0]: apic_id 0, version 17, address 0xfec00000, GSI 0-23
+ACPI: INT_SRC_OVR (bus 0 bus_irq 0 global_irq 2 dfl dfl)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 5 global_irq 5 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 9 global_irq 9 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 10 global_irq 10 high level)
+ACPI: INT_SRC_OVR (bus 0 bus_irq 11 global_irq 11 high level)
+Using ACPI (MADT) for SMP configuration information
+ACPI: HPET id: 0x8086a201 base: 0xfed00000
+smpboot: Allowing 2 CPUs, 0 hotplug CPUs
+e820: [mem 0x80000000-0xfeffbfff] available for PCI devices
+clocksource: refined-jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645519600211568 ns
+setup_percpu: NR_CPUS:64 nr_cpumask_bits:64 nr_cpu_ids:2 nr_node_ids:1
+percpu: Embedded 39 pages/cpu @ffff88007f600000 s119256 r8192 d32296 u1048576
+Built 1 zonelists, mobility grouping on.  Total pages: 515945
+Kernel command line: console=ttyS0 panic=-1 loglevel=7
+PID hash table entries: 4096 (order: 3, 32768 bytes)
+Dentry cache hash table entries: 262144 (order: 9, 2097152 bytes)
+Inode-cache hash table entries: 131072 (order: 8, 1048576 bytes)
+Memory: 2041900K/2096632K available (6152K kernel code, 374K rwdata, 1000K rodata, 668K init, 280K bss, 54732K reserved, 0K cma-reserved)
+SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=2, Nodes=1
+Hierarchical RCU implementation.
+	RCU restricting CPUs from NR_CPUS=64 to nr_cpu_ids=2.
+RCU: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=2
+NR_IRQS: 4352, nr_irqs: 440, preallocated irqs: 16
+Console: colour VGA+ 80x25
+console [ttyS0] enabled
+clocksource: hpet: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604467 ns
+tsc: Fast TSC calibration failed
+tsc: Unable to calibrate against PIT
+tsc: HPET/PMTIMER calibration failed
+tsc: Marking TSC unstable due to could not calculate TSC khz
+Calibrating delay loop... 3297.28 BogoMIPS (lpj=6594560)
+pid_max: default: 4096 minimum: 301
+ACPI: Core revision 20170728
+ACPI: 1 ACPI AML tables successfully acquired and loaded
+Mount-cache hash table entries: 4096 (order: 3, 32768 bytes)
+Mountpoint-cache hash table entries: 4096 (order: 3, 32768 bytes)
+CPU: Physical Processor ID: 0
+CPU: Processor Core ID: 0
+Last level iTLB entries: 4KB 0, 2MB 0, 4MB 0
+Last level dTLB entries: 4KB 0, 2MB 0, 4MB 0, 1GB 0
+Spectre V2 : Spectre mitigation: kernel not compiled with retpoline; no mitigation available!
+Speculative Store Bypass: Mitigation: Speculative Store Bypass disabled via prctl
+Freeing SMP alternatives memory: 12K
+smpboot: Max logical packages: 1
+..TIMER: vector=0x30 apic1=0 pin1=2 apic2=-1 pin2=-1
+smpboot: CPU0: Intel(R) Xeon(R) CPU E5-2630L v2 @ 2.40GHz (family: 0x6, model: 0x3e, stepping: 0x4)
+Performance Events: IvyBridge events, full-width counters, Intel PMU driver.
+... version:                2
+... bit width:              48
+... generic registers:      4
+... value mask:             0000ffffffffffff
+... max period:             00007fffffffffff
+... fixed-purpose events:   3
+... event mask:             000000070000000f
+Hierarchical SRCU implementation.
+smp: Bringing up secondary CPUs ...
+x86: Booting SMP configuration:
+.... node  #0, CPUs:      #1
+smp: Brought up 1 node, 2 CPUs
+smpboot: Total of 2 processors activated (7741.44 BogoMIPS)
+devtmpfs: initialized
+clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 7645041785100000 ns
+futex hash table entries: 16 (order: -2, 1024 bytes)
+random: get_random_u32 called from bucket_table_alloc+0x115/0x250 with crng_init=0
+NET: Registered protocol family 16
+cpuidle: using governor ladder
+ACPI: bus type PCI registered
+PCI: Using configuration type 1 for base access
+core: PMU erratum BJ122, BV98, HSD29 workaround disabled, HT off
+ACPI: Added _OSI(Module Device)
+ACPI: Added _OSI(Processor Device)
+ACPI: Added _OSI(3.0 _SCP Extensions)
+ACPI: Added _OSI(Processor Aggregator Device)
+ACPI: Interpreter enabled
+ACPI: (supports S0 S5)
+ACPI: Using IOAPIC for interrupt routing
+PCI: Using host bridge windows from ACPI; if necessary, use "pci=nocrs" and report a bug
+ACPI: Enabled 2 GPEs in block 00 to 0F
+ACPI: PCI Root Bridge [PCI0] (domain 0000 [bus 00-ff])
+acpi PNP0A03:00: _OSC: OS supports [Segments]
+acpi PNP0A03:00: _OSC failed (AE_NOT_FOUND); disabling ASPM
+PCI host bridge to bus 0000:00
+pci_bus 0000:00: root bus resource [io  0x0000-0x0cf7 window]
+pci_bus 0000:00: root bus resource [io  0x0d00-0xffff window]
+pci_bus 0000:00: root bus resource [mem 0x000a0000-0x000bffff window]
+pci_bus 0000:00: root bus resource [mem 0x80000000-0xfebfffff window]
+pci_bus 0000:00: root bus resource [mem 0x100000000-0x17fffffff window]
+pci_bus 0000:00: root bus resource [bus 00-ff]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x10: [io  0x01f0-0x01f7]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x14: [io  0x03f6]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x18: [io  0x0170-0x0177]
+pci 0000:00:01.1: legacy IDE quirk: reg 0x1c: [io  0x0376]
+pci 0000:00:01.3: quirk: [io  0x0600-0x063f] claimed by PIIX4 ACPI
+pci 0000:00:01.3: quirk: [io  0x0700-0x070f] claimed by PIIX4 SMB
+ACPI: PCI Interrupt Link [LNKA] (IRQs 5 *10 11)
+ACPI: PCI Interrupt Link [LNKB] (IRQs 5 *10 11)
+ACPI: PCI Interrupt Link [LNKC] (IRQs 5 10 *11)
+ACPI: PCI Interrupt Link [LNKD] (IRQs 5 10 *11)
+ACPI: PCI Interrupt Link [LNKS] (IRQs *9)
+pci 0000:00:02.0: vgaarb: setting as boot VGA device
+pci 0000:00:02.0: vgaarb: VGA device added: decodes=io+mem,owns=io+mem,locks=none
+pci 0000:00:02.0: vgaarb: bridge control possible
+vgaarb: loaded
+PCI: Using ACPI for IRQ routing
+clocksource: Switched to clocksource hpet
+pnp: PnP ACPI init
+pnp: PnP ACPI: found 6 devices
+clocksource: acpi_pm: mask: 0xffffff max_cycles: 0xffffff, max_idle_ns: 2085701024 ns
+NET: Registered protocol family 2
+TCP established hash table entries: 16384 (order: 5, 131072 bytes)
+TCP bind hash table entries: 16384 (order: 6, 262144 bytes)
+TCP: Hash tables configured (established 16384 bind 16384)
+UDP hash table entries: 1024 (order: 3, 32768 bytes)
+UDP-Lite hash table entries: 1024 (order: 3, 32768 bytes)
+NET: Registered protocol family 1
+pci 0000:00:00.0: Limiting direct PCI/PCI transfers
+pci 0000:00:01.0: PIIX3: Enabling Passive Release
+pci 0000:00:01.0: Activating ISA DMA hang workarounds
+pci 0000:00:02.0: Video device with shadowed ROM at [mem 0x000c0000-0x000dffff]
+Unpacking initramfs...
+Freeing initrd memory: 6808K
+RAPL PMU: API unit is 2^-32 Joules, 3 fixed counters, 10737418240 ms ovfl timer
+RAPL PMU: hw unit of domain pp0-core 2^-0 Joules
+RAPL PMU: hw unit of domain package 2^-0 Joules
+RAPL PMU: hw unit of domain dram 2^-0 Joules
+workingset: timestamp_bits=62 max_order=19 bucket_order=0
+input: Power Button as /devices/LNXSYSTM:00/LNXPWRBN:00/input/input0
+ACPI: Power Button [PWRF]
+Serial: 8250/16550 driver, 4 ports, IRQ sharing disabled
+00:04: ttyS0 at I/O 0x3f8 (irq = 4, base_baud = 115200) is a 16550A
+tun: Universal TUN/TAP device driver, 1.6
+i8042: PNP: PS/2 Controller [PNP0303:KBD,PNP0f13:MOU] at 0x60,0x64 irq 1,12
+serio: i8042 KBD port at 0x60,0x64 irq 1
+serio: i8042 AUX port at 0x60,0x64 irq 12
+IR NEC protocol handler initialized
+IR RC5(x/sz) protocol handler initialized
+IR RC6 protocol handler initialized
+IR JVC protocol handler initialized
+IR Sony protocol handler initialized
+IR SANYO protocol handler initialized
+IR Sharp protocol handler initialized
+IR MCE Keyboard/mouse protocol handler initialized
+IR XMP protocol handler initialized
+Netfilter messages via NETLINK v0.30.
+nf_conntrack version 0.5.0 (16384 buckets, 65536 max)
+nf_tables: (c) 2007-2009 Patrick McHardy <kaber@trash.net>
+NET: Registered protocol family 17
+input: AT Translated Set 2 keyboard as /devices/platform/i8042/serio0/input/input1
+Freeing unused kernel memory: 668K
+Write protecting the kernel read-only data: 10240k
+Freeing unused kernel memory: 2024K
+Freeing unused kernel memory: 1048K
+mkdir: can't create directory '/sys/kernel/debug': Operation not permitted
+SRIVB_FIREWALL_GAPS_BOOT Linux (none) 4.14.54 #1 SMP Mon Nov 30 20:18:08 UTC 2026 x86_64 GNU/Linux
+NET: Registered protocol family 10
+Segment Routing with IPv6
+SRIVB_FIREWALL_GAPS_IPV6
+ip6_tables: (C) 2000-2006 Netfilter Core Team
+srv6_core: loading out-of-tree module taints kernel.
+SRIVB_FIREWALL_GAPS_MODULES
+srv6_core 24576 0 - Live 0xffffffffa009b000 (O)
+nf_tables_inet 16384 0 - Live 0xffffffffa0093000
+nf_tables_ipv6 16384 1 nf_tables_inet, Live 0xffffffffa008b000
+ip6t_rt 16384 0 - Live 0xffffffffa0083000
+ip6t_REJECT 16384 0 - Live 0xffffffffa007b000
+ip6table_raw 16384 0 - Live 0xffffffffa0066000
+ip6table_mangle 16384 0 - Live 0xffffffffa005e000
+ip6table_filter 16384 0 - Live 0xffffffffa0056000
+ip6_tables 20480 3 ip6table_raw,ip6table_mangle,ip6table_filter, Live 0xffffffffa0072000
+nf_reject_ipv6 16384 1 ip6t_REJECT, Live 0xffffffffa006b000
+ipv6 348160 15 srv6_core,ip6table_mangle,nf_reject_ipv6,[permanent], Live 0xffffffffa0000000
+input: ImExPS/2 Generic Explorer Mouse as /devices/platform/i8042/serio1/input/input3
+IPv6: ADDRCONF(NETDEV_UP): src0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): left0: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): left0: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): src0: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): left1: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): left1: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): r1r: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): r1r: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): r2r: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): r2r: link becomes ready
+IPv6: ADDRCONF(NETDEV_UP): u0: link is not ready
+IPv6: ADDRCONF(NETDEV_UP): r2u: link is not ready
+IPv6: ADDRCONF(NETDEV_CHANGE): r2u: link becomes ready
+IPv6: ADDRCONF(NETDEV_CHANGE): u0: link becomes ready
+=== SRH-less locator DROP and authorized-SID control ===
+SNIFF gaps-auth: FRAME iface=r2l len=86 eth_proto=0x86dd
+FRAME iface=r2l len=86 eth_proto=0x86dd
+FRAME iface=r2l len=135 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::10 nexthdr=43 hlim=62 tc=0 flow=0x00000 plen=81 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::10
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=17
+ INNER_UDP sport=40000 dport=5701 len=17 csum=0x0e18
+SNIFF_RESULT matched=1 wanted=1
+PASS: authorized SRH-bearing SID delivered
+random: fast init done
+COUNTER gaps_allow=1 gaps_locdrop=0
+PASS: authorized SID matched the allow rule
+PASS: authorized SID did not hit the locator DROP
+SNIFF gaps-nosrh: FRAME iface=r2l len=112 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::99 nexthdr=41 hlim=62 tc=0 flow=0x00000 plen=58
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=18
+ INNER_UDP sport=40000 dport=5702 len=18 csum=0x09a1
+SNIFF_RESULT matched=1 wanted=1
+PASS: SRH-less packet to unallowed locator SID dropped
+COUNTER gaps_locdrop=1
+PASS: SRH-less locator DROP counted the packet
+SNIFF gaps-altsrh: FRAME iface=r2l len=137 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::99 nexthdr=43 hlim=62 tc=0 flow=0x00000 plen=83 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::99
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=19
+ INNER_UDP sport=40000 dport=5703 len=19 csum=0xa39f
+SNIFF_RESULT matched=1 wanted=1
+PASS: SRH-bearing unauthorized locator SID dropped
+COUNTER gaps_locdrop=1
+PASS: unauthorized locator SID matched the DROP rule
+SNIFF gaps-authnosrh: FRAME iface=r2l len=116 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::10 nexthdr=41 hlim=62 tc=0 flow=0x00000 plen=62
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=22
+ INNER_UDP sport=40000 dport=5704 len=22 csum=0x2bc1
+SNIFF_RESULT matched=1 wanted=1
+PASS: SRH-less packet to authorized SID accepted by specific allow
+COUNTER gaps_allow=1
+PASS: SRH-less authorized-SID packet matched the specific allow
+NOTE: the specific allow does not distinguish SRH presence; the locator DROP applies only to non-allowed SIDs
+=== SRH-presence negation with the stock rt matcher ===
+SNIFF gaps-rt: FRAME iface=r2l len=109 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::10 nexthdr=41 hlim=62 tc=0 flow=0x00000 plen=55
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=15
+ INNER_UDP sport=40000 dport=5705 len=15 csum=0x777b
+SNIFF_RESULT matched=1 wanted=1
+PASS: rt ! --rt-type 4 on SRH-less packet: delivered
+COUNTER gaps_rt=0
+SKIP: SRH-presence negation did not match SRH-less traffic; not expressible with this rt matcher
+SNIFF gaps-rt-control: FRAME iface=r2l len=141 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::10 nexthdr=43 hlim=62 tc=0 flow=0x00000 plen=87 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::10
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=23
+ INNER_UDP sport=40000 dport=5706 len=23 csum=0xc6e9
+SNIFF_RESULT matched=1 wanted=1
+PASS: SRH-bearing control survives the rt rule
+=== fragmented encapsulated datagram ===
+PASS: fragmented encapsulated datagram delivered without policy
+PASS: fragmented authorized SID delivered with policy
+COUNTER frag_allow=2 frag_drop=0
+PASS: first and non-first authorized fragments matched the allow
+PASS: authorized fragments did not hit the DROP
+  large recv: TIMEOUT port 5712
+PASS: fragmented unallowed SID was dropped
+COUNTER frag_drop=2
+PASS: first and non-first unallowed fragments matched the DROP
+=== unauthorized SID invocation from trusted and untrusted interfaces ===
+SNIFF gaps-trusted-ok: FRAME iface=r2l len=141 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::10 nexthdr=43 hlim=62 tc=0 flow=0x00000 plen=87 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::10
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=23
+ INNER_UDP sport=40000 dport=5720 len=23 csum=0x079d
+SNIFF_RESULT matched=1 wanted=1
+PASS: trusted authorized SID delivered
+COUNTER gaps_trusted=1
+PASS: trusted authorized SID matched the allow
+SNIFF gaps-untrusted: FRAME iface=r2u len=140 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:66::1 dst=2001:db8:ffff::10 nexthdr=43 hlim=64 tc=0 flow=0x00000 plen=86 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::10
+INNER_IPV6 src=2001:db8:66::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=22
+ INNER_UDP sport=40000 dport=5721 len=22 csum=0x3142
+SNIFF_RESULT matched=1 wanted=1
+PASS: untrusted authorized SID dropped
+COUNTER gaps_untrusted=1
+PASS: untrusted-interface rule counted the packet
+SNIFF gaps-altsrh2: FRAME iface=r2l len=138 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::99 nexthdr=43 hlim=62 tc=0 flow=0x00000 plen=84 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::99
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=20
+ INNER_UDP sport=40000 dport=5722 len=20 csum=0xa358
+SNIFF_RESULT matched=1 wanted=1
+PASS: trusted unauthorized locator SID dropped
+COUNTER gaps_locdrop=1
+PASS: trusted unauthorized locator SID hit the DROP
+SNIFF gaps-unt-alt: FRAME iface=r2u len=138 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:66::1 dst=2001:db8:ffff::99 nexthdr=43 hlim=64 tc=0 flow=0x00000 plen=84 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::99
+INNER_IPV6 src=2001:db8:66::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=20
+ INNER_UDP sport=40000 dport=5723 len=20 csum=0xe2bc
+SNIFF_RESULT matched=1 wanted=1
+PASS: untrusted unauthorized locator SID dropped
+COUNTER gaps_untrusted=1
+PASS: untrusted-interface rule counted the unauthorized SID
+SNIFF gaps-outside: FRAME iface=r2l len=138 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:eeee::1 nexthdr=43 hlim=62 tc=0 flow=0x00000 plen=84 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:eeee::1
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=20
+ INNER_UDP sport=40000 dport=5724 len=20 csum=0x9e1e
+SNIFF_RESULT matched=1 wanted=1
+PASS: trusted outside-locator SID dropped
+COUNTER gaps_outside=1
+PASS: outside-locator SID matched the outside DROP
+SNMP6_BEFORE: Ip6InHdrErrors                  	0 Ip6InNoRoutes                   	0 Ip6InAddrErrors                 	0 Ip6InDiscards                   	0 Ip6ReasmFails                   	0 Ip6FragFails                    	0 
+SNMP6_AFTER:  Ip6InHdrErrors                  	0 Ip6InNoRoutes                   	0 Ip6InAddrErrors                 	0 Ip6InDiscards                   	0 Ip6ReasmFails                   	0 Ip6FragFails                    	0 
+=== inner-decapsulated policy control ===
+SNIFF gaps-inner-ok: FRAME iface=r2l len=139 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:10::1 dst=2001:db8:ffff::10 nexthdr=43 hlim=62 tc=0 flow=0x00000 plen=85 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:ffff::10
+INNER_IPV6 src=2001:db8:10::1 dst=2001:db8:100::1 nexthdr=17 hlim=64 tc=0 flow=0x00000 plen=21
+ INNER_UDP sport=40000 dport=5730 len=21 csum=0x7f0f
+SNIFF_RESULT matched=1 wanted=1
+PASS: permitted inner destination delivered
+COUNTER gaps_inner=1
+PASS: decapsulated inner packet traversed FORWARD
+SRIII_firewall_gaps_RESULT pass=29 fail=0 skip=1
+SRIVB_FIREWALL_GAPS_RC=0
+SRIII_TEST_RC=0
+ACPI: Preparing to enter system sleep state S5
+reboot: Power down

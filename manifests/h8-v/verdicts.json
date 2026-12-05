@@ -1,0 +1,93 @@
+{
+  "phase": "H8-V",
+  "date": "2026-12-05",
+  "edgeos_evidence_head": "bf716a1",
+  "kernel_baseline": {
+    "tree": "net-next",
+    "commit": "d5cf954cebe4f175dfd834e1dc471a3aa203ec7d",
+    "local_snapshot": "02c5f0a6722b80ed50f0fb81a762d48654ac5d31",
+    "version": "7.4.0-rc5"
+  },
+  "kernel_target": {
+    "tree": "net",
+    "commit": "e9d78fc6741ac06d438cf64e314c28e57014432a",
+    "version": "7.4.0-rc5",
+    "build": "PASS for the experimental full A+B series; A-only target-tree rerun pending"
+  },
+  "patch_series": {
+    "submission_candidate": "Condition A only",
+    "condition_a": "637d69b1e",
+    "condition_b": "EXPERIMENTAL_NOT_SUBMITTED",
+    "selftest": "4935c1921",
+    "patch_files": "/home/vadim/linux-devel/patches-h8v-a3/",
+    "checkpatch": "0 errors; expected warnings: unknown Fixes commit object in the local snapshot, non-standard Assisted-by signature in this 7.4.0-rc5 checkpatch, and the new-file MAINTAINERS warning for the test",
+    "assisted_by": "Reasonix (deepseek-flash) <reasonix@deepseek.invalid>",
+    "signed_off_by": "absent by design; owner must add",
+    "fixes": "6c8702c60b88"
+  },
+  "selftest": {
+    "submission_a_only": {
+      "baseline": {
+        "pass": 23,
+        "fail": 17,
+        "skip": 0,
+        "exit": 1
+      },
+      "condition_a_only": {
+        "pass": 40,
+        "fail": 0,
+        "skip": 0,
+        "exit": 0
+      }
+    },
+    "experimental_combined": {
+      "baseline": {
+        "pass": 44,
+        "fail": 24,
+        "skip": 1,
+        "exit": 1
+      },
+      "condition_a_only": {
+        "pass": 57,
+        "fail": 11,
+        "skip": 1,
+        "exit": 1
+      },
+      "complete": {
+        "pass": 68,
+        "fail": 0,
+        "skip": 1,
+        "exit": 0
+      }
+    }
+  },
+  "condition_b": {
+    "status": "EXPERIMENTAL_NOT_SUBMITTED",
+    "reason": "unresolved routing-context ambiguity: identical inner addresses, first SID and tunnel source across VRFs cannot uniquely identify the originating context; source/length ordering, generic IPv6-in-IPv6 interception and additional VRF/insertion-order tests remain open",
+    "record": "experimental-condition-b.md"
+  },
+  "historical": {
+    "v4.10": "source inspection; boot did not reach console; no execution claim",
+    "v6.1": "built and executed; both conditions reproduce"
+  },
+  "regressions": {
+    "selected_srv6_selftests": "run on the experimental full A+B series; matched the baseline; A-only rerun pending",
+    "kasan_lockdep": "run on the experimental full A+B series; 68 PASS, 0 FAIL, 1 SKIP, exit 0; no detector output",
+    "allyesconfig_w1": "not executed"
+  },
+  "h8_integration": {
+    "candidate_boot": "PASS (Docker-capable QEMU VM)",
+    "namespace_pmtud_conditions": "PASS via the experimental combined selftest",
+    "cilium_frr_two_site": "NOT_EXECUTED",
+    "reason": "runc container creation failed on initramfs procfs/user-namespace setup after the candidate kernel and Docker daemon had booted and loaded the H8 images; no Cilium/FRR application run is claimed"
+  },
+  "submission": {
+    "state": "stopped at owner submission-review gate",
+    "submitted": false,
+    "maintainers_contacted": false,
+    "production_change": false,
+    "erx_mutation": false,
+    "release_tag_merge": false,
+    "d2": "RECOVERY_REQUIRED"
+  }
+}

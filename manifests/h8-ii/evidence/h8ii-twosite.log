@@ -1,0 +1,575 @@
+H8-II two-site Cilium/SRv6 fabric (2026-12-04T19:06:50Z)
+host=jayne kernel=6.8.0-149-generic
+KUBECTL_CONTEXT_BEFORE=admin@homelab-k8s
+D2_GUARD=BUSY: RECOVERY:D2-RECOVERY-REQUIRED
+TOOLS kind=/tmp/reasonix-session-tmp-1543820046/kind kubectl=/usr/local/bin/kubectl cilium=/usr/local/bin/cilium docker=/usr/bin/docker
+PASS: image present: evpn-frr-lab:10.7.1
+PASS: image present: h8-app:1
+KERNEL_CONFIG
+CONFIG_IPV6_SEG6_LWTUNNEL=y
+CONFIG_NET_VRF=m
+PASS: host has VRF and SRv6 LWTUNNEL
+PASS: three IPv6 Docker networks created
+KIND_CREATE_A
+Creating cluster "h8iia2" ...
+ • Ensuring node image (kindest/node:v1.31.0) 🖼  ...
+WARNING: Overriding docker network due to KIND_EXPERIMENTAL_DOCKER_NETWORK
+WARNING: Here be dragons! This is not supported currently.
+ ✓ Ensuring node image (kindest/node:v1.31.0) 🖼
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Waiting ≤ 3m0s for control-plane = Ready ⏳  ...
+ ✗ Waiting ≤ 3m0s for control-plane = Ready ⏳
+ • WARNING: Timed out waiting for Ready ⚠️
+Set kubectl context to "kind-h8iia2"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-h8iia2
+
+Have a nice day! 👋
+PASS: kind cluster h8iia2 created
+KIND_NODE_A name=h8iia2-control-plane ipv6=2001:db8:e7a1::2
+PASS: kind cluster a node has IPv6 (2001:db8:e7a1::2)
+KIND_CREATE_B
+Creating cluster "h8iib2" ...
+ • Ensuring node image (kindest/node:v1.31.0) 🖼  ...
+WARNING: Overriding docker network due to KIND_EXPERIMENTAL_DOCKER_NETWORK
+WARNING: Here be dragons! This is not supported currently.
+ ✓ Ensuring node image (kindest/node:v1.31.0) 🖼
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Waiting ≤ 3m0s for control-plane = Ready ⏳  ...
+ ✗ Waiting ≤ 3m0s for control-plane = Ready ⏳
+ • WARNING: Timed out waiting for Ready ⚠️
+Set kubectl context to "kind-h8iib2"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-h8iib2
+
+Have a nice day! 👋
+PASS: kind cluster h8iib2 created
+KIND_NODE_B name=h8iib2-control-plane ipv6=2001:db8:e7b1::2
+PASS: kind cluster b node has IPv6 (2001:db8:e7b1::2)
+CILIUM_INSTALL_A
+🔮 Auto-detected Kubernetes kind: kind
+ℹ️  Using Cilium version 1.20.3
+🔮 Auto-detected cluster name: kind-h8iia2
+🔮 Auto-detected kube-proxy has been installed
+PASS: Cilium install a succeeded
+CILIUM_STATUS_A
+           [32mOK[0m
+[36m \__[31m/¯¯\[32m__/[0m    Operator:           [32mOK[0m
+[32m /¯¯[31m\__/[35m¯¯\[0m    Envoy DaemonSet:    [32mOK[0m
+[32m \__[34m/¯¯\[35m__/[0m    Hubble Relay:       [36mdisabled[0m
+[34m[34m[34m    \__/[0m       ClusterMesh:        [36mdisabled[0m
+
+DaemonSet              cilium                   Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+DaemonSet              cilium-envoy             Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Deployment             cilium-operator          Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Containers:            cilium                   Running: [32m1[0m
+                       cilium-envoy             Running: [32m1[0m
+                       cilium-operator          Running: [32m1[0m
+                       clustermesh-apiserver
+                       hubble-relay
+Cluster Pods:          3/3 managed by Cilium
+Helm chart version:    1.20.3
+Image versions         cilium             quay.io/cilium/cilium:v1.20.3@sha256:95cfa5c2427cc6b452c00908778d0566311f572589284af949d06a013db1a849: 1
+                       cilium-envoy       quay.io/cilium/cilium-envoy:v1.38.6-1791537840-00e749f11f69334c625e53fc1ce2fc6c7f34a51f@sha256:d6c8c0c91954d1885026d82a31b341f37dcd34a4b127fdaf1587e43ddd224cef: 1
+                       cilium-operator    quay.io/cilium/operator-generic:v1.20.3@sha256:efdd8d89d6d8f63d21a065fa2f9e17614a2b3ac9371b221af9355f63829e2dbc: 1
+PASS: Cilium agent a ready
+PASS: kind node a Ready
+APP_LOAD_A
+Image: "h8-app:1" with ID "sha256:742b68da605226a0a92cc81c063a76fa8fa034ce1edab8143843fd7b6c34f0c4" not yet present on node "h8iia2-control-plane", loading...
+PASS: app image loaded into cluster a
+K8S_APPLY_A
+deployment.apps/h8-app created
+service/h8-lb created
+service/h8-decoy created
+ciliumloadbalancerippool.cilium.io/h8-pool created
+ciliumloadbalancerippool.cilium.io/h8-decoy-pool created
+ciliumbgpadvertisement.cilium.io/h8-service created
+ciliumbgpadvertisement.cilium.io/h8-podcidr created
+ciliumbgppeerconfig.cilium.io/h8-peer created
+ciliumbgpclusterconfig.cilium.io/h8-bgp created
+PASS: Kubernetes objects applied at a
+APP_ROLLOUT_A
+Waiting for deployment "h8-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "h8-app" successfully rolled out
+PASS: application deployment a ready
+VIP_A=2001:db8:500::
+PASS: Cilium LB IPAM VIP at a (2001:db8:500::)
+DECOY_VIP_A=2001:db8:5f1::
+PASS: Cilium LB IPAM decoy VIP at a (2001:db8:5f1::)
+CILIUM_INSTALL_B
+🔮 Auto-detected Kubernetes kind: kind
+ℹ️  Using Cilium version 1.20.3
+🔮 Auto-detected cluster name: kind-h8iib2
+🔮 Auto-detected kube-proxy has been installed
+PASS: Cilium install b succeeded
+CILIUM_STATUS_B
+           [32mOK[0m
+[36m \__[31m/¯¯\[32m__/[0m    Operator:           [32mOK[0m
+[32m /¯¯[31m\__/[35m¯¯\[0m    Envoy DaemonSet:    [32mOK[0m
+[32m \__[34m/¯¯\[35m__/[0m    Hubble Relay:       [36mdisabled[0m
+[34m[34m[34m    \__/[0m       ClusterMesh:        [36mdisabled[0m
+
+DaemonSet              cilium                   Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+DaemonSet              cilium-envoy             Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Deployment             cilium-operator          Desired: 1, Ready: [32m1/1[0m, Available: [32m1/1[0m
+Containers:            cilium                   Running: [32m1[0m
+                       cilium-envoy             Running: [32m1[0m
+                       cilium-operator          Running: [32m1[0m
+                       clustermesh-apiserver
+                       hubble-relay
+Cluster Pods:          3/3 managed by Cilium
+Helm chart version:    1.20.3
+Image versions         cilium             quay.io/cilium/cilium:v1.20.3@sha256:95cfa5c2427cc6b452c00908778d0566311f572589284af949d06a013db1a849: 1
+                       cilium-envoy       quay.io/cilium/cilium-envoy:v1.38.6-1791537840-00e749f11f69334c625e53fc1ce2fc6c7f34a51f@sha256:d6c8c0c91954d1885026d82a31b341f37dcd34a4b127fdaf1587e43ddd224cef: 1
+                       cilium-operator    quay.io/cilium/operator-generic:v1.20.3@sha256:efdd8d89d6d8f63d21a065fa2f9e17614a2b3ac9371b221af9355f63829e2dbc: 1
+PASS: Cilium agent b ready
+PASS: kind node b Ready
+APP_LOAD_B
+Image: "h8-app:1" with ID "sha256:742b68da605226a0a92cc81c063a76fa8fa034ce1edab8143843fd7b6c34f0c4" not yet present on node "h8iib2-control-plane", loading...
+PASS: app image loaded into cluster b
+K8S_APPLY_B
+deployment.apps/h8-app created
+service/h8-lb created
+service/h8-decoy created
+ciliumloadbalancerippool.cilium.io/h8-pool created
+ciliumloadbalancerippool.cilium.io/h8-decoy-pool created
+ciliumbgpadvertisement.cilium.io/h8-service created
+ciliumbgpadvertisement.cilium.io/h8-podcidr created
+ciliumbgppeerconfig.cilium.io/h8-peer created
+ciliumbgpclusterconfig.cilium.io/h8-bgp created
+PASS: Kubernetes objects applied at b
+APP_ROLLOUT_B
+Waiting for deployment "h8-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "h8-app" successfully rolled out
+PASS: application deployment b ready
+VIP_B=2001:db8:501::
+PASS: Cilium LB IPAM VIP at b (2001:db8:501::)
+DECOY_VIP_B=2001:db8:5f2::
+PASS: Cilium LB IPAM decoy VIP at b (2001:db8:5f2::)
+PE_LINKS_A lo eth0@if4046 eth1@if4047
+PE_LINKS_B lo eth0@if4048 eth1@if4049
+=== CONTROL PLANE ===
+BGP_CILIUM_A
+BGP router identifier 10.0.0.1, local AS number 65001 VRF vrf10 vrf-id 4
+BGP table version 6
+RIB entries 6, using 960 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor         V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:e7a1::2 4      65100         3         6        6    0    0 00:00:01            2        6 N/A
+
+Total number of neighbors 1
+PASS: a PE VRF red BGP to Cilium established
+PASS: a PE VPNv6 session established (cvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::12 4      65002         8         8        6    0    0 00:00:32            3        8 N/A
+
+Total number of neighbors 1)
+BGP_CILIUM_B
+BGP router identifier 10.0.0.2, local AS number 65002 VRF vrf10 vrf-id 4
+BGP table version 8
+RIB entries 8, using 1280 bytes of memory
+Peers 1, using 30 KiB of memory
+
+Neighbor         V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:e7b1::2 4      65100         3         2        0    0    0 00:00:00            2        0 N/A
+
+Total number of neighbors 1
+PASS: b PE VRF red BGP to Cilium established
+PASS: b PE VPNv6 session established (cvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+2001:db8:ff::11 4      65001        10        10        6    0    0 00:01:26            5       10 N/A
+
+Total number of neighbors 1)
+LOCAL_VIP_A
+BGP routing table entry for 2001:db8:500::/128, version 5
+Paths: (2 available, best #1, vrf vrf10)
+  Advertised to peers:
+  2001:db8:e7a1::2
+  65100
+    2001:db8:e7a1::2 from 2001:db8:e7a1::2 (191.129.224.17)
+      Origin IGP, valid, external, best (First path received)
+      Last update: Fri Dec  4 19:17:20 2026
+  Local
+    :: (inaccessible, import-check enabled) from :: (10.0.0.1)
+      Origin IGP, metric 0, weight 32768, invalid, sourced, local
+      Last update: Fri Dec  4 19:16:43 2026
+    Characteristics:
+      BGPID: 10.0.0.1
+PASS: a PE VRF learns the local Cilium VIP
+PASS: a PE VRF learns the local pod CIDR
+REMOTE_VPN_A
+BGP routing table entry for 65002:100:2001:db8:501::/128, version 4
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::12
+  65002 65100
+    2001:db8:ff::12 (metric 1024) from 2001:db8:ff::12 (10.0.0.2)
+      Origin IGP, valid, external, best (First path received)
+      Extended Community: RT:65002:100
+      Remote labels: 16
+      Remote SID: 2001:db8:b1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 19:18:16 2026
+PASS: a PE imports the remote VIP with a SID
+REMOTE_ENCAP_A
+2001:db8:501:: nhid 25  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via fe80::104a:d7ff:fe4f:e2f1 dev eth1 proto bgp metric 20 pref medium
+PASS: a PE installs dynamic remote VIP encapsulation
+REMOTE_POD_CIDR_A
+2001:db8:e7b2::/64 nhid 25  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via fe80::104a:d7ff:fe4f:e2f1 dev eth1 proto bgp metric 20 pref medium
+PASS: a PE installs remote pod CIDR encapsulation
+REMOTE_SITE_PREFIX_A
+2001:db8:e7b1::/64 nhid 25  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via fe80::104a:d7ff:fe4f:e2f1 dev eth1 proto bgp metric 20 pref medium
+PASS: a PE installs remote site prefix encapsulation
+REMOTE_EXTERNAL_PREFIX_A
+2001:db8:201::/64 nhid 25  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:1:: ] via fe80::104a:d7ff:fe4f:e2f1 dev eth1 proto bgp metric 20 pref medium
+PASS: a PE installs remote external prefix encapsulation
+NODE_STEER_A
+2001:db8:501:: via 2001:db8:e7a1::100 dev eth0 metric 1024 pref medium
+PASS: a node steers the remote VIP via the PE
+NODE_RETURN_A
+2001:db8:e7b2::/64 via 2001:db8:e7a1::100 dev eth0 metric 1024 pref medium
+PASS: a node routes remote client prefixes via the PE
+LOCAL_VIP_B
+BGP routing table entry for 2001:db8:501::/128, version 8
+Paths: (2 available, best #1, vrf vrf10)
+  Advertised to peers:
+  2001:db8:e7b1::2
+  65100
+    2001:db8:e7b1::2 from 2001:db8:e7b1::2 (139.114.183.145)
+      Origin IGP, valid, external, best (First path received)
+      Last update: Fri Dec  4 19:18:16 2026
+  Local
+    :: (inaccessible, import-check enabled) from :: (10.0.0.2)
+      Origin IGP, metric 0, weight 32768, invalid, sourced, local
+      Last update: Fri Dec  4 19:16:49 2026
+    Characteristics:
+      BGPID: 10.0.0.2
+PASS: b PE VRF learns the local Cilium VIP
+PASS: b PE VRF learns the local pod CIDR
+REMOTE_VPN_B
+BGP routing table entry for 65001:100:2001:db8:500::/128, version 3
+not allocated
+Paths: (1 available, best #1)
+  Advertised to peers:
+  2001:db8:ff::11
+  65001 65100
+    2001:db8:ff::11 (metric 1024) from 2001:db8:ff::11 (10.0.0.1)
+      Origin IGP, valid, external, best (First path received)
+      Extended Community: RT:65001:100
+      Remote labels: 16
+      Remote SID: 2001:db8:a1::, sid structure=[40 24 16 0 16 64]
+      Last update: Fri Dec  4 19:17:21 2026
+PASS: b PE imports the remote VIP with a SID
+REMOTE_ENCAP_B
+2001:db8:500:: nhid 23  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:1:: ] via fe80::20d7:26ff:fe2d:1bb3 dev eth1 proto bgp metric 20 pref medium
+PASS: b PE installs dynamic remote VIP encapsulation
+REMOTE_POD_CIDR_B
+2001:db8:e7a2::/64 nhid 23  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:1:: ] via fe80::20d7:26ff:fe2d:1bb3 dev eth1 proto bgp metric 20 pref medium
+PASS: b PE installs remote pod CIDR encapsulation
+REMOTE_SITE_PREFIX_B
+2001:db8:e7a1::/64 nhid 23  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:1:: ] via fe80::20d7:26ff:fe2d:1bb3 dev eth1 proto bgp metric 20 pref medium
+PASS: b PE installs remote site prefix encapsulation
+REMOTE_EXTERNAL_PREFIX_B
+2001:db8:200::/64 nhid 23  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:1:: ] via fe80::20d7:26ff:fe2d:1bb3 dev eth1 proto bgp metric 20 pref medium
+PASS: b PE installs remote external prefix encapsulation
+NODE_STEER_B
+2001:db8:500:: via 2001:db8:e7b1::100 dev eth0 metric 1024 pref medium
+PASS: b node steers the remote VIP via the PE
+NODE_RETURN_B
+2001:db8:e7a2::/64 via 2001:db8:e7b1::100 dev eth0 metric 1024 pref medium
+PASS: b node routes remote client prefixes via the PE
+DOMAIN_RED_A blue_in_red=absent
+DOMAIN_BLUE_A
+2001:db8:5e2::/64 nhid 26  encap seg6 mode encap segs 1 [ 2001:db8:b1:0:2:: ] via fe80::104a:d7ff:fe4f:e2f1 dev eth1 proto bgp metric 20 pref medium
+DOMAIN_BLUE_RED_A red_in_blue=absent
+PASS: a red VRF does not import the remote blue domain
+PASS: a blue VRF imports the remote blue domain
+PASS: a blue VRF does not import the remote red service
+GLOBAL_TABLE_A
+2001:db8:a1:0:1:: nhid 21  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium
+2001:db8:a1:0:2:: nhid 22  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium
+2001:db8:a1::/64 dev sr0 proto kernel metric 256 pref medium
+2001:db8:b1::/64 via 2001:db8:ff::12 dev eth1 metric 1024 pref medium
+2001:db8:ff::/64 dev eth1 proto kernel metric 256 pref medium
+fe80::/64 dev eth1 proto kernel metric 256 pref medium
+fe80::/64 dev sr0 proto kernel metric 256 pref medium
+PASS: a global table carries no remote service-domain prefix
+DOMAIN_RED_B blue_in_red=absent
+DOMAIN_BLUE_B
+2001:db8:5e1::/64 nhid 24  encap seg6 mode encap segs 1 [ 2001:db8:a1:0:2:: ] via fe80::20d7:26ff:fe2d:1bb3 dev eth1 proto bgp metric 20 pref medium
+DOMAIN_BLUE_RED_B red_in_blue=absent
+PASS: b red VRF does not import the remote blue domain
+PASS: b blue VRF imports the remote blue domain
+PASS: b blue VRF does not import the remote red service
+GLOBAL_TABLE_B
+2001:db8:a1::/64 via 2001:db8:ff::11 dev eth1 metric 1024 pref medium
+2001:db8:b1:0:1:: nhid 19  encap seg6local action End.DT6 table 100 dev vrf10 proto bgp metric 20 pref medium
+2001:db8:b1:0:2:: nhid 20  encap seg6local action End.DT6 table 200 dev vrf20 proto bgp metric 20 pref medium
+2001:db8:b1::/64 dev sr0 proto kernel metric 256 pref medium
+2001:db8:ff::/64 dev eth1 proto kernel metric 256 pref medium
+fe80::/64 dev eth1 proto kernel metric 256 pref medium
+fe80::/64 dev sr0 proto kernel metric 256 pref medium
+PASS: b global table carries no remote service-domain prefix
+=== WORKLOAD-ORIGINATED TRAFFIC ===
+WL-A-TO-B-UDP REPLY 2001:db8:501:: UDP-ACK:WL-A-TO-B-UDP:h8-app-789d98b699-tjpwr
+PASS: workload a->b UDP delivery
+WL-A-TO-B-TCP REPLY TCP-ACK:WL-A-TO-B-TCP:h8-app-789d98b699-tjpwr
+PASS: workload a->b TCP delivery
+WL-B-TO-A-UDP REPLY 2001:db8:500:: UDP-ACK:WL-B-TO-A-UDP:h8-app-789d98b699-mhxxg
+PASS: workload b->a UDP delivery
+WL-B-TO-A-TCP REPLY TCP-ACK:WL-B-TO-A-TCP:h8-app-789d98b699-mhxxg
+PASS: workload b->a TCP delivery
+APP_LOGS_A
+TCP 2001:db8:e7a2::e76e 60170
+TCP 2001:db8:e7a2::e76e 60178
+TCP 2001:db8:e7a2::e76e 60188
+TCP 2001:db8:e7a2::e76e 60204
+TCP 2001:db8:e7a2::e76e 60214
+TCP 2001:db8:e7a2::e76e 57964
+TCP 2001:db8:e7a2::e76e 57970
+TCP 2001:db8:e7a2::e76e 57974
+TCP 2001:db8:e7a2::e76e 57978
+TCP 2001:db8:e7a2::e76e 57986
+TCP 2001:db8:e7a2::e76e 43022
+TCP 2001:db8:e7a2::e76e 43036
+TCP 2001:db8:e7a2::e76e 43042
+TCP 2001:db8:e7a2::e76e 43050
+TCP 2001:db8:e7a2::e76e 43062
+TCP 2001:db8:e7a2::e76e 55648
+TCP 2001:db8:e7a2::e76e 55658
+TCP 2001:db8:e7a2::e76e 55668
+TCP 2001:db8:e7a2::e76e 55672
+TCP 2001:db8:e7a2::e76e 55676
+TCP 2001:db8:e7a2::e76e 51080
+TCP 2001:db8:e7a2::e76e 51092
+TCP 2001:db8:e7a2::e76e 51094
+TCP 2001:db8:e7a2::e76e 51108
+TCP 2001:db8:e7a2::e76e 51110
+TCP 2001:db8:e7a2::e76e 36536
+TCP 2001:db8:e7a2::e76e 36540
+TCP 2001:db8:e7a2::e76e 36554
+UDP 2001:db8:e7a2::e76e 32338 WL-B-TO-A-UDP
+TCP 2001:db8:e7a2::e76e 10092 WL-B-TO-A-TCP
+APP_LOGS_B
+TCP 2001:db8:e7b2::9107 50566
+TCP 2001:db8:e7b2::9107 50576
+TCP 2001:db8:e7b2::9107 50580
+TCP 2001:db8:e7b2::9107 50588
+TCP 2001:db8:e7b2::9107 34880
+TCP 2001:db8:e7b2::9107 34888
+TCP 2001:db8:e7b2::9107 34890
+TCP 2001:db8:e7b2::9107 34892
+TCP 2001:db8:e7b2::9107 34896
+TCP 2001:db8:e7b2::9107 45570
+TCP 2001:db8:e7b2::9107 45584
+TCP 2001:db8:e7b2::9107 45588
+TCP 2001:db8:e7b2::9107 45602
+TCP 2001:db8:e7b2::9107 45614
+TCP 2001:db8:e7b2::9107 57796
+TCP 2001:db8:e7b2::9107 57810
+TCP 2001:db8:e7b2::9107 57826
+TCP 2001:db8:e7b2::9107 57834
+TCP 2001:db8:e7b2::9107 57848
+TCP 2001:db8:e7b2::9107 60118
+TCP 2001:db8:e7b2::9107 60130
+TCP 2001:db8:e7b2::9107 60144
+TCP 2001:db8:e7b2::9107 60156
+TCP 2001:db8:e7b2::9107 60172
+TCP 2001:db8:e7b2::9107 58162
+TCP 2001:db8:e7b2::9107 58166
+TCP 2001:db8:e7b2::9107 58172
+UDP 2001:db8:e7b2::9107 23064 WL-A-TO-B-UDP
+TCP 2001:db8:e7b2::9107 38815 WL-A-TO-B-TCP
+TCP 2001:db8:e7b2::9107 58184
+PASS: remote backends logged the workload markers
+=== EXTERNAL-NAMESPACE TRAFFIC ===
+EXT-A-TO-B-UDP REPLY 2001:db8:501:: UDP-ACK:EXT-A-TO-B-UDP:h8-app-789d98b699-tjpwr
+PASS: external a->b UDP delivery
+EXT-A-TO-B-TCP REPLY TCP-ACK:EXT-A-TO-B-TCP:h8-app-789d98b699-tjpwr
+PASS: external a->b TCP delivery
+EXT-B-TO-A-UDP REPLY 2001:db8:500:: UDP-ACK:EXT-B-TO-A-UDP:h8-app-789d98b699-mhxxg
+PASS: external b->a UDP delivery
+EXT-B-TO-A-TCP REPLY TCP-ACK:EXT-B-TO-A-TCP:h8-app-789d98b699-mhxxg
+PASS: external b->a TCP delivery
+APP_LOGS_EXTERNAL_A
+TCP 2001:db8:e7a2::e76e 60204
+TCP 2001:db8:e7a2::e76e 60214
+TCP 2001:db8:e7a2::e76e 57964
+TCP 2001:db8:e7a2::e76e 57970
+TCP 2001:db8:e7a2::e76e 57974
+TCP 2001:db8:e7a2::e76e 57978
+TCP 2001:db8:e7a2::e76e 57986
+TCP 2001:db8:e7a2::e76e 43022
+TCP 2001:db8:e7a2::e76e 43036
+TCP 2001:db8:e7a2::e76e 43042
+TCP 2001:db8:e7a2::e76e 43050
+TCP 2001:db8:e7a2::e76e 43062
+TCP 2001:db8:e7a2::e76e 55648
+TCP 2001:db8:e7a2::e76e 55658
+TCP 2001:db8:e7a2::e76e 55668
+TCP 2001:db8:e7a2::e76e 55672
+TCP 2001:db8:e7a2::e76e 55676
+TCP 2001:db8:e7a2::e76e 51080
+TCP 2001:db8:e7a2::e76e 51092
+TCP 2001:db8:e7a2::e76e 51094
+TCP 2001:db8:e7a2::e76e 51108
+TCP 2001:db8:e7a2::e76e 51110
+TCP 2001:db8:e7a2::e76e 36536
+TCP 2001:db8:e7a2::e76e 36540
+TCP 2001:db8:e7a2::e76e 36554
+UDP 2001:db8:e7a2::e76e 32338 WL-B-TO-A-UDP
+TCP 2001:db8:e7a2::e76e 10092 WL-B-TO-A-TCP
+TCP 2001:db8:e7a2::e76e 36568
+UDP 2001:db8:e7a2::e76e 5080 EXT-B-TO-A-UDP
+TCP 2001:db8:e7a2::e76e 42688 EXT-B-TO-A-TCP
+APP_LOGS_EXTERNAL_B
+TCP 2001:db8:e7b2::9107 50580
+TCP 2001:db8:e7b2::9107 50588
+TCP 2001:db8:e7b2::9107 34880
+TCP 2001:db8:e7b2::9107 34888
+TCP 2001:db8:e7b2::9107 34890
+TCP 2001:db8:e7b2::9107 34892
+TCP 2001:db8:e7b2::9107 34896
+TCP 2001:db8:e7b2::9107 45570
+TCP 2001:db8:e7b2::9107 45584
+TCP 2001:db8:e7b2::9107 45588
+TCP 2001:db8:e7b2::9107 45602
+TCP 2001:db8:e7b2::9107 45614
+TCP 2001:db8:e7b2::9107 57796
+TCP 2001:db8:e7b2::9107 57810
+TCP 2001:db8:e7b2::9107 57826
+TCP 2001:db8:e7b2::9107 57834
+TCP 2001:db8:e7b2::9107 57848
+TCP 2001:db8:e7b2::9107 60118
+TCP 2001:db8:e7b2::9107 60130
+TCP 2001:db8:e7b2::9107 60144
+TCP 2001:db8:e7b2::9107 60156
+TCP 2001:db8:e7b2::9107 60172
+TCP 2001:db8:e7b2::9107 58162
+TCP 2001:db8:e7b2::9107 58166
+TCP 2001:db8:e7b2::9107 58172
+UDP 2001:db8:e7b2::9107 23064 WL-A-TO-B-UDP
+TCP 2001:db8:e7b2::9107 38815 WL-A-TO-B-TCP
+TCP 2001:db8:e7b2::9107 58184
+UDP 2001:db8:e7b2::9107 50768 EXT-A-TO-B-UDP
+TCP 2001:db8:e7b2::9107 22010 EXT-A-TO-B-TCP
+PASS: remote backends logged the external markers
+=== SOURCE BEHAVIOR ===
+REMOTE_B_APP_LOGS
+TCP 2001:db8:e7b2::9107 50580
+TCP 2001:db8:e7b2::9107 50588
+TCP 2001:db8:e7b2::9107 34880
+TCP 2001:db8:e7b2::9107 34888
+TCP 2001:db8:e7b2::9107 34890
+TCP 2001:db8:e7b2::9107 34892
+TCP 2001:db8:e7b2::9107 34896
+TCP 2001:db8:e7b2::9107 45570
+TCP 2001:db8:e7b2::9107 45584
+TCP 2001:db8:e7b2::9107 45588
+TCP 2001:db8:e7b2::9107 45602
+TCP 2001:db8:e7b2::9107 45614
+TCP 2001:db8:e7b2::9107 57796
+TCP 2001:db8:e7b2::9107 57810
+TCP 2001:db8:e7b2::9107 57826
+TCP 2001:db8:e7b2::9107 57834
+TCP 2001:db8:e7b2::9107 57848
+TCP 2001:db8:e7b2::9107 60118
+TCP 2001:db8:e7b2::9107 60130
+TCP 2001:db8:e7b2::9107 60144
+TCP 2001:db8:e7b2::9107 60156
+TCP 2001:db8:e7b2::9107 60172
+TCP 2001:db8:e7b2::9107 58162
+TCP 2001:db8:e7b2::9107 58166
+TCP 2001:db8:e7b2::9107 58172
+UDP 2001:db8:e7b2::9107 23064 WL-A-TO-B-UDP
+TCP 2001:db8:e7b2::9107 38815 WL-A-TO-B-TCP
+TCP 2001:db8:e7b2::9107 58184
+UDP 2001:db8:e7b2::9107 50768 EXT-A-TO-B-UDP
+TCP 2001:db8:e7b2::9107 22010 EXT-A-TO-B-TCP
+PASS: backend is reached with a translated/workload source (not the raw external consumer)
+SOURCE_EXT_A_TO_B=2001:db8:e7b2::9107
+SOURCE_WL_A_TO_B=2001:db8:e7b2::9107
+RAW_EXTERNAL_CONSUMER_A=2001:db8:200::1
+PASS: the external consumer source is not preserved at the backend (Cilium masquerades the LB flow)
+PASS: the remote workload pod source is not preserved at the backend
+SOURCE_POLICY_IMPLICATION: both workload and external flows reach the backend with a translated source inside the service site's own pod/node address space, so a source-address-based backend policy cannot distinguish the two origins and cannot key on the true consumer address. Masquerading is left enabled (the deployed Cilium default) rather than disabled for architectural purity.
+CILIUM_STATUS_A
+IPAM:                   , IPv6: 6/18446744073709551614 allocated from 2001:db8:e7a2::/64
+IPv6 BIG TCP:           Disabled
+Routing:                Network: Native   Host: Legacy
+Masquerading:           IPTables [IPv4: Disabled, IPv6: Enabled]
+  IPv6 masquerading agent       16384
+  IPv6 service                  65536
+  IPv6 service backend          65536
+  IPv6 service reverse NAT      65536
+CILIUM_STATUS_B
+IPAM:                   , IPv6: 6/18446744073709551614 allocated from 2001:db8:e7b2::/64
+IPv6 BIG TCP:           Disabled
+Routing:                Network: Native   Host: Legacy
+Masquerading:           IPTables [IPv4: Disabled, IPv6: Enabled]
+  IPv6 masquerading agent       16384
+  IPv6 service                  65536
+  IPv6 service backend          65536
+  IPv6 service reverse NAT      65536
+PASS: Cilium reports IPv6 masquerading and native routing
+=== SERVICE-DOMAIN ISOLATION AND DECOY ===
+PASS: the decoy VIP at a is allocated (2001:db8:5f1::)
+DECOY_LOCAL_BGP_A
+% Network not in table
+PASS: a PE does not learn the unadvertised decoy VIP
+DECOY_ENDPOINTS_A=2001:db8:e7a2::404d
+PASS: the decoy service at a has a real local backend (2001:db8:e7a2::404d)
+DECOY_LOCAL_A REPLY TCP-ACK:DECOY-LOCAL-A:h8-app-789d98b699-mhxxg
+PASS: the decoy VIP at a is a working local service
+PASS: the decoy VIP at b is allocated (2001:db8:5f2::)
+DECOY_LOCAL_BGP_B
+% Network not in table
+PASS: b PE does not learn the unadvertised decoy VIP
+DECOY_ENDPOINTS_B=2001:db8:e7b2::229c
+PASS: the decoy service at b has a real local backend (2001:db8:e7b2::229c)
+DECOY_LOCAL_B REPLY TCP-ACK:DECOY-LOCAL-B:h8-app-789d98b699-tjpwr
+PASS: the decoy VIP at b is a working local service
+DECOY_REMOTE_VPN_A
+% Network not in table
+DECOY_REMOTE_ROUTE_A
+
+PASS: a PE has no VPN route to the remote decoy VIP
+PASS: a PE installs no encapsulation for the remote decoy VIP
+DECOY_REMOTE_UDP_A TIMEOUT
+PASS: workload a cannot reach the remote decoy VIP (UDP)
+DECOY_REMOTE_EXT_UDP_A TIMEOUT
+PASS: external namespace a cannot reach the remote decoy VIP (UDP)
+DECOY_REMOTE_TCP_A TIMEOUT
+PASS: workload a cannot reach the remote decoy VIP (TCP)
+DECOY_REMOTE_EXT_TCP_A ERROR [Errno 101] Network is unreachable
+PASS: external namespace a cannot reach the remote decoy VIP (TCP)
+DECOY_REMOTE_VPN_B
+% Network not in table
+DECOY_REMOTE_ROUTE_B
+
+PASS: b PE has no VPN route to the remote decoy VIP
+PASS: b PE installs no encapsulation for the remote decoy VIP
+DECOY_REMOTE_UDP_B TIMEOUT
+PASS: workload b cannot reach the remote decoy VIP (UDP)
+DECOY_REMOTE_EXT_UDP_B TIMEOUT
+PASS: external namespace b cannot reach the remote decoy VIP (UDP)
+DECOY_REMOTE_TCP_B TIMEOUT
+PASS: workload b cannot reach the remote decoy VIP (TCP)
+DECOY_REMOTE_EXT_TCP_B ERROR [Errno 101] Network is unreachable
+PASS: external namespace b cannot reach the remote decoy VIP (TCP)
+H8II_TWOSITE_RESULT pass=88 fail=0

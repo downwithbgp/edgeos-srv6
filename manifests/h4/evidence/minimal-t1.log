@@ -1,0 +1,241 @@
+GUEST READY
+GUEST[0]> ip link set eth0 up
+GUEST[0]> ip link set eth0 mtu 1430
+GUEST[0]> ip link set eth1 up
+GUEST[0]> ip link set eth1 mtu 1430
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/all/forwarding
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/all/seg6_enabled
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/eth0/forwarding
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/eth0/seg6_enabled
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/eth1/forwarding
+GUEST[0]> echo 1 > /proc/sys/net/ipv6/conf/eth1/seg6_enabled
+GUEST[0]> ip -6 addr add 2001:db8:9000::1/64 dev eth0 nodad
+GUEST[0]> ip -6 addr add 2001:db8:4e01::1/64 dev eth1 nodad
+GUEST[0]> ip -6 route add 2001:db8:9001:100::1/128 encap seg6local action End.DT6 table 100 dev eth0
+GUEST[0]> ip -6 route add 2001:db8:4000::/64 dev eth1 table 100
+GUEST[0]> ip6tables -t mangle -N H4_PROBE
+GUEST[0]> ip6tables -t mangle -A H4_PROBE -i eth0 -d 2001:db8:9001:100::1/128 -m comment --comment probe-outer -j ACCEPT
+GUEST[0]> ip6tables -t mangle -I PREROUTING 1 -j H4_PROBE
+GUEST[0]> ip6tables -N H4_PROBE_INNER
+GUEST[0]> ip6tables -A H4_PROBE_INNER -i eth0 -d 2001:db8:4000::/64 -m comment --comment probe-inner -j ACCEPT
+GUEST[0]> ip6tables -I FORWARD 1 -j H4_PROBE_INNER
+PASS: T1 modern sender transmitted (SENT 5 bytes to 2001:db8:4000::11 port 5811 marker=h4-t1)
+PASS: T1 outer packet at modern egress (len=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:9001:100::1
+INNER_IPV6 src=2001:db8:9000::2 dst=2001:db8:4000::11 nexthdr=17 hlim=64 tc=0 flow=0xefe14 plen=13
+ INNER_UDP sport=58888 dport=5811 len=13 csum=0x2ba4
+SNIFF_RESULT matched=1 wanted=1)
+PASS: T1 outer packet at legacy ingress (len=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:9001:100::1
+INNER_IPV6 src=2001:db8:9000::2 dst=2001:db8:4000::11 nexthdr=17 hlim=64 tc=0 flow=0xefe14 plen=13
+ INNER_UDP sport=58888 dport=5811 len=13 csum=0x10ea
+SNIFF_RESULT matched=1 wanted=1)
+PASS: T1 decapsulated packet at service egress (eth_proto=0x86dd
+FRAME iface=s0h len=67 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::2 dst=2001:db8:4000::11 nexthdr=17 hlim=63 tc=0 flow=0xefe14 plen=13
+ INNER_UDP sport=58888 dport=5811 len=13 csum=0x10ea
+SNIFF_RESULT matched=1 wanted=1)
+PASS: T1 UDP delivered to service workload (RECEIVED 5 bytes from 2001:db8:9000::2 port 58888: h4-t1)
+GUEST[0]> ip6tables -t mangle -L H4_PROBE -v -n
+GUEST[0]> ip6tables -t mangle -L H4_PROBE -v -n
+PASS: T1 legacy PREROUTING counter (1)
+GUEST[0]> ip6tables  -L H4_PROBE_INNER -v -n
+GUEST[0]> ip6tables  -L H4_PROBE_INNER -v -n
+PASS: T1 legacy inner FORWARD counter (1)
+T1 captures: outer=n=110 eth_proto=0x86dd
+FRAME iface=v0h len=86 eth_proto=0x86dd
+FRAME iface=v0h len=86 eth_proto=0x86dd
+FRAME iface=v0h len=131 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::2 dst=2001:db8:9001:100::1 nexthdr=43 hlim=64 tc=0 flow=0xefe14 plen=77 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:9001:100::1
+INNER_IPV6 src=2001:db8:9000::2 dst=2001:db8:4000::11 nexthdr=17 hlim=64 tc=0 flow=0xefe14 plen=13
+ INNER_UDP sport=58888 dport=5811 len=13 csum=0x2ba4
+SNIFF_RESULT matched=1 wanted=1 ingress=d
+FRAME iface=tap0 len=131 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::2 dst=2001:db8:9001:100::1 nexthdr=43 hlim=64 tc=0 flow=0xefe14 plen=77 SRH type=4 hdrlen=2 first=0 sl=0 tag=0 nseg=1 seg=2001:db8:9001:100::1
+INNER_IPV6 src=2001:db8:9000::2 dst=2001:db8:4000::11 nexthdr=17 hlim=64 tc=0 flow=0xefe14 plen=13
+ INNER_UDP sport=58888 dport=5811 len=13 csum=0x10ea
+SNIFF_RESULT matched=1 wanted=1 egress=h_proto=0x86dd
+FRAME iface=s0h len=170 eth_proto=0x86dd
+FRAME iface=s0h len=130 eth_proto=0x86dd
+FRAME iface=s0h len=86 eth_proto=0x86dd
+FRAME iface=s0h len=86 eth_proto=0x86dd
+FRAME iface=s0h len=67 eth_proto=0x86dd
+OUTER_IPV6 src=2001:db8:9000::2 dst=2001:db8:4000::11 nexthdr=17 hlim=63 tc=0 flow=0xefe14 plen=13
+ INNER_UDP sport=58888 dport=5811 len=13 csum=0x10ea
+SNIFF_RESULT matched=1 wanted=1
+TRACE t1
+TRACE h4src routes:
+2001:db8:4000::/64  encap seg6 mode encap segs 1 [ 2001:db8:9001:100::1 ] dev v0h metric 1024 pref medium
+2001:db8:9000::/64 dev v0h proto kernel metric 256 pref medium
+2001:db8:9001:100::1 via 2001:db8:9000::1 dev v0h metric 1024 pref medium
+fe80::/64 dev v0h proto kernel metric 256 pref medium
+local ::1 dev lo table local proto kernel metric 0 pref medium
+local 2001:db8:9000::2 dev v0h table local proto kernel metric 0 pref medium
+local fe80::f426:93ff:feb3:3777 dev v0h table local proto kernel metric 0 pref medium
+multicast ff00::/8 dev v0h table local proto kernel metric 256 pref medium
+
+TRACE h4src neigh:
+2001:db8:9000::1 dev v0h lladdr 52:54:00:12:34:56 router REACHABLE 
+
+TRACE h4svc routes:
+2001:db8:4000::11 dev s0h proto kernel metric 256 pref medium
+2001:db8:4e01::/64 dev s0h proto kernel metric 256 pref medium
+fe80::/64 dev s0h proto kernel metric 256 pref medium
+local ::1 dev lo table local proto kernel metric 0 pref medium
+local 2001:db8:4000::11 dev s0h table local proto kernel metric 0 pref medium
+local 2001:db8:4e01::2 dev s0h table local proto kernel metric 0 pref medium
+local fe80::a0ff:3fff:fe6e:e6d2 dev s0h table local proto kernel metric 0 pref medium
+multicast ff00::/8 dev s0h table local proto kernel metric 256 pref medium
+
+TRACE h4svc neigh:
+fe80::5054:ff:fe12:3457 dev s0h lladdr 52:54:00:12:34:57 DELAY 
+
+TRACE lab links:
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    RX:  bytes packets errors dropped  missed   mcast           
+             0       0      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+             0       0      0       0       0       0 
+2: br0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 52:e4:17:06:67:3e brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+          1384      16      0       0       0      16 
+    TX:  bytes packets errors dropped carrier collsns           
+           884      10      0       0       0       0 
+3: br1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc noqueue state UP mode DEFAULT group default qlen 1000
+    link/ether 2a:f3:4c:34:1a:77 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+          1620      17      0       0       0      17 
+    TX:  bytes packets errors dropped carrier collsns           
+           884      10      0       0       0       0 
+5: v0@if4: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br0 state UP mode DEFAULT group default qlen 1000
+    link/ether 52:e4:17:06:67:3e brd ff:ff:ff:ff:ff:ff link-netns h4src
+    RX:  bytes packets errors dropped  missed   mcast           
+          1023      11      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+          2108      22      0       0       0       0 
+7: s0@if6: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br1 state UP mode DEFAULT group default qlen 1000
+    link/ether b6:9a:6e:8c:93:33 brd ff:ff:ff:ff:ff:ff link-netns h4svc
+    RX:  bytes packets errors dropped  missed   mcast           
+          1042      11      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+          2275      23      0       0       0       0 
+8: tap0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc fq_codel master br0 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether 7e:cd:c0:24:10:79 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+           802       7      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+          2009      22      0       0       0       0 
+9: tap1: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1430 qdisc fq_codel master br1 state UNKNOWN mode DEFAULT group default qlen 1000
+    link/ether 2a:f3:4c:34:1a:77 brd ff:ff:ff:ff:ff:ff
+    RX:  bytes packets errors dropped  missed   mcast           
+           969       8      0       0       0       0 
+    TX:  bytes packets errors dropped carrier collsns           
+          1942      21      0       0       0       0 
+
+GUEST[0]> cat /sys/class/net/eth0/statistics/rx_packets 2>/dev/null
+GUEST[0]> cat /sys/class/net/eth0/statistics/tx_packets 2>/dev/null
+TRACE guest eth0 stats:
+
+/ # cat /sys/class/net/eth0/statistics/rx_packets 2>/dev/null
+8
+/ # echo QZ3184517X25$?
+QZ3184517X250
+cat /sys/class/net/eth0/statistics/tx_packets 2>/dev/null
+echo QZ3184517X26$?
+/ # cat /sys/class/net/eth0/statistics/tx_packets 2>/dev/null
+7
+/ # echo QZ3184517X26$?
+QZ3184517X260
+GUEST[0]> cat /sys/class/net/eth1/statistics/rx_packets 2>/dev/null
+GUEST[0]> cat /sys/class/net/eth1/statistics/tx_packets 2>/dev/null
+TRACE guest eth1 stats:
+
+cat /sys/class/net/eth1/statistics/rx_packets 2>/dev/null
+echo QZ3184517X27$?
+/ # cat /sys/class/net/eth1/statistics/rx_packets 2>/dev/null
+7
+/ # echo QZ3184517X27$?
+QZ3184517X270
+cat /sys/class/net/eth1/statistics/tx_packets 2>/dev/null
+echo QZ3184517/ # cat /sys/class/net/eth1/statistics/tx_packets 2>/dev/null
+8
+/ # echo QZ3184517X28$?
+QZ3184517X280
+GUEST[0]> cat /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null
+GUEST[0]> cat /proc/sys/net/ipv6/conf/eth0/forwarding 2>/dev/null
+GUEST[0]> cat /proc/sys/net/ipv6/conf/eth1/forwarding 2>/dev/null
+GUEST[0]> cat /proc/sys/net/ipv6/conf/all/seg6_enabled 2>/dev/null
+GUEST[0]> cat /proc/sys/net/ipv6/conf/eth0/seg6_enabled 2>/dev/null
+TRACE guest sysctls:
+
+cat /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null
+echo QZ3184517X29$?
+/ # cat /proc/sys/net/ipv6/conf/all/forwarding 2>/dev/null
+1
+/ # echo QZ3184517X29$?
+QZ3184517X290
+cat /proc/sys/net/ipv6/conf/eth0/forwarding 2>/dev/null
+echo QZ3184517X30$?
+/ # cat /proc/sys/net/ipv6/conf/eth0/forwarding 2>/dev/null
+1
+/ # echo QZ3184517X30$?
+QZ3184517X300
+cat /proc/sys/net/ipv6/conf/eth1/forwarding 2>/dev/null
+echo QZ3184517X31$?
+/ # cat /proc/sys/net/ipv6/conf/eth1/forwarding 2>/dev/null
+1
+/ # echo QZ3184517X31$?
+QZ3184517X310
+cat /proc/sys/net/ipv6/conf/all/seg6_enabled 2>/dev/null
+echo QZ3184517X32$?
+/ # cat /proc/sys/net/ipv6/conf/all/seg6_enabled 2>/dev/null
+1
+/ # echo QZ3184517X32$?
+QZ3184517X320
+cat /proc/sys/net/ipv6/conf/eth0/seg6_enabled 2>/dev/null
+echo QZ3184517X33$?
+/ # cat /proc/sys/net/ipv6/conf/eth0/seg6_enabled 2>/dev/null
+1
+/ # echo QZ3184517X33$?
+QZ3184517X330
+GUEST[0]> ip -6 route show table all
+TRACE guest routes:
+
+ip -6 route show table all
+echo QZ3184517X34$?
+/ # ip -6 route show table all
+2001:db8:4000::/64 dev eth1 table 100 metric 1024 pref medium
+2001:db8:4e01::/64 dev eth1 proto kernel metric 256 pref medium
+2001:db8:9000::/64 dev eth0 proto kernel metric 256 pref medium
+2001:db8:9001:100::1  encap seg6local action End.DT6 table 100 dev eth0 metric 1024 pref medium
+fe80::/64 dev eth0 proto kernel metric 256 pref medium
+fe80::/64 dev eth1 proto kernel metric 256 pref medium
+anycast 2001:db8:4e01:: dev eth1 table local proto kernel metric 0 pref medium
+local 2001:db8:4e01::1 dev eth1 table local proto kernel metric 0 pref medium
+anycast 2001:db8:9000:: dev eth0 table local proto kernel metric 0 pref medium
+local 2001:db8:9000::1 dev eth0 table local proto kernel metric 0 pref medium
+anycast fe80:: dev eth0 table local proto kernel metric 0 pref medium
+anycast fe80:: dev eth1 table local proto kernel metric 0 pref medium
+local fe80::5054:ff:fe12:3456 dev eth0 table local proto kernel metric 0 pref medium
+local fe80::5054:ff:fe12:3457 dev eth1 table local proto kernel metric 0 pref medium
+ff00::/8 dev eth0 table local metric 256 pref medium
+ff00::/8 dev eth1 table local metric 256 pref medium
+/ # echo QZ3184517X34$?
+QZ3184517X340
+GUEST[0]> ip -6 neigh show
+TRACE guest neigh:
+
+ip -6 neigh show
+echo QZ3184517X35$?
+/ # ip -6 neigh show
+2001:db8:4000::11 dev eth1 lladdr a2:ff:3f:6e:e6:d2 REACHABLE
+fe80::7ccd:c0ff:fe24:1079 dev eth0 lladdr 7e:cd:c0:24:10:79 STALE
+fe80::9814:b3ff:fe5a:c3bf dev eth1 lladdr 2a:f3:4c:34:1a:77 STALE
+fe80::28f3:4cff:fe34:1a77 dev eth1 lladdr 2a:f3:4c:34:1a:77 STALE
+fe80::a0ff:3fff:fe6e:e6d2 dev eth1 lladdr a2:ff:3f:6e:e6:d2 STALE
+2001:db8:9000::2 dev eth0 lladdr f6:26:93:b3:37:77 DELAY
+fe80::f426:93ff:feb3:3777 dev eth0 lladdr f6:26:93:b3:37:77 STALE
+fe80::10d7:eaff:fe82:3978 dev eth0 lladdr 52:e4:17:06:67:3e STALE
+/ # echo QZ3184517X35$?
+QZ3184517X350
+MINIMAL_RESULT stage=t1 pass=7 fail=0

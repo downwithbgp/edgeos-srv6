@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "phase": "H4-R3",
+  "record": "assertion accounting for the authorized physical execution",
+  "source_record": "manifests/h4-r3/physical-run.json",
+  "source_evidence": "private physical.json from the authorized run (174 records)",
+  "preservation": "The source record and the private evidence are unchanged; this file adds the reconciliation only.",
+  "reported_totals": {
+    "pass": 167,
+    "fail": 3,
+    "classified": 4,
+    "records": 174
+  },
+  "checkpoint_assertions": {
+    "description": "Enumerated H4-A through H4-G mandatory checkpoint assertions.",
+    "A": 21,
+    "B": 11,
+    "C": 11,
+    "D": 9,
+    "E": 31,
+    "F": 19,
+    "G": 34,
+    "total_pass": 136
+  },
+  "lifecycle_assertions": {
+    "description": "Controller, staging, evidence and teardown records outside the H4-A through H4-G checkpoint bodies. They are counted in the same physical results array and are itemized below.",
+    "total_pass": 31,
+    "categories": {
+      "resource_gate": 4,
+      "headroom_gate": 2,
+      "staging_verification": 1,
+      "evidence_capture": 2,
+      "staging_removal": 1,
+      "host_teardown": 9,
+      "production_invariant": 10,
+      "final_state_check": 2
+    },
+    "items": [
+      {"index": 1, "test": "physical resource gate starting health", "category": "resource_gate"},
+      {"index": 2, "test": "physical resource gate starting", "category": "resource_gate"},
+      {"index": 3, "test": "headroom gate pre-staging", "category": "headroom_gate"},
+      {"index": 4, "test": "staging target utilities verified", "category": "staging_verification"},
+      {"index": 5, "test": "physical resource gate pre-mutation health", "category": "resource_gate"},
+      {"index": 6, "test": "physical resource gate pre-mutation", "category": "resource_gate"},
+      {"index": 7, "test": "headroom gate pre-insertion", "category": "headroom_gate"},
+      {"index": 8, "test": "ER-X invariants pre", "category": "evidence_capture"},
+      {"index": 9, "test": "evidence collection", "category": "evidence_capture"},
+      {"index": 10, "test": "teardown staging removed", "category": "staging_removal"},
+      {"index": 11, "test": "teardown host SID/service routes removed", "category": "host_teardown"},
+      {"index": 12, "test": "teardown host SIDs not invocable", "category": "host_teardown"},
+      {"index": 13, "test": "teardown host remaining forwarding state removed", "category": "host_teardown"},
+      {"index": 14, "test": "teardown host settings restored under the boundary", "category": "host_teardown"},
+      {"index": 15, "test": "teardown host experiment interfaces removed", "category": "host_teardown"},
+      {"index": 16, "test": "teardown host macvlan parent promiscuity restored", "category": "host_teardown", "note": "first occurrence: teardown_host assertion"},
+      {"index": 17, "test": "teardown host boundary set verified", "category": "host_teardown"},
+      {"index": 18, "test": "teardown host boundary removed after forwarding exposure", "category": "host_teardown"},
+      {"index": 19, "test": "teardown host no experimental forwarding exposure", "category": "host_teardown"},
+      {"index": 20, "test": "teardown production invariant unchanged: all_forwarding", "category": "production_invariant"},
+      {"index": 21, "test": "teardown production invariant unchanged: default_forwarding", "category": "production_invariant"},
+      {"index": 22, "test": "teardown production invariant unchanged: all_accept_ra", "category": "production_invariant"},
+      {"index": 23, "test": "teardown production invariant unchanged: default_accept_ra", "category": "production_invariant"},
+      {"index": 24, "test": "teardown production invariant unchanged: default_routes", "category": "production_invariant"},
+      {"index": 25, "test": "teardown production invariant unchanged: hostfwd", "category": "production_invariant"},
+      {"index": 26, "test": "teardown production invariant unchanged: firewall6", "category": "production_invariant"},
+      {"index": 27, "test": "teardown production invariant unchanged: vxlan", "category": "production_invariant"},
+      {"index": 28, "test": "teardown production invariant unchanged: vxlan_addr", "category": "production_invariant"},
+      {"index": 29, "test": "teardown production invariant unchanged: vxlan_promisc", "category": "production_invariant"},
+      {"index": 30, "test": "teardown host experimental namespaces", "category": "final_state_check"},
+      {"index": 31, "test": "teardown host macvlan parent promiscuity restored", "category": "final_state_check", "note": "second occurrence: cleanup_host verification"}
+    ]
+  },
+  "reconciliation": {
+    "equation": "167 PASS = 136 checkpoint PASS + 31 lifecycle PASS",
+    "checkpoint_pass": 136,
+    "lifecycle_pass": 31,
+    "pass_total": 167,
+    "fail_records": [
+      "teardown guest experimental state",
+      "teardown module removal",
+      "teardown"
+    ],
+    "classified_records": {
+      "OBSERVED": 3,
+      "NOT_QUALIFIED": 1,
+      "checkpoint": "G"
+    },
+    "record_total": "167 PASS + 3 FAIL + 4 classified = 174"
+  },
+  "staging_measurement": {
+    "old_parser_defect": "The old command was `du -sk /tmp/h4 | awk '{print $1}'`, which produced a bare number; the old parser matched a digit in the echoed pty buffer and reported 5 kB.",
+    "corrected_command": "du -sk /tmp/h4",
+    "corrected_parser": "anchored to the complete `<n> /tmp/h4` output line after CRLF normalization",
+    "allocated_staging_kb": 5240,
+    "planning_estimate_kb": 5376,
+    "tolerance_kb": 512,
+    "shmem_delta_observed_kb": 5444,
+    "distinction": "The allocated staging size comes from the du output line (filesystem blocks); the Shmem delta is the change in total Shmem across staging. They are separate measurements and are not substituted for each other.",
+    "old_run_allocated_size_captured": false,
+    "old_run_shmem_delta_source": "physical run resource samples (5,036 -> 10,480 kB in the recorded sample; a few kB variation exists between samples)"
+  },
+  "defects_corrected": [
+    "the cleanup and module-refs commands addressed /test/h4/h4-legacy.sh instead of /test/h4-legacy.sh",
+    "the staging du output was filtered and the parser matched the echoed buffer",
+    "staging was removed on every cleanup failure path, destroying the recovery harness"
+  ],
+  "verdict_preserved": {
+    "functional_checkpoints": "PASS - every mandatory assertion in H4-A through H4-G",
+    "compliant_h4_pass": false,
+    "reason": "the in-run teardown requirement failed; the qualified manual cleanup is not part of that execution",
+    "original_physical_fail": "unchanged"
+  }
+}

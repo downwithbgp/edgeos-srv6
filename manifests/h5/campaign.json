@@ -1,0 +1,385 @@
+{
+  "schema_version": "1.0",
+  "phase": "H5",
+  "mode": "physical-performance",
+  "baseline_head": "91452a76fe1d6201bc7d88b9455417bc40d8097c",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "size": 19452,
+    "changed": false
+  },
+  "transport": "existing isolated lab VXLAN VNI 900; macvlan private",
+  "h5_harness": {
+    "path": "test/h5/h5-harness.sh",
+    "sha256": "d43ab37af861f00b048fb5952524c759e53705e2f337a0298dbc5dd1cf2e36fb"
+  },
+  "retired_h5_harness": {
+    "path": "test/h5/h5-harness.sh",
+    "sha256": "ccb714f652e2bf63fe15dbd093d8ad8d058663775c6bb296390781f2972da764",
+    "note": "Retired after the baseline root-cause correction; the three negative attempts remain bound to this hash."
+  },
+  "campaign": {
+    "duration_minutes": 120,
+    "restoration_reserve_minutes": 10,
+    "max_attempts": 3,
+    "max_offered_mbps": 400,
+    "max_pps": 100000,
+    "warmup_s": 3,
+    "measurement_s": 10,
+    "repetitions": 2,
+    "udp_sizes": [
+      64,
+      512,
+      1280
+    ],
+    "udp_rates": [
+      10,
+      50,
+      100,
+      200,
+      400
+    ],
+    "case_count": 99,
+    "lock": "~/edgeos-srv6-private/h5/campaign.lock"
+  },
+  "case_families": [
+    "ipv6-vxlan (native IPv6 over VXLAN baseline)",
+    "srv6-end-dt6-sid1",
+    "srv6-end-x-multiseg (SIDX -> SID1)",
+    "srv6-end-dt6-sid3",
+    "srv6-erx-encap (ER-X-local generator; control path supported by H5 routes)",
+    "srv6-end (optional End action)",
+    "srv6-end-dt6-sid1-reverse",
+    "ipv6-vxlan-tcp",
+    "srv6-end-dt6-sid1-tcp",
+    "ipv6-vxlan-latency",
+    "srv6-end-dt6-sid1-latency",
+    "srv6-end-x-multiseg-latency"
+  ],
+  "confirmation": {
+    "confirmed": true,
+    "confirmed_at": "2026-12-02T12:55:57Z",
+    "confirmed_by": "owner",
+    "window_open_confirmed": true,
+    "recovery_ready_confirmed": true,
+    "observer_ready_confirmed": true,
+    "owner_present_confirmed": true,
+    "single_peer_overlay_confirmed": true,
+    "recovery_package_verified": true,
+    "recovery_rehearsed": false,
+    "notes": "Consolidated owner confirmation received 2026-12-02T12:55:57Z: maintenance window open, recovery readiness current, independent observer present, owner present, single-peer overlay confirmed, H5 scope and limits confirmed."
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "long H5 server command corrupted by the PTY; H5 h4j0 host route not removed before the H4 teardown route check; baseline path lacked a pre-traffic check",
+      "restoration_verified": true,
+      "restored_at": "2026-12-02T13:01:21Z",
+      "evidence": "private H5 run attempt 1; local experiment namespaces removed; ER-X staging removed; module absent; parent promiscuity 0"
+    },
+    {
+      "attempt": 2,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "IPv6 DAD race in the baseline precheck; H4 compare_erx missing shutil import caused teardown to retain staging",
+      "restoration_verified": true,
+      "restored_at": "2026-12-02T13:04:20Z",
+      "evidence": "private H5 attempt 2; local namespaces removed; parent promiscuity 0; ER-X module/staging/namespaces/H5 state clean"
+    },
+    {
+      "attempt": 3,
+      "verdict": "HARNESS_DEFECT",
+      "reason": "baseline path precheck failed with 100% loss before traffic; the route lookup selected source 2001:db8:4000::11 while the probe was bound to 2001:db8:4000::21",
+      "restoration_verified": true,
+      "restored_at": "2026-12-02T13:06:56Z",
+      "evidence": "attempt 3 teardown PASS; module absent; staging absent; no experiment namespaces; forwarding 1; taint 4097; parent promiscuity 0"
+    }
+  ],
+  "safety": {
+    "starting_mem_kb": 81920,
+    "pre_insertion_mem_kb": 73728,
+    "runtime_warning_mem_kb": 65536,
+    "runtime_abort_mem_kb": 49152,
+    "rootfs_free_kb_min": 102400,
+    "tmp_free_kb_min": 65536,
+    "load_max_exclusive": 6,
+    "hwnat_configuration_change": false,
+    "kernel_change": false,
+    "transport_change": false,
+    "resource_policy_change": false
+  },
+  "decision_gate": {
+    "status": "NOT_COMPLETED",
+    "reason": "H5 performance characterization not reached: the baseline path precheck failed on all three attempts; no measurements collected",
+    "h5_pass": false,
+    "h6_started": false,
+    "persistent_installation": false,
+    "production_deployment": false,
+    "security_waiver": false,
+    "merge": false,
+    "tag": false,
+    "release": false
+  },
+  "campaign_exhausted": true,
+  "physical_campaign": {
+    "attempts_used": 3,
+    "max_attempts": 3,
+    "result": "NOT_COMPLETED",
+    "reason": "baseline path precheck failed on all permitted attempts; no performance traffic was generated"
+  },
+  "renewed_campaign": {
+    "authorization": "Owner renewed the H5 campaign on 2026-12-02 with time-bounded standing authorization and a dedicated native baseline correction.",
+    "time_bounded": true,
+    "maintenance_deadline": "2026-12-02T16:30:00Z",
+    "deadline_confirmed_by": "owner",
+    "restoration_reserve_minutes": 10,
+    "reduced_matrix": {
+      "approved_by": "owner",
+      "approved_at": "2026-12-02T14:52:00Z",
+      "reason": "attempt 7 production connectivity loss at 64-byte/100 Mbit/s; reduce the packet-rate exposure",
+      "max_pps": 20000,
+      "max_rate_mbps_by_size": {
+        "64": 10,
+        "512": 50,
+        "1280": 100
+      },
+      "tcp_rate_limit_mbps": 50,
+      "attempt": 8
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "execution_head": "3f9b6888221979c66fbb8a631cb13986297c27b3",
+        "started": "2026-12-02T13:59:18Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: the client received ICMPv6 Address unreachable; the ER-X route/address were correct but its H5 request counters were zero; the first drop is on the Jayne/h4j0 side of the underlay; h4j0-side setup verification and failure diagnostics added",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:02:31Z",
+        "evidence": "private H5 run attempt 1; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
+      },
+      {
+        "attempt": 2,
+        "execution_head": "f21ed44bb7c18ba5da6d6f8cd3680331f8d5d61f",
+        "started": "2026-12-02T14:06:20Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: h4j0 accepted and forwarded the request (9 packets) to h4j0u, but the h4j0u underlay neighbor for the ER-X stayed unresolved; the H4 source-containment rule dropped the underlay neighbor advertisement, so the client received Address unreachable and the ER-X saw no request. Add exact underlay-NA accepts to the H5 chains.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:12:00Z",
+        "evidence": "private H5 run attempt 2; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
+      },
+      {
+        "attempt": 3,
+        "execution_head": "39f96cb353b28742dcf05ac79346a9e2a2e319a6",
+        "started": "2026-12-02T14:12:16Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: the H5 underlay-NA rules received no packets; the h4j0u underlay neighbor and the ER-X receiver-veth ND remained unresolved; the H4 source containment/documentation drop blocks the underlay ND. Add exact static underlay neighbors on both hosts and allow the receiver-veth ND in H5_BOUNDARY.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:15:13Z",
+        "evidence": "private H5 run attempt 3; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
+      },
+      {
+        "attempt": 4,
+        "execution_head": "a5b9c09c03ce130f766054e2c9bdee6486481a24",
+        "started": "2026-12-02T14:20:00Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: the request and reply traversed the H5 chains on both hosts (9/9 request and reply) and the receiver-veth ND worked (2/2), but the client received nothing; the h4j0 h5j1i neighbor for 2001:db8:5001::21 remained unresolved because the h5j1i ND was not allowed in the h4j0 H5_BOUNDARY. Add the h5j1i ND accepts and the client-neighbor diagnostic.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:22:17Z",
+        "evidence": "private H5 run attempt 4; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
+      },
+      {
+        "attempt": 5,
+        "execution_head": "7efed4650999ab0a72354c1fea9d368a7fa334e2",
+        "started": "2026-12-02T14:26:00Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "baseline path precheck: the h4j0 h5j1i neighbor for 2001:db8:5001::21 stayed FAILED; the h5j1 neighbor advertisement was not delivered; all other paths traversed. Add an exact static h4j0 neighbor for the client /128 using the h5j1s MAC.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:27:51Z",
+        "evidence": "private H5 run attempt 5; teardown PASS; module absent; staging absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 0
+      },
+      {
+        "attempt": 6,
+        "execution_head": "20439a3b7e4293c825e81e962233b2bd8483df13",
+        "started": "2026-12-02T14:34:08Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "the baseline precheck passed (ICMPv6/UDP/TCP); the first UDP case delivered 912576 bytes (14259 of 196654 expected packets, 92.75% loss) but the controller misread the iperf3 3.6 server's zero final bps as no delivery and aborted; teardown then retained staging because the invariant normalizer treated a down BGP neighbour's Connect/Active retry churn as a production change. Correct the UDP summary merge, the delivery gate and the BGP normalization.",
+        "measured": {
+          "case": "ipv6-vxlan-udp-64-10-r1",
+          "offered_mbps": 10,
+          "received_mbps": 0.72753,
+          "received_bytes": 912576,
+          "lost_pct": 92.749,
+          "note": "valid 10 s exposure; preserved independently of the attempt verdict"
+        },
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:40:00Z",
+        "evidence": "private H5 run attempt 6; baseline precheck PASS; one 10 s UDP case; teardown guest residual PASS; staging retained by the false BGP invariant and then removed after the comparator correction; module absent; no H4/H5 state; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 10
+      },
+      {
+        "attempt": 7,
+        "execution_head": "57936d2bdf64b4fc806182336b1dc37eb657a07a",
+        "started": "2026-12-02T14:44:57Z",
+        "verdict": "SAFETY_STOP",
+        "reason": "the baseline prechecks passed and five 64-byte UDP cases ran; at 64-byte/100 Mbit/s the independent observer recorded router=up internet=down for about 10 s (14:46:01-14:46:11Z) and the management watchdog stopped the campaign after three failed SSH probes; the observer also recorded router=down during teardown (14:46:51-14:46:57Z). Teardown PASS and production connectivity recovered by 14:47:34Z. The 64-byte high-rate cases saturate the ER-X management plane and are not safe to repeat unchanged; the five valid baseline measurements are preserved.",
+        "measured": [
+          {
+            "case": "ipv6-vxlan-udp-64-10-r1",
+            "offered_mbps": 10,
+            "sent_mbps": 9.999,
+            "received_mbps": 1.037,
+            "lost_pct": 89.846
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-10-r2",
+            "offered_mbps": 10,
+            "sent_mbps": 10.0,
+            "received_mbps": 0.753,
+            "lost_pct": 92.147
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-50-r1",
+            "offered_mbps": 50,
+            "sent_mbps": 22.381,
+            "received_mbps": 0.578,
+            "lost_pct": 97.43
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-50-r2",
+            "offered_mbps": 50,
+            "sent_mbps": 21.192,
+            "received_mbps": 0.575,
+            "lost_pct": 97.294
+          },
+          {
+            "case": "ipv6-vxlan-udp-64-100-r1",
+            "offered_mbps": 100,
+            "sent_mbps": 19.707,
+            "received_mbps": 0.545,
+            "lost_pct": 97.199
+          }
+        ],
+        "observed_production": "router=up internet=down 14:46:01-14:46:11Z; router=down internet=down 14:46:51-14:46:57Z; recovered 14:47:04Z internet and 14:47:34Z router+internet",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T14:47:31Z",
+        "evidence": "private H5 run attempt 7; 5 valid baseline cases (65 s exposure); teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; exclusive lock free; independent observer up after recovery",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 0
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 65
+      },
+      {
+        "attempt": 8,
+        "execution_head": "5bc9bccecff6d1f40127c51ad3db214a7481f7fb",
+        "started": "2026-12-02T15:03:39Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "the reduced-matrix baseline family completed with 14 valid cases (186 s exposure), but the first SRv6 case (srv6-end-dt6-sid1-udp-64-10-r1) delivered nothing: the iperf3 server was ready and the client received TCP Connection refused. The End.DT6 decapsulated inner packet enters FORWARD on h4a0, which the H4 inner policy does not accept; ICMP passed but the TCP control path was rejected. Add exact H5_INNER accepts for the SRv6 endpoint pairs and a TCP control-path precheck.",
+        "measured": {
+          "baseline_cases": 14,
+          "baseline_exposure_s": 186,
+          "note": "reduced-matrix baseline measurements preserved in the private attempt archive"
+        },
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T15:09:00Z",
+        "evidence": "private H5 run attempt 8; baseline family complete; SRv6 first case control-path refusal; teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 1
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 186
+      },
+      {
+        "attempt": 9,
+        "execution_head": "5fe2a6db75cf99bfc760b09a6f3210fd413599a9",
+        "started": "2026-12-02T15:14:18Z",
+        "verdict": "HARNESS_DEFECT",
+        "reason": "the SRv6 control-path precheck failed with Connection refused. The H5 SRv6 setup assigned the service address 2001:db8:4000::11/128 to the client namespace h4j1, so the client TCP connect was local and refused; the ::13 ping traversed the SRv6 path while ::11 never left the client. Remove the client-side service address and retry; the precheck correctly caught the defect before any measured SRv6 case.",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T15:19:56Z",
+        "evidence": "private H5 run attempt 9; 14 baseline cases; SRv6 control-path precheck abort; teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; independent observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 1
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 186
+      },
+      {
+        "attempt": 10,
+        "execution_head": "bbf084f09ecc58e0cc40c30bc621a864b5ac6f9f",
+        "started": "2026-12-02T15:22:05Z",
+        "verdict": "SAFETY_STOP",
+        "reason": "the SRv6 control-path precheck passed and 30 valid cases ran (14 baseline, 16 SRv6 SID1/multi-seg). At the 512-byte/50 Mbit/s multi-segment case the ER-X management SSH probe failed three times and the watchdog stopped the campaign; the independent production observer stayed up throughout. Teardown and post-checks passed. The 50 Mbit/s SRv6 multi-segment exposure is a demonstrated management-plane limitation; the remaining SRv6 paths and higher-rate SRv6 points were not executed under the safety envelope.",
+        "measured": {
+          "valid_cases": 30,
+          "baseline_cases": 14,
+          "srv6_cases": 16,
+          "performance_exposure_s": 394,
+          "note": "baseline, SID1 and multi-segment measurements preserved in the private run and public measurements"
+        },
+        "observed_production": "independent observer router=up internet=up throughout; no non-up events in the 15:25-15:33Z window",
+        "restoration_verified": true,
+        "restored_at": "2026-12-02T15:31:54Z",
+        "evidence": "private H5 run attempt 10; 30 valid cases; watchdog stop at SRv6 multi-seg 512/50; teardown PASS; module absent; staging absent; no H4/H5 namespaces, routes or chains; forwarding 1; taint 4097; lock free; observer up",
+        "setup_cycles": {
+          "h4": 1,
+          "h5_baseline": 1,
+          "h5_srv6": 1
+        },
+        "module_insertion_cycles": 1,
+        "performance_exposure_s": 394
+      }
+    ],
+    "physical_setup_cycles": 23,
+    "module_insertion_cycles": 10,
+    "performance_exposure_s": 841,
+    "status": "ATTEMPT 10 SAFETY STOP — MANAGEMENT-PLANE WATCHDOG AT SRv6 MULTI-SEG 50 Mbit/s; 30 VALID CASES; PUBLICATION"
+  }
+}

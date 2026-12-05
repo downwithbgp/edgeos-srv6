@@ -1,0 +1,2 @@
+run: /opt/vyatta/sbin/vyatta-srv6 module
+help: Show SRv6 module state

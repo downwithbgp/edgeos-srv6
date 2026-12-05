@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "phase": "SR-IV-B",
+  "decision_gate": "docs/phase-sr-iv-b/results.md",
+  "baseline_commit": "8717a03e42adb8b2ab55136bcc99fe8264aa67ab",
+  "branch": "sr-iv-b/h2-readiness",
+  "candidate": {
+    "sha256": "25488f456a27291ac247c9666daa0cecb92936fc1c3f4f18d16320294434da32",
+    "manifest": "manifests/sr-iv-b/candidate.json"
+  },
+  "gates": {
+    "A1_recovery_package": {
+      "status": "PASS",
+      "scope": "exact images and hashes, self-contained offline package, TFTP transfer tested; recovery not rehearsed",
+      "evidence": "docs/phase-sr-iv-b/recovery.md"
+    },
+    "A1e_owner_recovery_actions": {
+      "status": "AWAITING_OWNER_ACTION",
+      "scope": "independent wired access, local power access, optional UART console preparation; confirm target, bootloader and image; recovery rehearsal",
+      "evidence": "docs/phase-sr-iv-b/recovery.md"
+    },
+    "A2_allocation_failure": {
+      "status": "PASS",
+      "scope": "positive control; fail-nth module-load and route-state injection; cleanup, rollback, retry and teardown",
+      "evidence": "docs/phase-sr-iv-b/allocation-fault.md"
+    },
+    "A3_candidate": {
+      "status": "PASS",
+      "scope": "25488f45 byte-identical rebuild; functional 70/0/2, isolation 12/12, Malta interop 11/11, lifecycle 18/18; netfilter-raw known HBH subgates",
+      "evidence": "manifests/sr-iv-b/candidate.json"
+    },
+    "A4_insertion_security": {
+      "status": "PASS",
+      "scope": "SEG6/SEG6LOCAL lwtunnel operations only; no routes, interfaces, RPDB, configuration or sysctl changes; residual unwaived",
+      "evidence": "docs/phase-sr-iv-b/h2-security-scope.md"
+    },
+    "A5_h2_runbook": {
+      "status": "PREPARED",
+      "scope": "one insertion, one removal, no routes/traffic/FRR/persistent state/autoload; observer; invariant/dynamic baseline; abort and cleanup; not authorized",
+      "evidence": "docs/phase-sr-iv-b/h2-runbook.md"
+    },
+    "B1_frr_runtime": {
+      "status": "PASS",
+      "scope": "mgmtd, zebra, staticd and vtysh; ordinary static route through the datastore and kernel",
+      "evidence": "docs/phase-sr-iv-b/frr-runtime.md"
+    },
+    "B2_sid_anchor": {
+      "status": "PASS",
+      "scope": "dummy, veth and Ethernet unicast with real End.DT6 forwarding; loopback unreachable; admin/removal/namespace transitions clean",
+      "evidence": "docs/phase-sr-iv-b/sid-anchor.md"
+    },
+    "B3_frr_sid": {
+      "status": "PASS",
+      "scope": "explicit SID function 16; kernel End.DT6 table main dev sr0; real forwarding and withdrawal; no kernel VRF; flavor ignored by 4.14",
+      "evidence": "docs/phase-sr-iv-b/frr-sid.md"
+    },
+    "B4_firewall_gaps": {
+      "status": "PASS",
+      "scope": "29/0/1; SRH-less locator DROP, sender-fragmented two-packet allow/drop and unauthorized-SID/ingress controls counter-verified; outer non-first-fragment limitation; EdgeOS PREROUTING not native; SRH-presence limitation",
+      "evidence": "docs/phase-sr-iv-b/firewall-gaps.md"
+    },
+    "G_review": {
+      "status": "PASS",
+      "scope": "independent review: no hard-constraint violation; gate classification supported; five should-fix items and the nits addressed",
+      "evidence": "docs/phase-sr-iv-b/results.md"
+    }
+  },
+  "decision": "technically_eligible_awaiting_owner_authorization",
+  "h2_technically_eligible": true,
+  "h2_performed": false,
+  "recovery_rehearsed": false,
+  "active_forwarding_eligible": "tested restricted model only; EdgeOS PREROUTING not native; SRH-presence limitation",
+  "production_ready": false,
+  "security_waiver": false,
+  "stock_core_residual": "unwaived",
+  "strategy_a": "reference_implementation",
+  "strategy_b": "not_selected",
+  "physical_mt7621": "NOT PERFORMED"
+}

@@ -1,0 +1,14 @@
+H8-V EdgeOS project verification
+Date: 2026-12-05
+Command: make check
+Commit: 336cbe7 (H8-V content commit); later docs-only commits rechecked
+        with check-publication.py and check-docs.py (both exit 0).
+Result: RC=0
+Log: .work/h8v-make-check3.log (not published; contains lab evidence)
+Publication audit: objects=2957 blobs=1471 high=0 total=98, exit 0.
+Documentation link check: 585 relative links, exit 0.
+License check: GPL-2.0=130, GPL-2.0 (original header)=2, MIT=27, exit 0.
+The earlier attempt failed on the H8-IV historical IPv6 wording; that
+wording was corrected and the historical exemption was narrowed to the
+exact documentation digest.  The pre-existing H6 rollback test timeout
+was caused by host load and passed when rerun alone.

@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Reconcile the owned state after every EdgeOS commit.
+#
+# Inside a configuration session the committed working configuration is the
+# source: the active configuration is not yet readable from the commit
+# post-hook, so reading it here would withdraw the state the commit just
+# installed. Outside a session (vendor boot/post-configuration load) the
+# active configuration is the source.
+set -e
+ROOT=${EDGEOS_SRV6_TEST_ROOT:-}
+SCRIPT=$ROOT/opt/vyatta/sbin/vyatta-srv6
+
+[ -x "$SCRIPT" ] || exit 0
+if [ -n "${CMD_WRAPPER_SESSION_ID:-}${VYATTA_EDIT_LEVEL:-}${VYATTA_CONFIG_TMP:-}${VYATTA_TEMP_CONFIG_DIR:-}" ]; then
+    exec "$SCRIPT" reconcile-working
+fi
+exec "$SCRIPT" reconcile-active

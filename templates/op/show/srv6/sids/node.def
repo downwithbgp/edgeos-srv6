@@ -1,0 +1,2 @@
+run: /opt/vyatta/sbin/vyatta-srv6 sids
+help: Show SRv6 sids state
